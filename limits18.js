@@ -1,0 +1,123 @@
+// Measurement conventions: cm, kilograms. Seated faces must touch their
+// supports. The blanket is a 15 mm bearing layer, not an air gap.
+import {dims} from './space11.js?v=15';
+import {parts} from './shape11.js?v=15';
+import {supportShape,supportCheck,permission,topLimit,orientations,fragile} from './rules11.js?v=15';
+import {tiltedEntry} from './tilt.js';
+
+export const EPS=1e-5,wall=3;
+const compact=new Set(['box','sack','sheet']);
+export const gap18=(a,b)=>compact.has(a.kind)&&compact.has(b.kind)?1:
+ a.kind==='furniture'&&b.kind==='furniture'?3.5:2;
+export const pad18=(a,b)=>a.kind==='furniture'&&b.kind==='furniture'?1.5:0;
+const near=(x,y)=>Math.abs(x-y)<EPS;
+const crosses=(x,l,y,m,g=0)=>x+l+g>y+EPS&&y+m+g>x+EPS;
+export function inset18(V,u,w,d){
+ let margin=0;
+ if(V.arch&&w<V.arch.h+wall-EPS&&crosses(u,d.du,V.arch.u0,V.arch.u1-V.arch.u0,wall))margin=(V.hold.W-V.hold.arches)/2;
+ if(V.rearPost&&u+d.du>V.hold.L-V.rearPost.depth-wall+EPS)margin=Math.max(margin,V.rearPost.inset);
+ for(const [height,delta] of V.taper||[])if(w+d.dw>height-wall+EPS)margin=Math.max(margin,delta);
+ return margin+wall
+}
+export function limits18(i,d,V){
+ const {u,v,w}=i,{L,W,H}=V.hold;
+ if(![u,v,w,d.du,d.dv,d.dw].every(Number.isFinite)||u<wall-EPS||w< -EPS||
+    u+d.du>L-wall+EPS||w+d.dw>H-wall+EPS)return false;
+ const side=inset18(V,u,w,d);
+ if(v<side-EPS||v+d.dv>W-side+EPS)return false;
+ const lateral=near(v,side)||near(v+d.dv,W-side);
+ const atWall=lateral||near(u,wall),edge=i.o>=2;
+ if((d.dw>120||i.wallOnly&&!(i.def==='bike'&&edge)||i.def==='mattress'&&edge)&&!atWall)return false;
+ if(i.floorOnly&&w>EPS||i.maxStackCm&&w+d.dw>i.maxStackCm+EPS)return false;
+ if((i.kind==='sack'||i.kind==='block')&&w>EPS&&w+d.dw>(i.maxStackCm??d.dw*i.maxLayers)+EPS)return false;
+ if(i.kind==='long'&&(![0,2].includes(i.o)||!w&&!lateral))return false;
+ if(i.kind==='panel'&&(edge&&(!lateral||w>EPS)))return false;
+ if(i.kind==='sheet'&&(w>EPS||edge&&!lateral))return false;
+ if(i.kind==='liquid'&&(edge||!atWall))return false;
+ return true
+}
+export function body18(i){return {i,...dims(i),u:i.u,v:i.v,w:i.w,faces:parts(i,dims)}}
+function apart(a,b,g,pad){
+ if(!crosses(a.u,a.du,b.u,b.du,g)||!crosses(a.v,a.dv,b.v,b.dv,g))return true;
+ const z=Math.max(a.w-b.w-b.dw,b.w-a.w-a.dw);
+ // Touching two load-bearing planes is intentional. Corners at the
+ // same height as the supporting surface do not need a lateral gap.
+ if(z>=g-EPS||near(z,pad))return true;
+ return false
+}
+export function clear18(a,bs){
+ for(const b of bs){
+  const g=gap18(a.i,b.i),pad=pad18(a.i,b.i);
+  if(apart(a,b,g,pad))continue;
+  if(a.faces.length===1&&b.faces.length===1)return false;
+  for(const p of a.faces)for(const q of b.faces)if(!apart(p,q,g,pad))return false
+ }
+ return true
+}
+export function stable18(i,prior){
+ if(!orientations(i).includes(i.o))return false;
+ if(i.w>EPS){
+  const s=supportShape(i,prior,dims);
+  if(!s.ok)return false;
+  let level=0;
+  for(const [base,area] of s.shares){
+   const ownLoad=i.kg*area/s.area;
+   if(base.kg+EPS<ownLoad||topLimit(base)+EPS<ownLoad||fragile(base))return false;
+   if(base.kind==='sheet'&&(base.o>=2||i.kg>15||i.o>=2))return false;
+   if(i.kind==='panel'&&base.kind!=='panel'||base.kind==='panel'&&base.o>=2)return false;
+   if(i.kind==='sack'||i.kind==='block'){
+    if(base.kind!==i.kind)return false;
+    level=Math.max(level,base.layer18||1)
+   }
+  }
+  if(level+1>(i.maxLayers||Infinity))return false;
+  i.layer18=level+1
+ }
+ // Nested furniture is checked even with a floor-level origin.
+ return supportCheck(i,prior,dims)
+}
+// The kerb mass in the registration document can exceed the sum of
+// unladen axle readings. Guard each limit for that unallocated difference
+// independently. It is never counted twice in the displayed gross mass.
+export const reserve18=V=>Math.max(0,V.mass.kerb-V.axle.emptyF-V.axle.emptyR);
+export function mass18(cargo,V){
+ const {xf,xr,x0}=V.scene;
+ let F=V.axle.emptyF,R=V.axle.emptyR,kg=0,moment=0,z=0,long=0,tail=0;
+ for(const i of cargo){
+  if(!i.in)continue;
+  const d=dims(i),x=i.u+d.du/2;
+  const rear=i.kg*((xf-x0)+x/100)/(xf-xr);
+  F+=i.kg-rear;R+=rear;kg+=i.kg;
+  moment+=i.kg*((i.v+d.dv/2)*2/V.hold.W-1);
+  z+=i.kg*(i.w+d.dw/2);long+=i.kg*x;tail=Math.max(tail,i.u+d.du)
+ }
+ const balance=Math.abs(moment)/(kg||1);
+ const reserve=reserve18(V);
+ const axes=F+reserve<=V.axle.maxF+EPS&&R+reserve<=V.axle.maxR+EPS&&kg<=V.payload+EPS&&kg+V.mass.kerb<=V.mass.gvw+EPS;
+ return {kg,F,R,reserve,gross:kg+V.mass.kerb,moment,left:(kg-moment)/2,right:(kg+moment)/2,
+  balance,axes,ok:axes&&balance<=.15+1e-9,tail,cgZ:z/(kg||1),cgX:long/(kg||1)}
+}
+export function tilt18(i,prior,V){
+ if(i.def!=='fridge'||dims(i).dw<=V.doorRear.h)return true;
+ const path=tiltedEntry(i,prior,V,dims,(...p)=>p);
+ if(!path||path.blocked)return false;
+ i.tiltDeg=Math.max(...path.angles.map(a=>Math.abs(a)))*180/Math.PI;
+ return i.tiltDeg<=45+EPS
+}
+export function consent18(i,prior){
+ const bases=i.w>0?[...supportShape(i,prior,dims).shares.keys()]:[];
+ const req=permission(i,bases);
+ if(i.requiresLift)req.push({key:'lift18',id:i.id,title:{
+  ru:'Есть рохля или погрузчик?',es:'¿Tienes transpaleta o carretilla?',en:'Do you have a pallet truck or forklift?'}});
+ if(i.kind==='panel'&&i.parent){
+  const {def,id}=i.parent;
+  const noun={bed:['кровать','la cama','the bed'],wardrobe:['шкаф','el armario','the wardrobe'],table:['стол','la mesa','the table']}[def]||[i.parent.name,i.parent.name,i.parent.name];
+  req.push({key:'disassemble18-'+def,id,title:{
+   ru:'Можно разобрать '+noun[0]+'?',es:'¿Podemos desmontar '+noun[1]+'?',en:'Can we take '+noun[2]+' apart?'}})
+ }
+ return req
+}
+export function check18(i,prior,V,bs=prior.map(body18)){
+ if(!i.in||!limits18(i,dims(i),V)||!clear18(body18(i),bs)||!tilt18(i,prior,V))return false;
+ return stable18(i,prior)
+}

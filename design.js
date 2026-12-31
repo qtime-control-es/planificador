@@ -1,0 +1,101 @@
+const paths={
+ message:'M20.5 11.3a8.6 8.6 0 0 1-12.9 7.5L3 20l1.3-4.5a8.6 8.6 0 1 1 16.2-4.2ZM8.6 8.4c-.4 3.5 3 7 6.7 6.7l1-1.7-2.5-1.3-.9.9a6 6 0 0 1-2.5-2.5l.8-.9L10 7.4Z',
+ pause:'M8 5v14M16 5v14',skip:'M5 5l10 7-10 7ZM19 5v14',
+ grid:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
+ cube:'m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5m-9 5v10',
+ package:'m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5m-9 5v10M7.5 4.5l9 5v4',
+ mic:'M9 5a3 3 0 0 1 6 0v7a3 3 0 0 1-6 0zM5 10v2a7 7 0 0 0 14 0v-2m-7 9v3',
+ globe:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M2 12h20M12 2q-8 10 0 20 8-10 0-20',
+ down:'m6 9 6 6 6-6',plus:'M5 12h14M12 5v14',minus:'M5 12h14',close:'M6 6l12 12M6 18 18 6',
+ ruler:'m3 15 12-12 6 6L9 21zM6 12l2 2m1-5 3 3m0-6 2 2',
+ weight:'M9 5a3 3 0 1 1 6 0 3 3 0 1 1-6 0M6 8h12l3 13H3z',
+ layers:'m12 2 10 5-10 5L2 7zM2 12l10 5 10-5M2 17l10 5 10-5',
+ expand:'M3 9V4h6m6 0h6v5m0 6v5h-6m-6 0H3v-5',compress:'M9 4v5H3m12-5v5h6m-6 11v-5h6M9 20v-5H3',
+ top:'M4 5h15q3 0 3 3v8q0 3-3 3H4q-2 0-2-2V7q0-2 2-2M15 5v14M5 9v6m14-6v6',
+ rear:'M4 18V6q0-3 3-3h10q3 0 3 3v12H4zm8-15v15M5 19v2h3v-2m8 0v2h3v-2M7 11h2m6 0h2',
+ doors:'M8 5h8v14H8zM8 5 2 2v16l6 1m8-14 6-3v16l-6 1',
+ reset:'M3 11a9 9 0 1 1 1.8 6.4M3 4v7h7',
+ camera:'M4 7h3l2-3h6l2 3h3q2 0 2 2v9q0 2-2 2H4q-2 0-2-2V9q0-2 2-2M8 13a4 4 0 1 0 8 0 4 4 0 1 0-8 0',
+ calendar:'M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2M7 3v4m10-4v4M3 10h18m-13 5 3 3 5-5',
+ info:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 11v6m0-10v.2',
+ check:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0m-14 0 3 3 5-6',
+ search:'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0m-2 5 6 6',
+ undo:'M9 5 3 11l6 6M3 11h11q7 0 7 8',
+ dots:'M5 11a1 1 0 1 0 0 2 1 1 0 1 0 0-2m7 0a1 1 0 1 0 0 2 1 1 0 1 0 0-2m7 0a1 1 0 1 0 0 2 1 1 0 1 0 0-2',
+ share:'M12 15V2m-5 5 5-5 5 5M7 10H5q-2 0-2 2v7q0 2 2 2h14q2 0 2-2v-7q0-2-2-2h-2',
+ drive:'M2 6h13v11H8m-5 0H2V6m13 3h4l3 4v4h-2m-4 0h-1M8 18a2 2 0 1 1-4 0 2 2 0 1 1 4 0m12 0a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
+ play:'M6 4q0-1 1-1l13 8q1 1 0 2L7 21q-1 0-1-1z',stop:'M5 5h14v14H5z',
+ trash:'M4 6h16m-14 0 1 15h10l1-15M9 6V3h6v3m-5 4v7m4-7v7',
+ list:'M9 5h12M9 12h12M9 19h12M3 4h2v2H3zM3 11h2v2H3zM3 18h2v2H3z',
+ strap:'M6 10h12q2 0 2 2v7q0 2-2 2H6q-2 0-2-2v-7q0-2 2-2m1 0V7a5 5 0 0 1 10 0v3m-5 4v3',
+ copy:'M9 9h12v12H9zM5 15H3V3h12v2m0 7v6m-3-3h6',
+ edit:'m4 16 13-13 4 4-13 13-5 1zM14 6l4 4',
+ sound:'M3 9h4l5-5v16l-5-5H3zM16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14',
+ save:'M12 2v14m-5-5 5 5 5-5M3 16v5h18v-5',
+ auto:'m12 2 3.2 7L22 12l-6.8 3-3.2 7-3.2-7L2 12l6.8-3z',
+ lay:'M3 11h18v9H3zM8 4h8',stand:'M7 3h10v18H7zM4 8v8',
+ left:'M20 12H4l6-6m-6 6 6 6',right:'M4 12h16l-6-6m6 6-6 6',up:'M12 20V4l-6 6m6-6 6 6',
+ rotX:'M4 10V5h5m-5 0 5 5m-4 6a8 8 0 1 0 6-12',
+ rotZ:'m2 10 15-7 5 11-15 7z'
+};
+export const symbol=k=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+(paths[k]||paths.cube)+'"/></svg>';
+export function setupIcons(){
+ const byId={sPrev:'left',sNext:'right',sEnd:'close',dReset:'reset',dClose:'close',toastbtn:'edit',bGlass:'layers',bSteps:'list',bDoors:'doors',mic:'mic',bSound:'sound',bShare:'share',bDrive:'drive',bShot:'camera',bAR:'cube',bClear:'trash',cfYes:'trash',oAdd:'plus',arGo:'camera',shotShare:'share',shotSave:'save',rdBook:'calendar',rdStay:'close'};
+ for(const i of document.querySelectorAll('i')){
+  const p=i.parentElement;
+  if(p.dataset.l){i.remove();continue}
+  const action=p.dataset.a;
+  const k=i.dataset.ic||byId[p.id]||({rotY:'reset',cab:'right',door:'left',del:'trash',entry:'doors'})[action]||action||(p.hasAttribute('data-close')?'close':null);
+  if(k)i.innerHTML=symbol(k)
+ }
+}
+const labels={
+ millimeters:['мм','mm','mm'],archSpan:['Между арками','Entre pasos de rueda','Between wheel arches'],
+ pauseCarry:['Пауза','Pausa','Pause'],resumeCarry:['Продолжить','Continuar','Resume'],speed:['Скорость','Velocidad','Speed'],skip:['Завершить погрузку','Finalizar carga','Finish loading'],scrub:['Позиция в анимации','Posición en la animación','Animation position'],
+ approach:['Подход','Acercamiento','Approach'],lift:['Подъём','Elevación','Lifting'],handoff:['Передача','Entrega','Hand-off'],intoRear:['Сзади','Por detrás','Rear entry'],intoSide:['Сбоку','Por el lateral','Side entry'],place:['Установка','Colocación','Placing'],fitTest:['Проверка высоты','Comprobar altura','Checking height'],
+
+ uprightTooTall:['{n} — {h} см. Задний проём {d} см, боковой {s} см. Стоя не пройдёт.','{n} mide {h} cm. Puertas de {d} y {s} cm. No pasa de pie.','{n} is {h} cm tall. Rear door {d} cm, side door {s} cm. It won’t fit upright.'],
+ takeOut:['Выносим коробку','Sacamos una caja','Taking a box out'],
+ returnBox:['Возвращаем коробку','Devolvemos la caja','Putting a box back'],
+ climb:['Заходим в кузов','Subimos al furgón','Climbing in'],
+ passIn:['Подаём в кузов','Pasamos la carga','Passing it in'],
+ handToHand:['Из рук в руки','De mano en mano','Hand to hand'],
+ stackNow:['Ставим на место','Colocamos la carga','Placing the item'],
+ receiveNext:['За следующей','A por otra','Getting the next one'],
+ pairGrip:['Берёмся с двух сторон','Agarramos por ambos lados','Grip both ends'],
+ pairLift:['Поднимаем вдвоём','Levantamos entre dos','Lifting together'],
+ pairCarry:['Заносим вдвоём','Entramos entre dos','Carrying together'],
+ pairLower:['Ставим на пол','Apoyamos en el suelo','Setting down'],
+ changeDoor:['Переходим к двери','Cambiamos de puerta','Moving to the door'],
+ progressCount:['{n} из {m}','{n} de {m}','{n} of {m}'],
+ twoDoors:['Через обе двери','Por ambas puertas','Both doors'],
+ exitBay:['Выход','Salida','Stepping out'],
+ tiltWarn:['Высота {h} см, проём {d} см. Под крышей не хватает места для наклона.','Altura {h} cm, puerta {d} cm. Falta espacio bajo el techo para inclinar el objeto.','Height {h} cm, opening {d} cm. Too little headroom to tilt the item inside.'],
+ tiltShort:['{n} — не хватает высоты','{n} — falta altura','{n} — insufficient height'],
+ robot:['Робот','Robot','Robot'],files3D:['3D-модели QTime','Modelos 3D QTime','QTime 3D models'],loadScene:['Погрузка','Carga','Loading'],
+ noPath:['Показано место в кузове. Свободный путь для погрузки не найден.','Se muestra la posición final. No se encontró una ruta libre.','Showing final position. No clear loading route was found.'],
+ replayLoad:['Показать погрузку','Ver carga','Show loading'],
+ watch:['Пример погрузки','Ver ejemplo','Loading demo'],videoError:['Пример погрузки пока недоступен','Vídeo no disponible','Loading video unavailable'],
+ headline:['Планировщик загрузки','Planificador de carga','Load planner'],myLoad:['Мой груз','Mi carga','My cargo'],catalog:['Каталог','Catálogo','Catalog'],
+ above:['Сверху','Arriba','Top'],behind:['Сзади','Atrás','Rear'],model:['Фургон','Furgón','Van'],doorLabel:['Двери','Puertas','Doors'],glass:['Крыша','Techo','Roof'],
+ search:['Найти предмет','Buscar un objeto','Search items'],all:['Все','Todo','All'],furniture:['Мебель','Muebles','Furniture'],appliances:['Техника','Electro','Appliances'],boxes:['Коробки','Cajas','Boxes'],other:['Прочее','Otros','Other'],
+ noResult:['Ничего не найдено','Sin resultados','No matches'],showAll:['Показать всё','Ver todo','Show all'],
+ own:['Свой предмет','Objeto propio','Custom item'],ownTitle:['Свой предмет','Objeto a medida','Custom item'],
+ shape:['На что он похож?','¿A qué se parece?','What does it look like?'],parcel:['Упаковка','Bulto','Parcel'],
+ qty:['Количество','Cantidad','Quantity'],duplicate:['Копия','Duplicar','Duplicate'],tieAll:['Закрепить всё','Sujetar todo','Secure all'],untie:['Снять ремни','Soltar correas','Unstrap all'],
+ volume:['Объём','Volumen','Volume'],weight:['Вес','Peso','Weight'],kgu:['кг','kg','kg'],cm:['см','cm','cm'],
+ vehicleInfo:['Грузовой отсек','Zona de carga','Cargo space'],details:['По осям','Por eje','Axle loads'],
+ drive:['Тест поездки','Simular viaje','Test drive'],stop:['Стоп','Parar','Stop'],start:['Разгон','Aceleración','Acceleration'],turn:['Поворот','Curva','Turning'],brake:['Торможение','Frenada','Braking'],finish:['Остановка','Parada','Stopping'],
+ movedCount:['Сместилось предметов — {n}. Проверьте крепления.','Objetos desplazados — {n}. Revisa las correas.','Items shifted — {n}. Check the straps.'],
+ stOk:['Всё помещается','Todo cabe','Everything fits'],stTrips:['Рейсов — {n}','Viajes necesarios — {n}','Trips needed — {n}'],stNo:['Не помещается — {n}','No cabe — {n}','Does not fit — {n}'],
+ plusZoom:['Приблизить','Acercar','Zoom in'],minusZoom:['Отдалить','Alejar','Zoom out'],resetView:['Исходный вид','Vista inicial','Reset view'],enlarge:['На весь экран','Ampliar','Expand'],minimize:['Свернуть','Reducir','Minimize'],
+ upright:['Перевозите этот предмет вертикально.','Este objeto va de pie.','Keep this item upright.'],
+ wrongInput:['Укажите размеры от 1 до 999 см, вес до 5000 кг и количество от 1 до 200.','Introduce medidas de 1 a 999 cm, un peso de hasta 5000 kg y de 1 a 200 unidades.','Enter dimensions of 1–999 cm, a weight up to 5000 kg and 1–200 units.'],
+ maxItems:['Предел плана — 200 предметов.','Máximo de 200 objetos.','Up to 200 items per plan.'],
+ estimate:['Размеры и вес вещей примерные. Проверьте их перед поездкой. Расчёт и тест движения не гарантируют безопасное крепление.','Las medidas y los pesos de los objetos son orientativos. Compruébalos antes de viajar. La simulación no garantiza una sujeción segura.','Item sizes and weights are approximate. Verify them before travel. This simulation cannot confirm safe restraint.'],
+ crew:['Помощники','Ayudantes','Helpers'],tipStrap:['Проверьте крепление груза перед поездкой.','Revisa las correas antes de salir.','Check all straps before driving.'],
+ tipWasher:['Стиральную машину перевозите вертикально.','La lavadora va de pie.','Keep the washing machine upright.'],
+ itemMissing:['Модель предмета недоступна. Открыт вид сверху.','Modelo no disponible. Vista superior activa.','Model unavailable. Switched to top view.'],
+ clearAll:['Сбросить план','Borrar plan','Reset plan'],loading:['Загрузка 3D…','Cargando 3D…','Loading 3D…']
+};
+export function locales(T){for(const [key,terms] of Object.entries(labels))['ru','es','en'].forEach((k,i)=>T[k][key]=terms[i])}

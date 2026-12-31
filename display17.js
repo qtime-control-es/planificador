@@ -1,0 +1,156 @@
+import {sofaVolume,supportItems} from './rules11.js?v=15';
+import {RATES} from './estimate.js?v=15';
+import {guideText} from './guidewords.js?v=15';
+import {booking} from './summary.js?v=15';
+
+const $=id=>document.getElementById(id);
+const set=(node,text)=>{if(node.textContent!==text)node.textContent=text};
+const choose=(lang,ru,es,en)=>({ru,es,en})[lang]||es;
+const qtyTrips=(lang,n)=>choose(lang,n+(n===1?' рейс':n<5?' рейса':' рейсов'),n+(n===1?' viaje':' viajes'),n+(n===1?' trip':' trips'));
+// The complete calculation is immutable here. During playback we only read
+// parcels that have been set down. The requested total is useful on refusal.
+export function meters({list,V,dims,stats,trip,ids,problem}){
+ const {hold:h,axle:a,scene:s,arch}=V;
+ const capacity=h.L*h.W*h.H-(arch?(arch.u1-arch.u0)*(h.W-h.arches)*arch.h:0);
+ const onBoard=list.filter(i=>i.in&&i.trip===trip&&(!ids||ids.has(i.id)));
+ let actual;
+ if(!ids)actual=stats(trip);
+ else{
+  // Per-item projection of v16's displayed axle figures.
+  actual={F:a.emptyF,R:a.emptyR};
+  for(const i of onBoard){
+   const x=s.x0-(i.u+dims(i).du/2)/100;
+   const r=i.kg*(s.xf-x)/(s.xf-s.xr);
+   actual.R+=r;actual.F+=i.kg-r
+  }
+ }
+ const requested=problem?list:onBoard;
+ const kg=requested.reduce((n,i)=>n+i.kg,0);
+ const vol=requested.reduce((n,i)=>n+sofaVolume(i),0)*100/capacity;
+ const extra=Math.max(0,kg-V.payload,kg+V.mass.kerb-V.mass.gvw);
+ const axle=actual.F>a.maxF||actual.R>a.maxR;
+ return {kg,vol,extra,axle,actual}
+}
+const names={bed:'кровать',boxS:'маленькую коробку',boxM:'коробку',boxL:'большую коробку',washer:'стиральную машину',microwave:'микроволновку',rug:'ковёр',bike:'велосипед',chair:'стул',pallet:'палету'};
+function action(item,z,lang){
+ const w=(...args)=>choose(lang,...args);
+ if(z.success)return [w('Готово!','¡Listo!','All done!'),w('Показываем укладку','Así queda la carga','Here’s how it fits')];
+ if(z.unload||z.reverse)return [w('Выносим из кузова','Descargamos','Unloading'),z.name||''];
+ if(z.putBack)return [w('Возвращаем на место','Volvemos a colocarlo','Putting it back'),z.name||''];
+ const duo=!!z.tandem,name=(item?.names?.[lang]||item?.name||z.name||'').toLocaleLowerCase(lang);
+ const ru=names[item?.def]||name;
+ const n=z.bundle||1;
+ const head=n>1?w('Заносим коробки · '+n,'Cargamos '+n+' cajas','Loading '+n+' boxes'):
+ w('Заносим '+ru+(duo?' вдвоём':''),'Cargamos '+name+(duo?' entre dos':''),'Loading '+name+(duo?' together':''));
+ const tip=item?.flip?w('Укладываем валетом','Sofás encajados, uno invertido','Nesting the sofas head to foot'):
+ item?.inside?w('Используем свободное место','Aprovechamos el hueco','Using the space inside'):
+ item?.fragile?w('Оставляем верх свободным','No ponemos nada encima','Keeping the top clear'):
+ item?.w>1?w('Ставим на опору','Colocamos sobre una base','Placing it on a support'):
+ item?.kg>40?w('Тяжёлое — к кабине и вниз','El peso, abajo y cerca de la cabina','Heavy items low and near the cab'):
+ z.relay?w('Передаём из рук в руки','Pasamos de mano en mano','Passing it hand to hand'):
+ w('Оставляем проход у дверей','Dejamos libre la entrada','Keeping the doorway clear');
+ return [head,tip]
+}
+export function details(it,{list,V,dims,lang,t,tie}){
+ const w=(...args)=>choose(lang,...args);
+ $('itemTitle').textContent=it.name;
+ $('iThumb').src='m/ic/'+it.m+'.webp';
+ $('iMeta').textContent=[it.L,it.W,it.H].join(' × ')+' '+t('cm')+' · '+it.kg+' '+t('kgu');
+ const base=i=>supportItems(i,list,dims);
+ const memo=new Map();
+ const level=i=>{
+  if(!memo.has(i.id)){
+   memo.set(i.id,1);
+   memo.set(i.id,1+Math.max(0,...base(i).map(level)))
+  }
+  return memo.get(i.id)
+ };
+ const l=level(it),b=base(it),d=dims(it);
+ const pos=it.v<=15&&it.v+d.dv>=V.hold.W-15?w('Поперёк кузова','A lo ancho','Across the van'):
+  it.v<=15?w('У левой стены','Junto a la pared izquierda','By the left wall'):
+  it.v+d.dv>=V.hold.W-15?w('У правой стены','Junto a la pared derecha','By the right wall'):
+  it.u<25?w('У перегородки','Junto a la cabina','By the bulkhead'):
+  it.u+d.du>V.hold.L-35?w('У задних дверей','Junto a las puertas traseras','By the rear doors'):w('По центру','En el centro','In the middle');
+ const under=b.length&&b.every(i=>i.m==='box')?w(', на коробке',', sobre una caja',', on a box'):
+  b.length&&b.every(i=>i.m==='washer')?w(', на стиральной машине',', sobre la lavadora',', on the washer'):
+  it.inside?w(', внутри мебели',', dentro de un mueble',', inside furniture'):'';
+ $('iWhere').textContent=pos+', '+w(l+'-й ярус','nivel '+l,'layer '+l)+under;
+ const numbers=tie?.numbers||[],n=numbers.join(', ');
+ $('iTies').textContent=n?w((numbers.length===1?'Ремень ':'Ремни ')+n+' — к точкам у бортов',(numbers.length===1?'Correa ':'Correas ')+n+' a los anclajes laterales',(numbers.length===1?'Strap ':'Straps ')+n+' to side anchors'):
+  tie?.nearest?w('Рядом — ремень '+tie.nearest,'Cerca de la correa '+tie.nearest,'Near strap '+tie.nearest):
+  w('Прямой ремень не показан','Sin correa directa en la vista','No direct strap shown');
+ $('editMine').textContent=w('Изменить в «Мой груз»','Editar en «Mi carga»','Edit in My cargo')
+}
+export function createDisplay(){
+ const gauges=['Vol','Kg'].map(k=>{
+  const root=$('gauge'+k);
+  return (label,value,ratio,warning)=>{
+   const n=Math.min(100,Math.max(0,ratio));
+   root.classList.toggle('alert17',!!warning);
+   root.classList.toggle('warm17',!warning&&ratio>=85);
+   root.style.setProperty('--level',n+'%');
+   set(root.querySelector('b'),value);
+   const note=root.querySelector('em');
+   note.hidden=!warning;set(note,warning||'');
+   root.setAttribute('aria-label',[label,value,warning].filter(Boolean).join(' · '))
+  }
+ });
+ function draw(o){
+  const {lang,t,list,V,N,trip,z,ready,failed,tie,problem,planning}=o;
+  const w=(...args)=>choose(lang,...args),g=k=>guideText(lang,k);
+  const {kg,vol,extra,actual,axle}=meters(o);
+  const over=extra||axle,high=vol>100||problem&&!over;
+  const unit=t('kgu');
+  gauges[0](t('volume'),(vol>0&&vol<1?+vol.toFixed(1):Math.round(vol))+' %',vol,high?g('cannotLoad'):'');
+  gauges[1](t('weight'),Math.round(kg)+' '+unit,kg/V.payload*100,over?w('Перегруз','Sobrecarga','Overload'):'');
+  for(const [k,m] of [['F',V.axle.maxF],['R',V.axle.maxR]]){
+   const b=$('v'+k);set(b,Math.round(actual[k])+' / '+m+' '+unit);
+   b.style.color=actual[k]>m?'var(--red)':''
+  }
+  const a=$('book17'),pick=$('gPick'),app=$('app'),bar=$('carryBar');
+  const carrying=!!z&&!z.refused;
+  const visible=!!list.length||carrying;
+  const readyState=ready&&!carrying&&visible&&!problem;
+  bar.hidden=!carrying;
+  $('tools').hidden=carrying||planning;
+  app.dataset.phase=carrying?'loading':planning?'thinking':problem?'warning':readyState?'done':'empty';
+  $('gaugeVol').hidden=$('gaugeKg').hidden=!visible;
+  $('qty').textContent=list.length;
+  $('loadTab').setAttribute('aria-label',t('myLoad')+' '+list.length);
+  let title=g('hello'),tip=g('help');
+  const item=list.find(i=>i.id===z?.id);
+  if(carrying){
+   const count=z.totalJobs||list.filter(i=>i.in&&i.trip===trip).length;
+   const index=z.success?count:Math.max(1,count-(z.waiting||0));
+   set($('carryTime'),w(z.unload?'Выгружаем':'Грузим',z.unload?'Descargando':'Cargando',z.unload?'Unloading':'Loading')+' · '+t('progressCount',{n:index,m:count}));
+   [title,tip]=action(item,z,lang)
+  }else if(planning){
+   title=w('Подбираем место для вещей','Buscamos sitio para todo','Finding space for your items');
+   tip=w('Крупные вещи — первыми','Primero lo más grande','Large items first')
+  }else if(problem){
+   const blocked=list.find(i=>!i.in);
+   title=extra?w('Перегруз на '+extra+' кг','Sobrecarga de '+extra+' kg',extra+' kg overweight'):
+    axle?w('Перегруз оси','Eje sobrecargado','Axle overloaded'):
+    blocked?blocked.name+' — '+g('cannotLoad').toLowerCase():w('Всё за один рейс не влезает','No cabe todo en un viaje','It won’t fit in one trip');
+   tip=blocked?w('Проверьте размеры и вес в «Мой груз»','Revisa las medidas y el peso en «Mi carga»','Check size and weight in My cargo'):
+    w((extra?'Уберите что-то тяжёлое':'Уберите часть вещей')+' или '+qtyTrips(lang,N),'Reduce la carga o haz '+qtyTrips(lang,N),'Remove some items or take '+qtyTrips(lang,N))
+  }else if(readyState){
+   title=w('Всё влезает!','¡Todo cabe!','Everything fits!');
+   const n=tie?.count||0;
+   tip=n?w('Крепим '+(n===1?'одним ремнём':n+' ремнями')+' — точки показаны','Sujetamos con '+n+(n===1?' correa':' correas'),'Securing with '+n+(n===1?' strap':' straps')):
+    w('Проверьте крепления перед поездкой','Comprueba los anclajes antes de salir','Check the anchors before driving')
+  }
+  set($('gHello'),title);set($('gTip'),tip);
+  pick.hidden=carrying||planning;
+  set(pick,problem?t('myLoad'):readyState?g('moreItems'):g('choose'));
+  pick.classList.toggle('start17',!visible);
+  a.hidden=!visible||planning&&!carrying;
+  a.href=booking(lang);
+  const split=problem&&!list.some(i=>!i.in)&&N>1;
+  set(a,problem?(split?w(qtyTrips(lang,N)+' · бронь',qtyTrips(lang,N)+' · reservar',qtyTrips(lang,N)+' · book'):w('Обсудить перевозку','Consultar opciones','Discuss options')):
+   w('Забронировать · '+RATES[V.id]+' €/сутки','Reservar · '+RATES[V.id]+' €/día','Book · €'+RATES[V.id]+'/day'));
+  $('goFilm').hidden=!readyState||failed;
+  return [title,tip].join(' ')
+ }
+ return {draw}
+}

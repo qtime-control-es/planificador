@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Planificador de carga · QTime</title>
+<meta name="robots" content="noindex">
+<meta name="description" content="¿Cabe todo en la furgoneta? Planificador de carga 3D de QTime">
+<meta name="theme-color" content="#eaf2f9">
+<link rel="icon" href="m/qtime.png">
+<script type="importmap">{"imports":{"three":"./lib/three.module.js"}}</script>
+<link rel="modulepreload" href="./narration.js?v=17">
+<link rel="stylesheet" href="./studio.css?v=14">
+<link rel="stylesheet" href="./simple.css?v=16">
+<link rel="preload" as="image" href="m/park.webp" media="(min-aspect-ratio: 4/5)">
+<link rel="preload" as="image" href="m/mobile.webp" media="(max-aspect-ratio: 4/5)">
+<link rel="stylesheet" href="./planner17.css?v=17">
+<link rel="stylesheet" href="./catalog19.css?v=19">
+</head>
+<body class="simple">
+<div id="app">
+ <header id="top">
+  <div class="identity"><img src="m/qtime.png" alt="QTime"><button id="vehicleTitle" data-label="vehicleInfo"><h2>Renault Master</h2></button></div>
+  <nav>
+   <button id="loadTab" aria-haspopup="dialog"><i data-ic="package"></i><span data-t="myLoad">Mi carga</span><b id="qty">0</b></button>
+   <button id="bMore" data-label="more" aria-haspopup="dialog"><i data-ic="dots"></i></button>
+  </nav>
+ </header>
+ <main>
+  <section id="studio">
+   <div id="view">
+    <div id="scene">
+     <canvas id="c" aria-label="3D"></canvas>
+     <div id="poster"><div id="composition"><picture><source id="portraitSource" media="(max-aspect-ratio:4/5)" srcset="m/mobile.webp"><img id="vanPhoto" fetchpriority="high" src="m/park.webp" alt="Renault Master L3H2" draggable="false"></picture></div></div>
+     <canvas id="floor" hidden></canvas>
+     <div id="load" hidden><span id="loadtxt" data-t="loading"></span><div id="bar"><i></i></div><span id="pct"></span></div>
+    </div>
+    <button id="gaugeVol" class="tube" hidden aria-haspopup="dialog">
+     <b>0</b><span class="glass"><i class="liquid"></i></span><small data-t="volume"></small><em hidden></em>
+    </button>
+    <button id="gaugeKg" class="tube" hidden aria-haspopup="dialog">
+     <b>0</b><span class="glass"><i class="liquid"></i></span><small data-t="weight"></small><em hidden></em>
+    </button>
+    <div id="tools" hidden><div id="modes" class="float">
+     <button data-mode="model" aria-pressed="true">3D</button>
+     <button data-mode="top" data-t="above" aria-pressed="false"></button>
+     <button data-mode="rear" data-t="behind" aria-pressed="false"></button>
+    </div></div>
+    <div id="carryBar" hidden>
+     <strong id="carryTime"></strong>
+     <button id="speedOne" aria-pressed="true">1×</button>
+     <button id="speedTwo" aria-pressed="false">2×</button>
+     <button id="skipRest"></button>
+    </div>
+    <div id="tripPick" hidden><select id="chooseTrip"></select><i data-ic="down"></i></div>
+    <div id="toast" role="status"></div>
+    <div id="demo" hidden><i data-ic="drive"></i><span id="demoText"></span><button id="endDemo" data-label="stop"><i data-ic="stop"></i><span data-t="stop"></span></button></div>
+   </div>
+  </section>
+  <section id="dock">
+   <div id="helper17"><img src="m/robot.webp" alt=""><div aria-live="polite"><strong id="gHello"></strong><span id="gTip"></span></div></div>
+   <div id="actions17"><button id="gPick" hidden></button><a id="book17" href="https://q-time.es/#inquiry" hidden></a></div>
+  </section>
+ </main>
+</div>
+<div class="sheet" id="shItem" role="dialog" aria-modal="true" aria-labelledby="itemTitle"><div>
+ <button data-close id="handle17" data-label="close"></button>
+ <div class="itemIntro"><img id="iThumb" alt=""><div><h3 id="itemTitle"></h3><p id="iMeta"></p></div></div>
+ <div class="detail17"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.6"/></svg><span id="iWhere"></span></div>
+ <div class="detail17"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h6m6 0h6M3 15h6m6 0h6M9 4h6v16H9zM9 7h6m-6 10h6"/></svg><span id="iTies"></span></div>
+ <button id="editMine"></button>
+</div></div>
+<div class="sheet" id="shMore" role="dialog" aria-modal="true" aria-labelledby="bMore"><div>
+ <button id="watch"><i data-ic="play"></i><span></span></button>
+ <button id="bShot"><i data-ic="camera"></i><span></span></button>
+ <button id="bAR"><i data-ic="cube"></i><span></span></button>
+ <button id="bSound" aria-pressed="true"><i data-ic="sound"></i><span id="sndTxt"></span></button>
+ <label id="lang17"><i data-ic="globe"></i><span></span><select id="pickLang" data-label="language"><option value="es">Español</option><option value="en">English</option><option value="ru">Русский</option></select></label>
+ <button id="bClear"><i data-ic="trash"></i><span></span></button>
+</div></div>
+<div hidden>
+ <section id="narration" hidden>
+  <label id="voiceTitle" for="voiceChoice"></label>
+  <div><select id="voiceChoice"></select><button type="button" class="b" id="voiceSample" aria-pressed="false"></button></div>
+  <p id="voiceStatus" role="status"></p>
+ </section>
+</div>
+<div class="sheet" id="shConfirm" role="alertdialog" aria-modal="true" aria-labelledby="cfTitle"><div>
+ <header><h3 id="cfTitle" data-t="clearQ">¿Vaciar todo?</h3></header>
+ <div class="langs"><button class="b red" id="cfYes"><i></i><span data-t="clearYes">Sí, vaciar</span></button><button class="b" data-close><i></i><span data-t="no">No</span></button></div>
+</div></div>
+<div class="sheet" id="shAR" role="dialog" aria-modal="true" aria-labelledby="arTitle"><div>
+ <header><h3 id="arTitle">Apunta el móvil a un suelo plano. Hace falta luz de día.</h3></header>
+ <div class="langs"><button class="b teal" id="arGo"><i></i><span data-t="arGo">Abrir cámara</span></button><button class="b" data-close><i></i><span data-t="close">Cerrar</span></button></div>
+</div></div>
+<div class="sheet" id="shShot" role="dialog" aria-modal="true" aria-labelledby="shotTitle"><div>
+ <header><h3 id="shotTitle" data-t="shot">Foto</h3><button class="b" data-close><i></i><span data-t="close">Cerrar</span></button></header>
+ <img id="shotImg" alt="" style="width:100%;border-radius:12px;display:block">
+ <div class="langs" style="margin-top:10px"><button class="b teal" id="shotShare"><i></i><span data-t="shotShare">Compartir</span></button><a class="b" id="shotSave" download="qtime-master.jpg" style="text-decoration:none"><i></i><span data-t="shotSave">Guardar</span></a></div>
+ <p class="note" data-t="shotHint">En iPhone: mantén pulsada la foto para guardarla.</p>
+</div></div>
+<div class="sheet" id="shInfo" role="dialog" aria-modal="true" aria-labelledby="infoTitle"><div>
+<header><h3 id="infoTitle" data-t="vehicleInfo"></h3><button class="b" data-close><i></i><span data-t="close"></span></button></header>
+<div id="measures"><i data-ic="ruler"></i><span id="vSizes"></span><em></em><i data-ic="weight"></i><span id="maxMass"></span></div><div id="archSpan"></div><p class="note" id="srcnote"></p> <div class="sec" data-t="details">Peso delante y detrás</div>
+ <div id="axles"><div><span data-t="front">Delante</span>: <b id="vF"></b></div><div><span data-t="rear">Detrás</span>: <b id="vR"></b></div></div>
+
+ <p class="note" id="estimate17"></p>
+ <button class="b" id="goFilm"><i data-ic="play"></i><span></span></button>
+</div></div>
+<dialog id="loadReview" aria-labelledby="reviewTitle" aria-describedby="reviewItem reviewReason">
+ <header><h2 id="reviewTitle"></h2><button id="reviewClose"><i data-ic="close"></i></button></header>
+ <section><img id="reviewImage" alt=""><strong id="reviewItem"></strong></section>
+ <div id="reviewReason"></div>
+ <button class="b teal" id="reviewEdit"></button><button class="b" id="reviewContinue"></button>
+</dialog>
+<script type="module" src="./narration.js?v=17" data-greet></script>
+<script type="module" src="./app.js?v=19"></script>
+<script nomodule>document.getElementById('loadtxt').textContent='Navegador no compatible / Browser not supported';</script>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a728900199b66197',t:'MTc5ODcxMjU0MA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a728900199b66197',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>

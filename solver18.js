@@ -1,0 +1,481 @@
+// Deterministic loading search. No product lists, preset coordinates or
+// wall-clock based selection. An interrupted search never approves a plan.
+import {normalize18,dismantle18,materialUnits18} from './materials18.js';
+import {dims} from './space11.js?v=15';
+import {profile,seatProfile} from './shape11.js?v=15';
+import {furnitureVoids} from './forms11.js?v=15';
+import {orientations,topLimit} from './rules11.js?v=15';
+import {body18,clear18,gap18,inset18,limits18,mass18,reserve18,consent18,stable18,pad18,tilt18,check18,EPS,wall} from './limits18.js';
+import {route18,order18} from './access18.js';
+import {strapPlan} from './strapplan17.js?v=17';
+import {rowPlan18} from './rows18.js';
+import {fill18} from './filler18.js';
+
+const round=n=>Math.round(n*1e5)/1e5;
+const sum=(list,f)=>list.reduce((s,i)=>s+f(i),0);
+const volume=i=>i.volumeCm3??i.L*i.W*i.H;
+const source=i=>i.parentId??i.id;
+const byRank=(a,b)=>(a.loadRank||0)-(b.loadRank||0);
+const fresh=i=>({...i,in:true,o:0,trip:1,u:0,v:0,w:0,inside:null,underFrame:null,closedInside:false,
+ nestedOn:null,mirror:false,flip:false,tiltDeg:0,loadRank:undefined,bedding18:0,consents:[]});
+function seed18(items){
+ let x=0x811c9dc5;
+ for(const s of items.map(i=>[i.def,i.kind,i.L,i.W,i.H,i.kg,i.fragile].join('/')).sort())
+  for(let k=0;k<s.length;k++)x=Math.imul(x^s.charCodeAt(k),16777619);
+ return n=>{x=(Math.imul(1664525,x)+1013904223)>>>0;return Math.floor(x*n/4294967296)}
+}
+function permissions(c,req,extra=c.ask){
+ let n=extra.size;
+ for(const q of req){
+  if(c.ban.has(q.key))return false;
+  if(!c.yes.has(q.key)&&!extra.has(q.key))n++
+ }
+ return n<=c.maxAsk
+}
+function confirm(c,i,req){
+ i.consents=req.map(q=>q.key);
+ for(const q of req)if(!c.yes.has(q.key)&&!c.ask.has(q.key))c.ask.set(q.key,q)
+}
+function candidates(i,V){
+ const {L,W,H}=V.hold,seen=new Set(),out=[];
+ for(const o of orientations(i)){
+  let article=i;
+  if(i.kind==='sheet'&&o===2){
+   // Enclose a 3 degree lean in an outward-rounded rigid sweep. Retain
+   // nominal volume and mass; adjacent cargo cannot enter the wedge.
+   const angle=3*Math.PI/180;
+   article={...i,W:Math.ceil(10*(i.W*Math.cos(angle)+i.H*Math.sin(angle)))/10,
+    H:Math.ceil(10*(i.W*Math.sin(angle)+i.H*Math.cos(angle)))/10,lean18:3,
+    origin18:i.origin18||{...i,def:i.sourceDef||i.def},parentId:i.id}
+  }
+  const d=dims(article,o);
+  if(d.du>L-6+EPS||d.dv>W-6+EPS||d.dw>H-3+EPS)continue;
+  if(!(d.dv+10<=V.doorRear.w+EPS&&(d.dw<=V.doorRear.h+EPS||i.def==='fridge'))&&
+     !(V.doorSide&&d.du+10<=V.doorSide.w+EPS&&d.dw<=V.doorSide.h+EPS))continue;
+  const key=i.form||i.interlock||i.askOrientations?.[o]?o:[d.du,d.dv,d.dw].join(',');
+  if(seen.has(key))continue;
+  seen.add(key);out.push({i:article,o,...d})
+ }
+ return out
+}
+function score(c,i,d,u,v,w){
+ const {V,m,mode}=c,{W}=V.hold;
+ const tail=u+d.du,mid=v+d.dv/2,x=u+d.du/2;
+ const moment=m.moment+i.kg*(mid*2/W-1);
+ const next=m.kg+i.kg,remain=c.total-next;
+ const excess=Math.max(0,Math.abs(moment)-.15*c.total-.70*remain);
+ const side=Math.min(v,W-v-d.dv);
+ const penalty=excess*15000/(next||1);
+ const balance=Math.abs(moment)*((mode%3===0?95:42)/Math.max(next,1));
+ const stack=i.kind==='box'||i.kind==='sack'||i.kind==='block';
+ const height=stack?(mode%4===1?1.05:mode%4===2?.12:.35):i.kg>35?1.6:.65;
+ const axis=V.axle.maxF-reserve18(V)-m.F-i.kg*(1-(V.scene.xf-V.scene.x0+x/100)/(V.scene.xf-V.scene.xr));
+ const f=i.kind==='block'||i.kind==='sack';
+ const target=round((V.scene.x0-V.scene.xr)*100);
+ const inArch=V.arch&&u>=V.arch.u0-3&&u+d.du<=V.arch.u1+3;
+ const rearPenalty=inArch&&w+d.dw<90&&f&&c.total>700?430:0;
+ const frontLimit=(V.axle.maxF-V.axle.emptyF-reserve18(V))*.9;
+ const minCentre=((1-frontLimit/c.total)*(V.scene.xf-V.scene.xr)-V.scene.xf+V.scene.x0)*100;
+ const dense=f&&c.total>700&&mode%3===1?Math.abs(x-minCentre)*3:0;
+ const nearAxle=f?(mode%3===1?1.5:.25)*Math.min(x,Math.abs(x-target)):0;
+ return penalty+dense+rearPenalty+balance+Math.max(0,-axis)*100+nearAxle+
+  tail*(mode%4===3?.5:1)+Math.max(0,tail-m.tail)*.44+(w+d.dw/2)*height+
+  (w&&!stack&&i.kind!=='filler'?15:0)+Math.min(40,side)*(mode%3===0?.17:.75)
+}
+function offer(c,it,d,earlier=[],base=0){
+ const bodies=earlier.length?c.bodies.concat(earlier.map(body18)):c.bodies;
+ const prior=earlier.length?c.prior.concat(earlier):c.prior;
+ if(!limits18(it,d,c.V)||!clear18(body18(it),bodies)||!tilt18(it,prior,c.V)||!stable18(it,prior))return null;
+ if(it.inside){
+  const frame=prior.find(x=>x.id===it.inside);
+  if(frame?.form?.openBottom&&frame.o<2&&!c.fixed.has(frame.id)){
+   it.underFrame=it.inside;it.inside=null
+  }
+ }
+ const req=consent18(it,prior);
+ if(!permissions(c,req))return null;
+ const obstacle=it.underFrame?prior.filter(x=>x.id!==it.underFrame):prior;
+ if(c.strict&&!route18(it,obstacle,c.V,{fast:true}))return null;
+ const cost=req.filter(q=>!c.ask.has(q.key)&&!c.yes.has(q.key)).length;
+ return {it,req,score:base+cost*(c.mode%3===0?5:85)}
+}
+function choose(c,item){
+ const {V,bodies}=c,{L,W,H}=V.hold,arch=V.arch;
+ const poses=candidates(item,V),short=[];
+ const alternative=c.move?.id===item.id;
+ let serial=0;
+ function retain(r){
+  if(!r)return;
+  r.seq=serial++;
+  const n=short.findIndex(b=>r.score<b.score-EPS);
+  if(n<0)short.push(r);else short.splice(n,0,r);
+  if(short.length>7)short.pop()
+ }
+ for(const d of poses){
+  const {i,o,du,dv,dw}=d;
+  const P=new Map();
+  const move=alternative&&c.move.o===o?-105:0;
+  // On a minimum-footprint pass, stand chairs on their feet and keep
+  // wall-supported objects parallel to the long side of the van.
+  const compact=c.mode===14?(i.form?.feet&&o<2?-150:0)+
+    (i.kind==='box'&&du*dv===Math.min(i.L*i.W,i.L*i.H,i.W*i.H)?-170:0)+
+    (i.wallOnly&&o===0?-160:0):0;
+  const bias=move+compact+(i.def==='mattress'&&o>=2?32:0);
+  function point(u,v,w=0,bonus=0,bedding18=0,other=null){
+   u=round(u);v=round(v);w=round(w);
+   if(v<wall-EPS||u<wall-EPS||u+du>L-wall+EPS||v+dv>W-wall+EPS||w+dw>H-wall+EPS)return;
+   const s=score(c,i,d,u,v,w)+bias+bonus;
+   const key=u+'_'+v+'_'+w+(other?.flip?'f':'');
+   if(!P.has(key)||P.get(key).s>s)P.set(key,{u,v,w,s,bedding18,other})
+  }
+  const xs=new Set([wall]),ys=new Set(),cx=(W-dv)/2;
+  const target=(V.scene.x0-V.scene.xr)*100;
+  if(i.kind==='block'||i.kind==='sack'||i.kind==='liquid')for(const {u} of c.rings)xs.add(round(Math.max(wall,Math.min(u-du/2,L-wall-du))));
+  if(item.kg>120||i.kind==='block'||i.kind==='sack'||c.total>725){
+   xs.add(Math.min(L-du-wall,Math.max(wall,target-du/2)));
+   // Minimum shift to satisfy the front axle if this column holds most mass.
+   xs.add(Math.max(wall,Math.ceil(((V.scene.xf-V.scene.xr)*(1-(V.axle.maxF-V.axle.emptyF-reserve18(V))/c.total)-(V.scene.xf-V.scene.x0))*100-du/2)))
+  }
+  if(arch)xs.add(arch.u1+wall);
+  for(const b of bodies){
+   const g=gap18(i,b.i),pad=pad18(i,b.i);
+   xs.add(round(b.u+b.du+g));
+   const left=b.v-dv-g,right=b.v+b.dv+g;
+   if(left>=wall-EPS)ys.add(round(left));
+   if(right+dv<=W-wall+EPS)ys.add(round(right));
+   point(b.u,left);point(b.u,right);
+   if(!i.floorOnly&&(!i.lowFlat||i.kind==="panel"&&o<2&&b.i.kind==="panel"&&b.i.o<2)&&topLimit(b.i)>0){
+    const z=b.w+b.dw+pad;
+    if(z+dw<=H-wall+EPS){
+     point(b.u,b.v,z,-7,pad);
+     point(b.u+b.du-du,b.v+b.dv-dv,z,-6,pad);
+     point(b.u,b.v+b.dv-dv,z,-4,pad);
+     if(b.du>du+10||b.dv>dv+10){
+      point(b.u+(b.du-du)/2,b.v+(b.dv-dv)/2,z,0,pad);
+      for(const a of bodies)if(Math.abs(a.w-z)<EPS){
+       point(a.u+a.du+gap18(i,a.i),b.v,z,-4,pad);
+       point(b.u,a.v+a.dv+gap18(i,a.i),z,-4,pad)
+      }
+     }
+    }
+    if(o===0&&seatProfile(i)&&seatProfile(b.i)&&b.i.o===0&&!b.i.flip){
+     point(b.u,b.v,b.w+profile(b.i).arm+pad,-180,pad,{flip:true,nestedOn:b.i.id,mirror:!b.i.mirror})
+    }
+   }
+   if(i.kg<=20&&!i.fragile&&!i.floorOnly&&!i.lowFlat){
+    if(b.i.form&&b.i.o<4){
+     for(const p of furnitureVoids(b.i)){
+      if(du+2*g>p.du+EPS||dv+2*g>p.dv+EPS||dw+g>p.dw+EPS)continue;
+      point(p.u+g,p.v+g,p.w,-120);point(p.u+p.du-g-du,p.v+g,p.w,-100);
+      for(const a of bodies)if(a.u>=p.u&&a.u<p.u+p.du){
+       point(a.u+a.du+gap18(i,a.i),p.v+g,p.w,-115)
+      }
+     }
+    }
+    if(seatProfile(b.i)&&b.i.o===0&&!b.i.flip){
+     const {seat,back,width}=profile(b.i);
+     point(b.u+width+g,b.v+back+g,b.w+seat,-140);
+     point(b.u+b.du-width-du-g,b.v+back+g,b.w+seat,-128)
+    }
+    for(const f of b.faces)if(b.faces.length>1&&f.du>=du&&f.dv>=dv){
+     point(f.u+g,f.v+g,f.w+f.dw+pad,-65,pad)
+    }
+   }
+  }
+  for(const u of xs){
+   if(u+du>L-wall+EPS)continue;
+   const m=inset18(V,u,0,d),edge=W-dv-m;
+   point(u,m);point(u,edge);
+   // Reserve a continuous strip for long pieces crossing the arch.
+   if(c.mode!==2&&c.mode!==15)for(const size of c.channels){
+    point(u,size);point(u,W-size-dv)
+   }
+   if(c.mode%4===1||c.total-c.m.kg-i.kg<Math.max(i.kg,.001)||i.wallOnly||i.kind==='panel'||i.kg>100){
+    point(u,cx);
+    if(i.kg)point(u,Math.min(edge,Math.max(m,cx-c.m.moment*W/(2*i.kg))))
+   }
+   for(const v of ys)point(u,v)
+  }
+  let tested=0;
+  for(const p of [...P.values()].sort((a,b)=>a.s-b.s)){
+   if(short.length>=7&&p.s>short[6].score+EPS)break;
+   const it={...i,o,u:p.u,v:p.v,w:p.w,bedding18:p.bedding18,...p.other};
+   if(it.lean18)it.lean18*=it.v<cx?-1:1;
+   const r=offer(c,it,d,[],p.s);
+   if(r){retain(r);if(++tested>=5)break}
+  }
+ }
+ if(!short.length)return null;
+ const k=alternative?Math.min(short.length-1,c.move.offset):0;
+ return short[k]||short[0]
+}
+
+function trial(order,fixed,env,mode,move){
+ const prior=fixed.slice(),ask=new Map(),bodies=prior.map(body18);
+ const c={...env,mode,move,prior,bodies,ask,fixed:new Set(fixed.map(i=>i.id)),
+  m:mass18(prior,env.V),strict:mode%4===0||mode%4===3};
+ const append=(it,req)=>{
+  confirm(c,it,req||consent18(it,prior));
+  bodies.push(body18(it));prior.push(it);
+  c.m=mass18(prior,c.V)
+ };
+ for(const item of order){
+  if(item.kind==='filler'){
+   const pieces=fill18(item,prior,c.V,(it,earlier)=>offer(c,it,dims(it),earlier,score(c,it,dims(it),it.u,it.v,it.w)));
+   if(!pieces)break;
+   for(const p of pieces)append(p)
+  }else{
+   const solution=choose(c,item);
+   if(!solution)break;
+   append(solution.it,solution.req)
+  }
+ }
+ const load=prior.slice(fixed.length),m=c.m;
+ const count=new Set(load.map(source)).size;
+ const full=load.length>=order.length&&order.every(i=>load.some(j=>j.id===i.id));
+ const merit=count*1000000+load.length*1000-(c.ask.size*4500+m.cgX+m.cgZ*2+m.tail+200*m.balance);
+ if(!full||!m.ok)return {merit:merit-(!m.ok?180000+100000*m.balance:0),load};
+ const sorted=order18(load,fixed,c.V);
+ if(!sorted)return {merit:merit+50000,load};
+ const check=fixed.slice(),bs=fixed.map(body18);
+ ask.clear();
+ for(const i of sorted){
+  if(!check18(i,check,c.V,bs))return {merit,load};
+  const req=consent18(i,check);
+  if(!permissions(c,req))return {merit,load};
+  confirm(c,i,req);check.push(i);bs.push(body18(i))
+ }
+ const ties=strapPlan(check,c.V,dims);
+ const unbound=ties.unsecured||[];
+ for(const i of sorted){
+  const info=ties.info(i.id);
+  i.tie18=info.numbers;
+ }
+ if(unbound.length)return {merit:merit+300000-5000*unbound.length,load};
+ const questions=[...ask.values()];
+ const cost=m.cgX+m.cgZ*1.4+m.tail*.7+240*m.balance+unbound.length*320+
+  questions.length*1050+load.filter(i=>i.kind==='panel').length*12;
+ return {merit:1e10-cost,load,valid:true,ordered:sorted,m,questions,unbound}
+}
+const ranks=[
+ i=>volume(i),i=>i.H,i=>i.L*i.W,i=>Math.max(i.L,i.W,i.H),i=>i.kg,
+ i=>i.wallOnly||i.kind==='long'||i.kind==='sheet'||i.kind==='panel'?1e8+volume(i):volume(i),
+ i=>i.kg+Math.max(i.L,i.W,i.H)*2+(i.form?.openBottom?900:0)
+];
+function variations(pieces,env){
+ const choices=[[]],allowed=new Map();
+ for(const i of pieces){
+  const key='disassemble18-'+i.def;
+  if(env.ban.has(key)||!env.yes.has(key)&&!env.maxAsk)continue;
+  const parts=dismantle18(i,env.V).map(fresh);
+  if(!parts.length)continue;
+  for(const p of parts)p.origin18=i.origin18||{...i,in:false,def:i.sourceDef||i.def};
+  allowed.set(i.id,parts)
+ }
+ const mandatory=pieces.filter(i=>allowed.has(i.id)&&!candidates(i,env.V).length).map(i=>i.id);
+ if(mandatory.length)choices[0]=mandatory;
+ const optional=[...allowed.keys()].filter(id=>!mandatory.includes(id));
+ for(const id of optional.slice(0,4))choices.push(mandatory.concat(id));
+ if(optional.length>1)choices.push([...allowed.keys()]);
+ return choices.map(ids=>pieces.flatMap(i=>ids.includes(i.id)?allowed.get(i.id):[i]))
+}
+function search(pieces,fixed,env,budget){
+ const variants=variations(pieces,env),random=seed18(pieces.concat(fixed));
+ let best=null,leader=null,trials=0,stale=0;
+ const seen=new Set();
+ function run(order,mode,move){
+  const key=mode+'|'+order.map(i=>i.id).join(',')+'|'+(move?JSON.stringify(move):'');
+  if(seen.has(key))return;
+  seen.add(key);
+  const result=trial(order,fixed,env,mode,move);
+  trials++;
+  if(!leader||result.merit>leader.merit)leader={order,mode,...result};
+  if(result.valid&&(!best||result.merit>best.merit)){best=leader;stale=0}else stale++
+ }
+ for(let j=0;j<ranks.length&&trials<budget;j++){
+  const rank=ranks[j];
+  for(const v of variants){
+   if(trials>=budget)break;
+   const order=v.slice().sort((a,b)=>Number(a.kind==='filler')-Number(b.kind==='filler')||rank(b)-rank(a)||a.id-b.id);
+   run(order,j)
+  }
+ }
+ if(pieces.some(i=>i.form?.feet||i.wallOnly))for(const v of variants){
+  if(trials<budget)run(v.slice().sort((a,b)=>b.kg-a.kg||a.id-b.id),14)
+ }
+ if(env.channels.length)for(const v of variants){
+  if(trials<budget)run(v.slice().sort((a,b)=>b.L*b.W-a.L*a.W||a.id-b.id),15)
+ }
+ // Separate best-improvement passes: change the order, a rotation or a
+ // corner. Seeds depend on the selection, never on CPU speed or session.
+ for(let k=0;k<budget*2&&trials<budget&&leader;k++){
+  if(best&&stale>=6)break;
+  const other=k%5===4,order=(other?variants[random(variants.length)]:leader.order).slice();
+  if(!order.length)break;
+  const idx=random(Math.min(order.length,leader.load.length+1)),at=order[idx];
+  let move=null,mode=other?random(12):leader.mode;
+  if(k%3===0||other){
+   const j=random(order.length);
+   [order[idx],order[j]]=[order[j],at];
+   if(order.length===1||j===idx)mode=random(12)
+  }else{
+   const os=orientations(at);
+   move={id:at.id,o:k%3===1?os[random(os.length)]:-1,offset:k%3===1?0:1+random(5)}
+  }
+  run(order,mode,move)
+ }
+ return {best,trials}
+}
+function prep18(added,V){
+ const list=[];let id=Math.max(0,...added.map(i=>i.id||0))+1;
+ for(const x of added){
+  if(x.areaM2!=null||x.quantity!=null||x.qty!=null||x.count!=null){
+   const more=materialUnits18(x,V,{startId:id});
+   if(x.id&&more.length)more[0].id=x.id;
+   id+=more.length;list.push(...more)
+  }else{
+   const i=normalize18({...x,id:x.id??id++},V);
+   if(i.sourceDef==='own'&&i.def!=='own'&&!i.origin18)i.origin18={...x,id:i.id,def:'own'};
+   list.push(i)
+  }
+ }
+ return list.map(fresh)
+}
+// Each trip must pass the very same search and route checks. Never infer
+// that half a manifest fits just because half its mass is permitted.
+function separate18(pieces,V,options,reason,capacity){
+ const n=pieces.length;
+ if(n<2||n>200||options.singleTripOnly)return null;
+ const total=sum(pieces,i=>i.kg);
+ if(total>2*Math.min(V.payload,V.mass.gvw-V.mass.kerb)+EPS)return null;
+ const splits=[],byWeight=[[],[]],kg=[0,0],same=pieces.every(i=>i.kind===pieces[0].kind&&i.L===pieces[0].L&&i.W===pieces[0].W&&i.H===pieces[0].H&&i.kg===pieces[0].kg);
+ for(const i of pieces.slice().sort((a,b)=>b.kg-a.kg||a.id-b.id)){
+  const k=kg[0]<=kg[1]?0:1;byWeight[k].push(i);kg[k]+=i.kg
+ }
+ splits.push(byWeight);
+ if(!same&&n<=24){
+  const random=seed18(pieces);
+  // Preserve contiguous groups (e.g. a saved room) as well as a
+  // weight-balanced cut and a few shuffled partitions.
+  const cut=Math.ceil(n/2);
+  splits.push([pieces.slice(0,cut),pieces.slice(cut)]);
+  // Try actual group boundaries as well as a half cut. Repeated long
+  // articles can travel together, leaving an independent lane for a
+  // different load on the other trip. Keep the expensive cases bounded.
+  const adjustable=pieces.filter(i=>dismantle18(i,V).length).length;
+  const extra=n<=18&&adjustable<=1;
+  for(let j=0;j<(extra?14:3);j++){
+   const pair=[[],[]];
+   for(const item of pieces)pair[random(2)].push(item);
+   splits.push(pair)
+  }
+  const cuts=pieces.map((p,k)=>k>0&&p.def!==pieces[k-1].def&&
+    Math.max(p.L,p.W,p.H)>V.hold.W?k:0).filter(Boolean);
+  for(const k of cuts.slice(0,3))splits.push([pieces.slice(0,k),pieces.slice(k)])
+ }
+ let trials=0;
+ for(const pair of splits){
+  if(pair.some(batch=>!batch.length||sum(batch,i=>i.kg)>V.payload+EPS))continue;
+  const plans=[],questions=new Map();
+  for(const batch of pair){
+   const p=calculate({added:batch,V,options:{...options,singleTripOnly:true,maxTrials:12}});
+   trials+=p.trials;
+   if(!p.ordered?.length||p.ordered.some(i=>!i.in))break;
+   for(const q of p.questions)questions.set(q.key,q);
+   plans.push(p)
+  }
+  if(plans.length!==2||questions.size>Math.min(options.askLimit??3,3-(options.denied?.length||0)-(options.approved?.length||0)))continue;
+  const ordered=plans.flatMap((p,k)=>p.ordered.map(i=>({...i,trip:k+1,reason})));
+  return {ordered,reason,trials,questions:[...questions.values()],metrics18:{kg:total,volumePct:100*sum(ordered,volume)/capacity,unsecured:[],trips:plans.map(p=>p.metrics18)}}
+ }
+ return null
+}
+export function calculate({fixed=[],added=[],V,options={},pendingIds=[]}){
+ const pieces=prep18(added,V);
+ const before=fixed.map(i=>normalize18(i,V)).sort(byRank);
+ const all=before.concat(pieces);
+ const total=sum(all,i=>i.kg),h=V.hold;
+ const capacity=h.L*h.W*h.H-(V.arch?(V.arch.u1-V.arch.u0)*(h.W-h.arches)*V.arch.h:0);
+ let trials=0;
+ function fail(reason,key,detail){
+  if(!before.length&&(reason==='overload'||reason==='no-safe-layout')&&!options.singleTripOnly){
+   const split=separate18(pieces,V,options,reason,capacity);
+   if(split)return {...split,trials:trials+split.trials}
+  }
+  const ordered=pieces.map(i=>({...i,in:false,reason,reason18:key&&i.id!==key?null:detail}));
+  return {ordered,questions:[],reason,trials,metrics18:{kg:total,volumePct:100*sum(all,volume)/capacity}}
+ }
+ if(!all.every(i=>[i.L,i.W,i.H].every(n=>Number.isFinite(n)&&n>0)&&Number.isFinite(i.kg)&&i.kg>=0))return fail('dimensions');
+ if(total>V.payload+EPS||total+V.mass.kerb>V.mass.gvw+EPS)return fail('overload');
+ const max=h.L-2*wall;
+ const long=pieces.find(i=>i.kind==='long'&&i.L>max+EPS);
+ if(long){
+  const length=(lang,x)=>Number((x/100).toFixed(4)).toLocaleString(lang,{maximumFractionDigits:4})+(lang==='ru'?' м':' m');
+  const detail=Object.fromEntries(['ru','es','en'].map(l=>[l,length(l,long.L)+' > '+length(l,max)]));
+  return fail('length',long.id,detail)
+ }
+ const channels=[...new Set(pieces.filter(i=>i.kind==='long').flatMap(i=>candidates(i,V)
+  .map(d=>inset18(V,wall,0,d)+d.dv+2)))];
+ const env={V,total,channels,rings:strapPlan([],V,dims).stations,ban:new Set(options.denied||[]),yes:new Set(options.approved||[]),
+  maxAsk:Math.min(options.askLimit??3,Math.max(0,3-(options.denied?.length||0)-(options.approved?.length||0)))};
+ if(pieces.some(i=>i.requiresLift)&&(env.ban.has('lift18')||!env.maxAsk&&!env.yes.has('lift18')))return fail('lift');
+ const n=all.length;
+ if(!pieces.length&&mass18(before,V).ok&&!strapPlan(before,V,dims).unsecured.length)return {ordered:[],questions:[],trials};
+ if(n>65&&!before.length&&pieces.every(p=>p.kind==='box'&&p.kg===pieces[0].kg&&p.L===pieces[0].L&&p.W===pieces[0].W&&p.H===pieces[0].H)){
+  const b=pieces[0],area=Math.min(b.L*b.W,b.W*b.H,b.L*b.H),layers=Math.floor(topLimit(b)/(b.kg||1))+1;
+  if(Math.ceil(n/layers)*area>(h.L-6)*(h.W-6))return fail('no-safe-layout')
+ }
+ const rows=(n>=24||options.singleTripOnly)&&!before.length?rowPlan18(pieces,V):null;
+ if(!rows&&n>65&&pieces.length===n&&pieces.every(p=>p.kind===pieces[0].kind&&
+   ['sack','block','box'].includes(p.kind)&&p.kg===pieces[0].kg&&p.L===pieces[0].L&&
+   p.W===pieces[0].W&&p.H===pieces[0].H))return fail('no-safe-layout');
+ // The browser worker has a separate hard deadline. Deterministic
+ // candidate budgets keep acceptance independent of device throughput.
+ const budget=Math.min(options.maxTrials||2000,n>95?1:n>65?2:n>50?4:n>30?11:n>20?25:n>10?38:n>5?60:32);
+ const attempt=rows?{best:rows,trials:1}:search(pieces,before,env,budget);
+ let best=attempt.best;trials+=attempt.trials;
+ let extras={};
+ if(!best&&before.length&&!before.some(i=>i.strap)){
+  // Preserve the longest feasible prefix. A pending tail has not been
+  // placed yet and must not be animated as a physical removal.
+  const pending=new Set(pendingIds);
+  const at=before.findIndex(i=>pending.has(i.id));
+  for(const cut of new Set([at>=0?at:Math.max(0,before.length-2),0])){
+   const tail=before.slice(cut),moved=tail.filter(i=>!pending.has(i.id)).reverse();
+   const next=search(tail.map(fresh).concat(pieces),before.slice(0,cut),env,Math.max(5,Math.ceil(budget*.45)));
+   trials+=next.trials;
+   if(next.best){
+    best=next.best;extras={pending:tail.filter(i=>pending.has(i.id)).map(i=>i.id),moved,extra:{min:Math.max(1,moved.length),max:Math.max(2,moved.length*2)}};
+    break
+   }
+  }
+ }
+ if(!best){
+  if(!pieces.length&&before.length)return {unsafe:true};
+  return fail('no-safe-layout')
+ }
+ const {ordered,questions,m,unbound}=best;
+ for(const a of ordered)if(a.kind==='panel'){
+  const partNames={headboard:['Изголовье','Cabecero','Headboard'],footboard:['Изножье','Piecero','Footboard'],
+   'left-rail':['Левая боковина','Larguero izquierdo','Left rail'],'right-rail':['Правая боковина','Larguero derecho','Right rail'],
+   base:['Основание кровати','Base de cama','Bed base'],tabletop:['Столешница','Tablero de mesa','Tabletop'],
+   legs:['Ножки стола','Patas de mesa','Table legs'],sides:['Боковины шкафа','Laterales del armario','Cabinet sides'],
+   doors:['Двери шкафа','Puertas del armario','Cabinet doors'],shelves:['Полки','Estantes','Shelves'],
+   back:['Задняя стенка','Panel trasero','Back panel']}[a.part];
+  if(partNames){
+   const [ru,es,en]=partNames;a.names={ru,es,en};
+   a.name=a.names[options.language]||partNames.find((v,k)=>a.origin18?.names?.[['ru','es','en'][k]]===a.origin18?.name)||ru
+  }
+ }
+ return {ordered,questions,trials,...extras,metrics18:{...m,unsecured:unbound,
+  volumePct:100*(sum(before.filter(i=>!ordered.some(p=>p.id===i.id)),volume)+sum(ordered,volume))/capacity}}
+}
+export function removal({fixed,V,id,options}){
+ const sorted=fixed.slice().sort(byRank),cut=sorted.findIndex(i=>i.id===id);
+ if(cut<0)return {unsafe:true};
+ const prefix=sorted.slice(0,cut),tail=sorted.slice(cut),added=tail.slice(1).map(fresh);
+ if(!added.length&&mass18(prefix,V).ok&&!strapPlan(prefix,V,dims).unsecured.length)return {out:tail.reverse(),ordered:[],questions:[]};
+ const plan=calculate({fixed:prefix,added,V,options});
+ const out=tail.reverse().concat(plan.moved||[]);
+ return {...plan,out}
+}

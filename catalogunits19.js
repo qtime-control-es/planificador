@@ -1,0 +1,78 @@
+// Catalogue adapter. Keep the pack on the load list and recover the
+// customer's original unit, including edits, whenever the pencil is used.
+import {BUILD19,GROUP19} from './buildcatalog19.js';
+import {materialUnits18} from './materials18.js';
+export const stock19=new Map(BUILD19.map(d=>[d.id,d]));
+export const normalized19=s=>String(s||'').toLowerCase().normalize('NFD')
+ .replace(/\p{M}/gu,'').replace(/ё/g,'е').replace(/²/g,'2').replace(/(\d),(\d)/g,'$1.$2')
+ .replace(/[^\p{L}\d.]+/gu,' ').trim();
+export function search19(d,query){
+ const q=normalized19(query);
+ if(!q)return true;
+ const words=[...Object.values(d.n||{}),...d.v||[],...Object.values(GROUP19[d.group]||{}),d.L,d.W,d.H,d.kg];
+ const text=normalized19(words.join(' '));
+ return text.includes(q)||q.split(' ').every(s=>text.includes(s))
+}
+const combined=d=>(d.kind==='sheet'&&d.id!=='insulation'||d.id==='profile300')&&!d.fragile;
+export function unit19(it){
+ const saved=it.unit19;
+ return saved||{...stock19.get(it.def),id:it.def,m:it.m,name:it.name,n:it.names,L:it.L,W:it.W,H:it.H,kg:it.kg,fragile:it.fragile,up:it.up}
+}
+export const units19=it=>it.pack19||1;
+export const total19=list=>list.reduce((n,it)=>n+units19(it),0);
+export function pack19(d,n){
+ const base=stock19.get(d.id);
+ if(!base||n<=1||!combined(base)||d.fragile)return d;
+ const {id,L,W,H,kg,fragile}=d;
+ const unit={id,m:base.m,n:base.n,L,W,H,kg,fragile:!!fragile,up:base.up};
+ // These are sold as strapped packs. Sheets lie face to face. Multiple
+ // profile packs are bundled together with the existing v18 envelope.
+ const [pack]=materialUnits18({...base,...unit,def:id,quantity:n,bundleSize:n});
+ const names=Object.fromEntries(Object.entries(base.n).map(([lang,s])=>[lang,s+' × '+n]));
+ return {...unit,W:pack.W,H:pack.H,kg:pack.kg,m:['drywall','drywallWet'].includes(id)?id+'Stack':base.m,
+  n:names,unit19:unit,pack19:n}
+}
+export function order19(rows){
+ const out=[];
+ for(const {d,n} of rows){
+  if(!n)continue;
+  const pack=pack19(d,n);
+  if(pack.pack19)out.push(pack);
+  else for(let i=0;i<n;i++)out.push(d)
+ }
+ return out
+}
+// Reapply the catalogue metadata after an edit, a removal, or a saved link.
+// Top loads for materials are supplied by v18 from the actual unit size/mass.
+export function cargo19(d,id,lang){
+ const base=stock19.get(d.id);
+ const {kind,allowed,up,requiresLift,floorOnly,needsStrap}=base;
+ const names=d.n||base.n;
+ return {id,def:base.id,m:d.m||base.m,name:names[lang],names,kind,allowed,up,requiresLift,floorOnly,needsStrap,
+  L:d.L,W:d.W,H:d.H,kg:d.kg,fragile:!!d.fragile,pack19:d.pack19,unit19:d.unit19,
+  o:0,u:0,v:0,w:0,in:false,trip:1}
+}
+export function save19(it,serialize){
+ if(!it.pack19)return serialize(it);
+ const d=unit19(it);
+ return [d.id,0,d.L,d.W,d.H,d.kg,!!d.fragile,it.pack19]
+}
+export function restore19(st,make,start){
+ let total=0;
+ return (d,id)=>{
+  const raw=st.geometry===18&&stock19.has(d.id)?st.i[id-start][7]:null;
+  const n=Number.isSafeInteger(raw)&&raw>1&&raw<=200?raw:1;
+  total+=n;
+  if(total>200)throw new RangeError('Catalogue quantity exceeds plan capacity');
+  return make(pack19(d,n),id)
+ }
+}
+export function amount19(d,quantity,mode){
+ if(mode==='area'){
+  const base=stock19.get(d.id);
+  if(!base?.m2PerBox||!Number.isFinite(quantity)||quantity>200*base.m2PerBox+.00001)return 201;
+  return materialUnits18({...base,def:d.id,areaM2:quantity}).length
+ }
+ return mode==='pieces'?Math.ceil(quantity/10):quantity
+}
+
