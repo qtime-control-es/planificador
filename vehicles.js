@@ -12,6 +12,9 @@ export const VEHICLES={
   // Approximate, in cm from the floor and the side walls of the model.
   taper:[[125,7],[151,13],[175,18]],
   rearPost:{depth:18,inset:9.25},
+  // Ниша над кабиной (только Master): по 3D-модели 66 см вглубь, взято с запасом 20 см.
+  // Проём от 161,4 см до потолка (28 см), ширина 130 см по центру. Уточнить замером рулеткой.
+  niche:{depth:45,h:28,w:130},
   // Проёмы — брошюра Renault (FWD panel van): задняя дверь 1580 (на 169 мм от пола) × 1820, сдвижная 1270 × 1780
   doorRear:{w:158,h:182},
   doorSide:{w:127,h:178,u0:0,u1:127,side:'right'},
