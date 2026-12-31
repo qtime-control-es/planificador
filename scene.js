@@ -1,15 +1,15 @@
-import {createTies} from './ties17.js?v=17';
-import {streetLoad} from './streetload11.js?v=17';
+import {createTies} from './ties17.js?v=20';
+import {streetLoad} from './streetload11.js?v=20';
 // 3D-сцена планировщика: машина на улице, двери, отсек, вещи.
 import {street} from './street.js';
 import * as THREE from 'three';
 import {GLTFLoader} from './lib/GLTFLoader.js';
 import {OrbitControls} from './lib/OrbitControls.js';
 import {MeshoptDecoder} from './lib/meshopt_decoder.module.js';
-import {robots} from './robots.js?v=17';
+import {robots} from './robots.js?v=20';
 
-import {fixRearDoors} from './doorfix.js?v=14';
-import {nextCycle,oneWorker} from './loading.js?v=15';
+import {fixRearDoors} from './doorfix.js?v=20';
+import {nextCycle,oneWorker} from './loading.js?v=20';
 export function start(view,api){
 const c=document.getElementById('c'),host=document.getElementById('view'),load=document.getElementById('load');
 const phone=matchMedia('(pointer:coarse)').matches||innerWidth<800;
@@ -299,7 +299,7 @@ function makeInner(it){
 }
 function targetOf(it,idx){const d=api.dims(it);if(it.in){const p=toWorld(it.u+d.du/2,it.v+d.dv/2,it.w+d.dw/2);return p}
  // не влезло — стоит на земле за машиной
- return new THREE.Vector3(V.scene.x0-V.hold.L/100-2.6-(idx%3)*1.6,d.dw/200,-2+Math.floor(idx/3)*1.8)}
+ return new THREE.Vector3(V.scene.x0-V.hold.L/100-2.1-(idx%3)*1.6,d.dw/200,-1.7+Math.floor(idx/3)*1.8)}
 function keyOf(it){return [it.L,it.W,it.H,it.m,...(['bed','wardrobe','dresser','sofa'].includes(it.def)?[it.o,it.flip,it.mirror]:[])].join()}
 let stepF=null;
 // Use a spherical camera move. A straight interpolation from the opposite
@@ -866,19 +866,23 @@ view.seekLoad=f=>{robots.seek(f);if(robots.any()){shotCamera();carryState()}else
 view.steps=(ids,hi)=>{stopCarry();stepF=ids?{ids:new Set(ids),hi}:null;sync(null)};
 view.remove=it=>{stopCarry();const e=G.get(it.id);if(e){robots.cancel(e.grp);s.remove(e.grp);G.delete(it.id)}};
 view.rebuild=it=>{const e=G.get(it.id);if(e)e.key=''};
-function sync(anim){r.shadowMap.needsUpdate=true;const items=api.items(),cur=api.trip();let outIdx=0;
+function sync(anim){r.shadowMap.needsUpdate=true;const loaded=api.items(),extra=api.outside?.()||[],items=loaded.concat(extra),cur=api.trip();let outIdx=0;
  for(const it of items){let e=G.get(it.id);
   if(e?.leaving){stopCarry();e=G.get(it.id)}
   if(!e){const grp=new THREE.Group();grp.userData.id=it.id;s.add(grp);e={grp,key:'',inner:null};G.set(it.id,e)}
   if(e.key!==keyOf(it)&&!e.held){if(e.inner){stopCarry();e.grp.remove(e.inner)}e.inner=makeInner(it);e.grp.add(e.inner);e.key=keyOf(it)}
   const q=basisFor(PERMS[it.o]);if(e.o!==undefined&&e.o!==it.o)stopCarry();e.o=it.o;if(!drv&&!robots.busy(e.grp)&&!e.held)e.grp.quaternion.copy(q);
   const tg=targetOf(it,it.in?0:outIdx++);
-  const shown=stepF?stepF.ids.has(it.id):it.in&&it.trip===cur;
+  const isOut=!it.in&&extra.includes(it);
+  const shown=stepF?stepF.ids.has(it.id):isOut?!robots.any():it.in&&it.trip===cur;
+  if(isOut&&!e.red){e.red=new THREE.Box3Helper(new THREE.Box3(),0xed1436);e.red.material.depthTest=false;e.red.material.transparent=true;e.red.renderOrder=7;e.red.raycast=()=>{};s.add(e.red)}
+  if(e.red){e.red.visible=isOut&&shown;if(isOut){const d=api.dims(it);e.red.box.setFromCenterAndSize(tg,new THREE.Vector3(d.du/100+.04,d.dw/100+.04,d.dv/100+.04))}}
+  if(!isOut&&e.red){s.remove(e.red);e.red=null}
   if(e.target&&(e.target.distanceToSquared(tg)>1e-8||e.shown!==shown))stopCarry();
   e.target=tg;e.shown=shown;if(!robots.busy(e.grp))e.grp.visible=!!e.held||shown&&!e.pending;
   if(!robots.busy(e.grp)&&!drv&&!e.held)e.grp.position.copy(tg)
  }
- for(const [id,e] of G)if(!e.leaving&&!items.some(i=>i.id===id)){s.remove(e.grp);G.delete(id)}
+ for(const [id,e] of G)if(!e.leaving&&!items.some(i=>i.id===id)){s.remove(e.grp);if(e.red)s.remove(e.red);G.delete(id)}
  const hid=stepF?stepF.hi:api.sel();const it=items.find(i=>i.id===hid);selBox.visible=false;
  if(it&&G.get(it.id)?.grp.visible&&!G.get(it.id).pending&&!robots.busy(G.get(it.id).grp)){
   selBox.userData.it=it;selBox.visible=true

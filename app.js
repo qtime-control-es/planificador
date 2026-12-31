@@ -1,21 +1,21 @@
 import {originals18,question18,shown18,grouped18,input18,read18} from './manifest18.js';
-import {skit} from './skit11.js?v=15';
-import {compute} from './compute11.js?v=15';
-import {askPosition,choice} from './choice11.js?v=15';
-import {loadOrder} from './packing.js?v=15';
-import * as rules11 from './rules11.js?v=15';
-import {reviewExtra} from './checkload.js?v=15';
-import {installGuide} from './guide.js?v=19';
+import {skit} from './skit11.js?v=20';
+import {compute} from './compute11.js?v=20';
+import {askPosition,choice} from './choice11.js?v=20';
+import {loadOrder} from './packing.js?v=20';
+import * as rules11 from './rules11.js?v=20';
+import {reviewExtra} from './checkload.js?v=20';
+import {installGuide} from './guide.js?v=20';
 import {BUILD19} from './buildcatalog19.js';
 import {stock19,cargo19,save19,restore19} from './catalogunits19.js';
-import {createNarrator,initialLanguage} from './narration.js?v=17';
-import {createDisplay,details} from './display17.js?v=17';
+import {createNarrator,initialLanguage} from './narration.js?v=20';
+import {createDisplay,details,estimate19} from './display17.js?v=20';
 let guide;
-import {drawFloor} from './floor.js?v=17';
-import {strapPlan} from './strapplan17.js?v=17';
-import {symbol,setupIcons,locales} from './design.js?v=15';
+import {drawFloor} from './floor.js?v=20';
+import {strapPlan} from './strapplan17.js?v=20';
+import {symbol,setupIcons,locales} from './design.js?v=20';
 // Planificador de carga (QTime). Todo en el navegador: no se envía ni se guarda nada en servidores.
-import {VEHICLES,DEFAULT_VEHICLE} from './vehicles.js?v=8';
+import {VEHICLES,DEFAULT_VEHICLE} from './vehicles.js?v=20';
 const $=id=>document.getElementById(id);
 
 // ===== Furgoneta: todo sale de vehicles.js =====
@@ -302,7 +302,10 @@ function drivePhases(){
  return {states,moved:list.filter(i=>changed.has(i.id)),loose:new Set(list.filter(i=>!i.strap).map(i=>i.id))}
 }
 let driving=false,webglReady=false,webglFailed=false,mode='model',rate=1;
-let sound=true,planning=false,performanceScene=null,previewList=[],shortPlan=false;
+let sound=true,planning=false,performanceScene=null,previewList=[],shortPlan=false,leftover=[];
+// Articles that did not fit stay beside the van, named, until edited.
+const outsideOf=list=>list.filter(i=>!i.in&&i.reason==='space19');
+const partialOf=list=>outsideOf(list).length>0&&list.some(i=>i.in)&&list.every(i=>(i.in&&(i.trip||1)===1)||i.reason==='space19');
 let playing=false,current=null,progressIds=null,angle='model',expected=null;
 let refusal=null,focusBefore=null,toastT=0,lastFrame='',announcing=false;
 const view={doorsOpen:true,sync(){},snapshot:async()=>null};
@@ -322,11 +325,11 @@ function toast(text){
  $('toast').textContent=text;$('toast').style.display='flex';
  clearTimeout(toastT);toastT=setTimeout(()=>$('toast').style.display='none',3700)
 }
-const physical=()=>refusal?.all||items;
+const physical=()=>refusal?.all||items.concat(leftover);
 const list=()=>originals18(physical());
 const stepList=()=>items.filter(i=>i.in&&i.trip===curTrip).sort(loadOrder);
 const loadPairs=batch=>batch.map(it=>({it,ent:loadHint(it)})).filter(p=>p.ent);
-const blocked=()=>!!refusal||nTrips()>1||items.some(i=>!i.in)||tripBad(curTrip);
+const blocked=()=>!!refusal||leftover.length>0||nTrips()>1||items.some(i=>!i.in)||tripBad(curTrip);
 const underDialog=()=>$('guide')?.open||!!document.querySelector('.sheet.open');
 function pause(){if(playing)view.pauseLoad?.(true)}
 function resume(){if(!planning&&!underDialog())view.pauseLoad?.(false)}
@@ -431,7 +434,7 @@ for(const b of document.querySelectorAll('[data-mode]'))b.onclick=()=>{
 function redraw(){
  const z=current|| (playing?{totalJobs:stepList().length,waiting:Math.max(0,stepList().length-1),id:stepList()[0]?.id}:null);
  return display.draw({lang,t,list:shown18(physical(),lang,z),V,trip:curTrip,dims,stats,ids:progressIds,problem:blocked(),N:refusal?.N||nTrips(),z,
-  ready:!playing&&!planning,planning,failed:!webglReady,tie:tieInfo()})
+  ready:!playing&&!planning,planning,failed:!webglReady,tie:tieInfo(),draft:previewList,outside:leftover})
 }
 function update(){
  const N=nTrips();
@@ -506,7 +509,7 @@ $('book17').onclick=()=>{
 };
 function clearAll(){
  deferredEdit=null;closeSheets();instant();resetPermissions();
- items=[];uid=1;selId=null;curTrip=1;refusal=null;expected=null;previewList=[];
+ items=[];uid=1;selId=null;curTrip=1;refusal=null;expected=null;previewList=[];leftover=[];
  view.stageDraft?.([]);view.ties?.(false);
  if(location.hash.startsWith('#plan='))history.replaceState(null,'',location.pathname+location.search);
  update();view.review?.()
@@ -613,26 +616,31 @@ function playBatch(batch,moved=[],append=false){
  if(!view.addBatch(pairs,moved,append)){motionError();return false}
  return true
 }
-function commitItems(defs){
+function commitItems(defs,retry=true){
  if(!defs.length||originals18(items).length+defs.length>200){toast(t('maxItems'));return}
  return transaction(async unchanged=>{
   const fixed=items.slice();
-  const added=defs.map((d,k)=>makeItem(d,uid+k));
+  const again=retry?originals18(leftover).map(i=>makeItem(asDef(i),i.id)):[];
+  const added=defs.map((d,k)=>makeItem(d,uid+k)).concat(again);
   const pending=view.waitingTail?.()||[];
   const plan=await reviewed({fixed,added,pendingIds:pending.map(i=>i.id)},unchanged);
   if(!plan||!unchanged())return false;
-  const batch=plan.ordered.filter(i=>i.in),changed=uniqueCargo(items,plan.ordered).sort((a,b)=>a.id-b.id);
+  const batch=plan.ordered.filter(i=>i.in);
+  let changed=uniqueCargo(items,plan.ordered).sort((a,b)=>a.id-b.id);
+  const partial=partialOf(changed),outside=partial?outsideOf(changed):[];
+  if(partial)changed=changed.filter(i=>i.in);
   const failed=changed.some(i=>!i.in||i.trip>1);
   await performanceScene.finish(!failed);
   if(!unchanged())return false;
-  if(failed)return refusePlan(changed);
+  if(failed)return refusePlan(changed.concat(outside));
   const moved=plan.moved||[];
   if(moved.length&&!await new Promise(resolve=>reviewExtra({...reviewConfig(),item:added[0],plan,
    done:()=>queueMicrotask(()=>resolve(false)),accept:()=>resolve(true)})))return false;
   if(!unchanged())return false;
   const previous=items.length;
   if(plan.pending?.length)view.replaceTail(pending,moved);
-  items=changed;uid+=added.length;selId=null;refusal=null;
+  items=changed;leftover=outside;uid+=defs.length;selId=null;refusal=null;
+  if(!batch.length){view.stageDraft?.([]);view.sync();view.review?.();return true}
   curTrip=previous&&batch.some(i=>i.trip===curTrip)?curTrip:batch[0].trip;
   if(!webglFailed&&motionAllowed())playBatch(batch,moved,!!previous&&(!moved.length||!!plan.pending?.length));
   else {view.stageDraft?.([]);view.sync();view.review?.()}
@@ -660,8 +668,8 @@ function editList(rows){
  }
  const removed=items.filter(i=>!kept.has(i));
  if(!removed.length){
-  if(added.length)return commitItems(added);
-  refusal=null;update();view.review?.();return
+  if(added.length)return commitItems(added,false);
+  refusal=null;leftover=[];update();view.review?.();return
  }
  if(playing){
   // Complete the current transfer before changing its support or its mesh.
@@ -694,14 +702,16 @@ function editList(rows){
    if(!plan||!unchanged())return false;
    back=plan.ordered;out.push(...plan.moved||[]);next=uniqueCargo(fixed,back)
   }
+  const partial=partialOf(next),outside=partial?outsideOf(next):[];
+  if(partial)next=next.filter(i=>i.in);
   const failed=next.some(i=>!i.in||i.trip>1);
   await performanceScene.finish(!failed);
   if(!unchanged())return false;
-  if(failed)return refusePlan(next);
+  if(failed)return refusePlan(next.concat(outside));
   const animate=webglReady&&motionAllowed();
   const play=animate&&view.prepareExit?.(out,loadPairs(back));
   if(animate&&!play)throw Error('Unverified return route');
-  items=next.sort((a,b)=>a.id-b.id);uid+=added.length;refusal=null;curTrip=1;selId=null;
+  items=next.sort((a,b)=>a.id-b.id);leftover=outside;uid+=added.length;refusal=null;curTrip=1;selId=null;
   if(!items.length)resetPermissions();
   if(play){startShow(previous.map(i=>i.id));update();play()}
   else{view.stageDraft?.([]);view.sync();view.review?.()}
@@ -719,6 +729,7 @@ function onReview(){
 }
 locales(T);setupIcons();
 guide=installGuide({
+ estimate:defs=>estimate19(items.concat(defs.map((d,k)=>makeItem(d,-1-k))),V),
  heightWarning(d){
   const it=makeItem(d,0);
   return it.up&&needsTilt(dims(it))&&tiltBlocked(dims(it))?{message:unavailable(it),cue:warningCue(it)}:null
@@ -753,7 +764,7 @@ if(!gl)fail();else{
  };
  const timer=setTimeout(()=>{if(!webglReady&&!webglFailed&&!planning)load.hidden=false},1500);
  $('c').addEventListener('webglcontextlost',e=>{e.preventDefault();if(driving)view.endDrive?.();fail()});
- import('./scene.js?v=17').then(m=>m.start(view,{V:()=>V,dims,items:()=>items,trip:()=>curTrip,t,sel:()=>selId,pick:openItem,
+ import('./scene.js?v=20').then(m=>m.start(view,{V:()=>V,dims,items:()=>items,outside:()=>leftover,trip:()=>curTrip,t,sel:()=>selId,pick:openItem,
   canCelebrate:()=>!blocked()&&items.length>0,onCarry:renderCarry,onGesture:renderCarry,onReview,
   onNoRoute:()=>setTimeout(motionError,0),okDoor:it=>!!entry(it)&&it.in,onReady:()=>{clearTimeout(timer);onReady()},fail,
   onAngle:k=>{angle=k;paint()},phase:key=>{$('demoText').textContent=t(key)},onItemError:()=>{fail();toast(t('itemMissing'))}

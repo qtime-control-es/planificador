@@ -1,5 +1,5 @@
 // Shared dimensions and obstacle tests for the worker. No DOM or WebGL.
-import {supportCheck,patchSupport} from './rules11.js?v=15';
+import {supportCheck,patchSupport} from './rules11.js?v=20';
 export const perms=[[0,1,2],[2,1,0],[0,2,1],[1,2,0],[1,0,2],[2,0,1]];
 export function dims(i,o=i.o){
  const b=[i.L,i.H,i.W],p=perms[o];

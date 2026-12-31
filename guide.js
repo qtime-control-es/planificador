@@ -1,10 +1,10 @@
 import {BUILD19,GROUP19,PRESETS19} from './buildcatalog19.js';
 import {order19,pack19,unit19,units19,total19,stock19,search19,normalized19,amount19} from './catalogunits19.js';
-import {loadingMinutes,loadingLabel} from './timing.js?v=15';
-import {symbol} from './design.js?v=15';
-import {parseRequest,sets,MAX_ITEMS} from './lists.js?v=15';
+import {loadingMinutes,loadingLabel} from './timing.js?v=20';
+import {symbol} from './design.js?v=20';
+import {parseRequest,sets,MAX_ITEMS} from './lists.js?v=20';
 
-import {guideText} from './guidewords.js?v=15';
+import {guideText} from './guidewords.js?v=20';
 
 
 const $=id=>document.getElementById(id);
@@ -204,6 +204,13 @@ export function installGuide(api){
   selected.classList.toggle('catalogOver',!!(hasStock&&over||invalid||tooMany));
   selected.textContent=invalid?tr('Проверьте количество','Revisa la cantidad','Check quantity'):
    tooMany?t('maxItems'):n?w('selected')+' · '+n:editing?t('stEmpty'):w('pickOne');
+  if(n&&!tooMany&&!invalid&&!hasStock&&api.estimate&&!editing){
+   const e=api.estimate(all),line=document.createElement('span');line.className='gEstimate';
+   const pct=e.vol>0&&e.vol<1?+e.vol.toFixed(1):Math.round(e.vol);
+   line.textContent=tr('Объём ','Volumen ','Volume ')+pct+' % · '+Math.round(e.kg)+' '+t('kgu');
+   if(e.vol>100||e.kg>api.payload())line.style.color='var(--red)';
+   selected.append(line)
+  }
   if(hasStock&&!invalid){
    const line=document.createElement('span');line.className='catalogTotal';
    line.textContent=(over?tr('Перегруз','Sobrecarga','Overload')+' · ':'')+number(kg)+' '+t('kgu');

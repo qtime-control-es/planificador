@@ -206,7 +206,7 @@ function narrator(config){
    };
    a.onended=()=>finish(false);a.onerror=()=>finish(true);
    a.preload=opening?'auto':'none';
-   const path='m/voice-'+name+'.mp4'+(name==='hello'?'?v=14':'');
+   const path='m/voice-'+name+'.mp4?v=20';
    // Keep buffered welcome audio after a policy denial. Never reset src
    // or reload the element between an autoplay denial and a real touch.
    if(source!==path||a.error){a.src=path;source=path}
@@ -226,10 +226,16 @@ function narrator(config){
     const key=['tipSofa','tipFridge','tipWasher','tipMattress','tipHeavy','tipStrap','stepLast'].find(k=>translate(k)===raw);
     if(key)clip=fixedTips[key]
    }
+   // Match the result screens to the robot's own recordings.
+   if(!clip&&lang==='ru'){
+    if(/^Привет/.test(text))clip='hello';
+    else if(/^Всё влезает/.test(text))clip=/Trafic/.test(document.getElementById('vehicleTitle')?.textContent||'')?'trafic':'master';
+    else if(/Не влезло|не влезает|Перегруз|рейс/.test(text))clip='check'
+   }
    if(clip){playClip(clip,preview,cue==='greet');return}
-   // Custom dimensions, selected items and the exact step text are dynamic.
-   // A missing system voice must not turn off the recorded guide.
-   if(!synth||!voices.length)return
+   // The robot speaks only its own recordings: no switch to a different
+   // device voice mid-session. The same text is always on screen.
+   return
   }
   if(!synth){unavailable();return}
   const id=serial;

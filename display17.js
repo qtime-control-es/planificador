@@ -1,7 +1,7 @@
-import {sofaVolume,supportItems} from './rules11.js?v=15';
-import {RATES} from './estimate.js?v=15';
-import {guideText} from './guidewords.js?v=15';
-import {booking} from './summary.js?v=15';
+import {sofaVolume,supportItems} from './rules11.js?v=20';
+import {RATES} from './estimate.js?v=20';
+import {guideText} from './guidewords.js?v=20';
+import {booking} from './summary.js?v=20';
 
 const $=id=>document.getElementById(id);
 const set=(node,text)=>{if(node.textContent!==text)node.textContent=text};
@@ -9,7 +9,12 @@ const choose=(lang,ru,es,en)=>({ru,es,en})[lang]||es;
 const qtyTrips=(lang,n)=>choose(lang,n+(n===1?' рейс':n<5?' рейса':' рейсов'),n+(n===1?' viaje':' viajes'),n+(n===1?' trip':' trips'));
 // The complete calculation is immutable here. During playback we only read
 // parcels that have been set down. The requested total is useful on refusal.
-export function meters({list,V,dims,stats,trip,ids,problem}){
+export function estimate19(list,V){
+ const {hold:h,arch}=V;
+ const capacity=h.L*h.W*h.H-(arch?(arch.u1-arch.u0)*(h.W-h.arches)*arch.h:0);
+ return {vol:list.reduce((n,i)=>n+sofaVolume(i),0)*100/capacity,kg:list.reduce((n,i)=>n+i.kg,0)}
+}
+export function meters({list,V,dims,stats,trip,ids,problem,draft=[]}){
  const {hold:h,axle:a,scene:s,arch}=V;
  const capacity=h.L*h.W*h.H-(arch?(arch.u1-arch.u0)*(h.W-h.arches)*arch.h:0);
  const onBoard=list.filter(i=>i.in&&i.trip===trip&&(!ids||ids.has(i.id)));
@@ -24,7 +29,8 @@ export function meters({list,V,dims,stats,trip,ids,problem}){
    actual.R+=r;actual.F+=i.kg-r
   }
  }
- const requested=problem?list:onBoard;
+ let requested=problem&&!onBoard.length?list:onBoard;
+ if(!requested.length&&draft.length)requested=draft;
  const kg=requested.reduce((n,i)=>n+i.kg,0);
  const vol=requested.reduce((n,i)=>n+sofaVolume(i),0)*100/capacity;
  const extra=Math.max(0,kg-V.payload,kg+V.mass.kerb-V.mass.gvw);
@@ -96,10 +102,10 @@ export function createDisplay(){
   }
  });
  function draw(o){
-  const {lang,t,list,V,N,trip,z,ready,failed,tie,problem,planning}=o;
+  let {lang,t,list,V,N,trip,z,ready,failed,tie,problem,planning,draft=[],outside=[]}=o;
   const w=(...args)=>choose(lang,...args),g=k=>guideText(lang,k);
   const {kg,vol,extra,actual,axle}=meters(o);
-  const over=extra||axle,high=vol>100||problem&&!over;
+  const over=extra||axle,high=vol>100;
   const unit=t('kgu');
   gauges[0](t('volume'),(vol>0&&vol<1?+vol.toFixed(1):Math.round(vol))+' %',vol,high?g('cannotLoad'):'');
   gauges[1](t('weight'),Math.round(kg)+' '+unit,kg/V.payload*100,over?w('Перегруз','Sobrecarga','Overload'):'');
@@ -109,7 +115,7 @@ export function createDisplay(){
   }
   const a=$('book17'),pick=$('gPick'),app=$('app'),bar=$('carryBar');
   const carrying=!!z&&!z.refused;
-  const visible=!!list.length||carrying;
+  const visible=!!list.length||carrying||!!draft.length;
   const readyState=ready&&!carrying&&visible&&!problem;
   bar.hidden=!carrying;
   $('tools').hidden=carrying||planning;
@@ -127,6 +133,11 @@ export function createDisplay(){
   }else if(planning){
    title=w('Подбираем место для вещей','Buscamos sitio para todo','Finding space for your items');
    tip=w('Крупные вещи — первыми','Primero lo más grande','Large items first')
+  }else if(outside.length&&!extra&&!axle){
+   const names=[...new Set(outside.map(i=>i.name))];
+   const shown=names.slice(0,2).join(', ')+(names.length>2?w(' и ещё '+(names.length-2),' y '+(names.length-2)+' más',' and '+(names.length-2)+' more'):'');
+   title=w('Не влезло: ','No cabe: ','Didn’t fit: ')+shown;
+   tip=w('Стоит у машины (красным). Уберите часть вещей или '+qtyTrips(lang,2),'Está junto a la furgoneta (en rojo). Quita algo o haz '+qtyTrips(lang,2),'It’s next to the van (in red). Remove something or take '+qtyTrips(lang,2))
   }else if(problem){
    const blocked=list.find(i=>!i.in);
    title=extra?w('Перегруз на '+extra+' кг','Sobrecarga de '+extra+' kg',extra+' kg overweight'):
@@ -146,8 +157,9 @@ export function createDisplay(){
   pick.classList.toggle('start17',!visible);
   a.hidden=!visible||planning&&!carrying;
   a.href=booking(lang);
-  const split=problem&&!list.some(i=>!i.in)&&N>1;
-  set(a,problem?(split?w(qtyTrips(lang,N)+' · бронь',qtyTrips(lang,N)+' · reservar',qtyTrips(lang,N)+' · book'):w('Обсудить перевозку','Consultar opciones','Discuss options')):
+  const split=problem&&!carrying&&(outside.length>0||!list.some(i=>!i.in)&&N>1);
+  if(outside.length&&N<2)N=2;
+  set(a,problem&&!carrying?(split?w(qtyTrips(lang,N)+' · бронь',qtyTrips(lang,N)+' · reservar',qtyTrips(lang,N)+' · book'):w('Обсудить перевозку','Consultar opciones','Discuss options')):
    w('Забронировать · '+RATES[V.id]+' €/сутки','Reservar · '+RATES[V.id]+' €/día','Book · €'+RATES[V.id]+'/day'));
   $('goFilm').hidden=!readyState||failed;
   return [title,tip].join(' ')

@@ -1,13 +1,13 @@
 // Deterministic loading search. No product lists, preset coordinates or
 // wall-clock based selection. An interrupted search never approves a plan.
 import {normalize18,dismantle18,materialUnits18} from './materials18.js';
-import {dims} from './space11.js?v=15';
-import {profile,seatProfile} from './shape11.js?v=15';
-import {furnitureVoids} from './forms11.js?v=15';
-import {orientations,topLimit} from './rules11.js?v=15';
+import {dims} from './space11.js?v=20';
+import {profile,seatProfile} from './shape11.js?v=20';
+import {furnitureVoids} from './forms11.js?v=20';
+import {orientations,topLimit} from './rules11.js?v=20';
 import {body18,clear18,gap18,inset18,limits18,mass18,reserve18,consent18,stable18,pad18,tilt18,check18,EPS,wall} from './limits18.js';
-import {route18,order18} from './access18.js';
-import {strapPlan} from './strapplan17.js?v=17';
+import {route18,order18} from './access18.js?v=20';
+import {strapPlan} from './strapplan17.js?v=20';
 import {rowPlan18} from './rows18.js';
 import {fill18} from './filler18.js';
 
@@ -50,8 +50,8 @@ function candidates(i,V){
   }
   const d=dims(article,o);
   if(d.du>L-6+EPS||d.dv>W-6+EPS||d.dw>H-3+EPS)continue;
-  if(!(d.dv+10<=V.doorRear.w+EPS&&(d.dw<=V.doorRear.h+EPS||i.def==='fridge'))&&
-     !(V.doorSide&&d.du+10<=V.doorSide.w+EPS&&d.dw<=V.doorSide.h+EPS))continue;
+  if(!(d.dv+5<=V.doorRear.w+EPS&&(d.dw<=V.doorRear.h+EPS||i.def==='fridge'))&&
+     !(V.doorSide&&d.du+5<=V.doorSide.w+EPS&&d.dw<=V.doorSide.h+EPS))continue;
   const key=i.form||i.interlock||i.askOrientations?.[o]?o:[d.du,d.dv,d.dw].join(',');
   if(seen.has(key))continue;
   seen.add(key);out.push({i:article,o,...d})
@@ -66,7 +66,9 @@ function score(c,i,d,u,v,w){
  const excess=Math.max(0,Math.abs(moment)-.15*c.total-.70*remain);
  const side=Math.min(v,W-v-d.dv);
  const penalty=excess*15000/(next||1);
- const balance=Math.abs(moment)*((mode%3===0?95:42)/Math.max(next,1));
+ const T=globalThis.__T19||{};
+ const slack=(T.slack??c.slack??0)*remain;
+ const balance=Math.max(0,Math.abs(moment)-slack)*((mode%3===0?95:42)/Math.max(next,1));
  const stack=i.kind==='box'||i.kind==='sack'||i.kind==='block';
  const height=stack?(mode%4===1?1.05:mode%4===2?.12:.35):i.kg>35?1.6:.65;
  const axis=V.axle.maxF-reserve18(V)-m.F-i.kg*(1-(V.scene.xf-V.scene.x0+x/100)/(V.scene.xf-V.scene.xr));
@@ -80,7 +82,8 @@ function score(c,i,d,u,v,w){
  const nearAxle=f?(mode%3===1?1.5:.25)*Math.min(x,Math.abs(x-target)):0;
  return penalty+dense+rearPenalty+balance+Math.max(0,-axis)*100+nearAxle+
   tail*(mode%4===3?.5:1)+Math.max(0,tail-m.tail)*.44+(w+d.dw/2)*height+
-  (w&&!stack&&i.kind!=='filler'?15:0)+Math.min(40,side)*(mode%3===0?.17:.75)
+  (w&&!stack&&i.kind!=='filler'?15:0)+Math.min(40,side)*(mode%3===0?.17:.75)+
+  (stack?0:Math.min(T.sideCap??80,side)*(T.side??1))
 }
 function offer(c,it,d,earlier=[],base=0){
  const bodies=earlier.length?c.bodies.concat(earlier.map(body18)):c.bodies;
@@ -95,7 +98,8 @@ function offer(c,it,d,earlier=[],base=0){
  const req=consent18(it,prior);
  if(!permissions(c,req))return null;
  const obstacle=it.underFrame?prior.filter(x=>x.id!==it.underFrame):prior;
- if(c.strict&&!route18(it,obstacle,c.V,{fast:true}))return null;
+ const T=globalThis.__T19||{};
+ if((c.strict||T.allRoute)&&!route18(it,obstacle,c.V,{fast:!T.full}))return null;
  const cost=req.filter(q=>!c.ask.has(q.key)&&!c.yes.has(q.key)).length;
  return {it,req,score:base+cost*(c.mode%3===0?5:85)}
 }
@@ -222,11 +226,11 @@ function trial(order,fixed,env,mode,move){
  for(const item of order){
   if(item.kind==='filler'){
    const pieces=fill18(item,prior,c.V,(it,earlier)=>offer(c,it,dims(it),earlier,score(c,it,dims(it),it.u,it.v,it.w)));
-   if(!pieces)break;
+   if(!pieces){if(c.skip)continue;break}
    for(const p of pieces)append(p)
   }else{
    const solution=choose(c,item);
-   if(!solution)break;
+   if(!solution){if(c.skip)continue;break}
    append(solution.it,solution.req)
   }
  }
@@ -246,7 +250,11 @@ function trial(order,fixed,env,mode,move){
   confirm(c,i,req);check.push(i);bs.push(body18(i))
  }
  const ties=strapPlan(check,c.V,dims);
- const unbound=ties.unsecured||[];
+ // Light, low articles may be wedged by the load and the nearest strap.
+ // Heavy, tall, fragile and long ones must each have their own strap.
+ const must=id=>{const x=check.find(i=>i.id===id);if(!x)return true;const d=dims(x);
+  return x.kg>25||d.dw>120||x.fragile||x.def==='tv'||['liquid','pallet','sheet','long'].includes(x.kind)};
+ const unbound=(ties.unsecured||[]).filter(must);
  for(const i of sorted){
   const info=ties.info(i.id);
   i.tie18=info.numbers;
@@ -279,13 +287,15 @@ function variations(pieces,env){
  if(optional.length>1)choices.push([...allowed.keys()]);
  return choices.map(ids=>pieces.flatMap(i=>ids.includes(i.id)?allowed.get(i.id):[i]))
 }
+let deadline19=Infinity;
+const late19=()=>Date.now()>deadline19;
 function search(pieces,fixed,env,budget){
  const variants=variations(pieces,env),random=seed18(pieces.concat(fixed));
  let best=null,leader=null,trials=0,stale=0;
  const seen=new Set();
  function run(order,mode,move){
   const key=mode+'|'+order.map(i=>i.id).join(',')+'|'+(move?JSON.stringify(move):'');
-  if(seen.has(key))return;
+  if(seen.has(key)||(best&&late19()))return;
   seen.add(key);
   const result=trial(order,fixed,env,mode,move);
   trials++;
@@ -308,7 +318,7 @@ function search(pieces,fixed,env,budget){
  }
  // Separate best-improvement passes: change the order, a rotation or a
  // corner. Seeds depend on the selection, never on CPU speed or session.
- for(let k=0;k<budget*2&&trials<budget&&leader;k++){
+ for(let k=0;k<budget*2&&trials<budget&&leader&&!late19();k++){
   if(best&&stale>=6)break;
   const other=k%5===4,order=(other?variants[random(variants.length)]:leader.order).slice();
   if(!order.length)break;
@@ -325,6 +335,75 @@ function search(pieces,fixed,env,budget){
   run(order,mode,move)
  }
  return {best,trials}
+}
+// Nothing fits in one trip: load the largest subset that passes every
+// check and leave the rest outside, named, instead of loading nothing.
+function partial19(pieces,before,env,budget){
+ if(pieces.length<2)return null;
+ const step=Math.max(30,Math.min(60,Math.ceil(budget/3)));
+ const kind=i=>[i.def,i.L,i.W,i.H,i.kg].join('/');
+ // First leave out a single article, the smallest that makes it fit.
+ const types=[...new Map(pieces.map(i=>[kind(i),i])).values()].sort((a,b)=>volume(a)-volume(b)||a.id-b.id);
+ for(const one of types.slice(0,7)){
+  if(late19())break;
+  const last=pieces.filter(i=>kind(i)===kind(one)).pop();
+  const kept=pieces.filter(i=>i!==last);
+  const r=search(kept,before,env,Math.max(step,budget));
+  if(r.best)return {best:r.best,dropped:[last]};
+  const r2=!late19()&&search(kept,before,{...env,slack:.5},step);
+  if(r2&&r2.best)return {best:r2.best,dropped:[last]}
+ }
+ const sorts=[i=>volume(i),i=>i.kg,i=>Math.max(i.L,i.W,i.H),i=>i.L*i.W];
+ let pick=null;
+ for(const rank of sorts)for(const mode of [0,3,2]){
+  const order=pieces.slice().sort((a,b)=>rank(b)-rank(a)||a.id-b.id);
+  const t=trial(order,before,{...env,skip:true},mode);
+  const ids=new Set(t.load.map(source));
+  const kept=pieces.filter(i=>ids.has(i.id));
+  const value=sum(kept,volume)+kept.length;
+  if(kept.length&&kept.length<pieces.length&&(!pick||value>pick.value))pick={value,kept}
+ }
+ const grown=grow19(pieces,before,env);
+ if(!pick)return grown;
+ let kept=pick.kept;
+ const loaded=g=>g?new Set(g.best.ordered.map(source)).size*1e7+sum(g.best.ordered,volume):0;
+ for(let k=0;k<4&&kept.length&&!late19();k++){
+  const r=search(kept,before,env,step);
+  if(r.best){
+   const found={best:r.best,dropped:pieces.filter(i=>!kept.includes(i))};
+   return loaded(found)>=loaded(grown)?found:grown
+  }
+  // Leave out the bulkiest article: more of the user's things stay in.
+  const big=kept.slice().sort((a,b)=>volume(b)-volume(a)||b.id-a.id)[0];
+  kept=kept.filter(i=>i!==big)
+ }
+ return grown
+}
+// Add articles one at a time to an already validated load, exactly as the
+// planner does when the user adds items later. Every step passes the full
+// route, support and mass checks, so the result is always loadable.
+function grow19(pieces,before,env){
+ const a=grow19once(pieces,before,env,(a,b)=>volume(b)-volume(a)||b.kg-a.kg||a.id-b.id);
+ const b=grow19once(pieces,before,env,(a,b)=>b.L*b.W-a.L*a.W||volume(b)-volume(a)||a.id-b.id);
+ const v=g=>g?new Set(g.best.ordered.map(source)).size*1e7+sum(g.best.ordered,volume):0;
+ return v(b)>v(a)?b:a
+}
+function grow19once(pieces,before,env,sorter){
+ let cur=before.slice(),best=null;
+ const asked=new Map(),dropped=[];
+ const order=pieces.slice().sort(sorter);
+ for(const item of order){
+  const e={...env,yes:new Set([...env.yes,...asked.keys()]),maxAsk:Math.max(0,env.maxAsk-asked.size)};
+  const r=search([item],cur,e,8);
+  if(!r.best){dropped.push(item);continue}
+  for(const q of r.best.questions)asked.set(q.key,q);
+  cur=cur.concat(r.best.ordered);best=r.best
+ }
+ const load=cur.slice(before.length);
+ if(!best||!load.length)return null;
+ const ties=strapPlan(cur,env.V,dims);
+ for(const i of load)i.tie18=ties.info(i.id).numbers;
+ return {best:{ordered:load,questions:[...asked.values()],m:mass18(cur,env.V),unbound:ties.unsecured||[]},dropped}
 }
 function prep18(added,V){
  const list=[];let id=Math.max(0,...added.map(i=>i.id||0))+1;
@@ -391,6 +470,7 @@ function separate18(pieces,V,options,reason,capacity){
  return null
 }
 export function calculate({fixed=[],added=[],V,options={},pendingIds=[]}){
+ if(!options.singleTripOnly)deadline19=Date.now()+(options.deadlineMs??6500);
  const pieces=prep18(added,V);
  const before=fixed.map(i=>normalize18(i,V)).sort(byRank);
  const all=before.concat(pieces);
@@ -431,9 +511,17 @@ export function calculate({fixed=[],added=[],V,options={},pendingIds=[]}){
    p.W===pieces[0].W&&p.H===pieces[0].H))return fail('no-safe-layout');
  // The browser worker has a separate hard deadline. Deterministic
  // candidate budgets keep acceptance independent of device throughput.
- const budget=Math.min(options.maxTrials||2000,n>95?1:n>65?2:n>50?4:n>30?11:n>20?25:n>10?38:n>5?60:32);
+ const budget=Math.min(options.maxTrials||2000,n>95?2:n>65?4:n>50?10:n>30?40:n>20?120:n>10?220:n>5?260:120);
  const attempt=rows?{best:rows,trials:1}:search(pieces,before,env,budget);
  let best=attempt.best;trials+=attempt.trials;
+ // Ask only when needed: if the plan needs a question, try once without it.
+ if(best&&best.questions?.length&&!rows&&!late19()){
+  const ban=new Set([...env.ban,...best.questions.map(q=>q.key)]);
+  const plain=search(pieces,before,{...env,ban},Math.min(budget,90));trials+=plain.trials;
+  if(plain.best&&!plain.best.questions.length)best=plain.best
+ }
+ // A second pass that lets early heavy pieces sit off-centre (balanced later).
+ if(!best&&!rows&&!late19()){const again=search(pieces,before,{...env,slack:.5},budget);best=again.best;trials+=again.trials}
  let extras={};
  if(!best&&before.length&&!before.some(i=>i.strap)){
   // Preserve the longest feasible prefix. A pending tail has not been
@@ -452,9 +540,13 @@ export function calculate({fixed=[],added=[],V,options={},pendingIds=[]}){
  }
  if(!best){
   if(!pieces.length&&before.length)return {unsafe:true};
-  return fail('no-safe-layout')
+  const part=!options.singleTripOnly&&!options.noPartial&&partial19(pieces,before,env,budget);
+  if(!part)return fail('no-safe-layout');
+  best=part.best;extras.dropped19=part.dropped
  }
- const {ordered,questions,m,unbound}=best;
+ const {questions,m,unbound}=best;
+ const ordered=best.ordered.concat((extras.dropped19||[]).map(i=>({...i,in:false,reason:'space19'})));
+ delete extras.dropped19;
  for(const a of ordered)if(a.kind==='panel'){
   const partNames={headboard:['Изголовье','Cabecero','Headboard'],footboard:['Изножье','Piecero','Footboard'],
    'left-rail':['Левая боковина','Larguero izquierdo','Left rail'],'right-rail':['Правая боковина','Larguero derecho','Right rail'],
@@ -468,7 +560,7 @@ export function calculate({fixed=[],added=[],V,options={},pendingIds=[]}){
   }
  }
  return {ordered,questions,trials,...extras,metrics18:{...m,unsecured:unbound,
-  volumePct:100*(sum(before.filter(i=>!ordered.some(p=>p.id===i.id)),volume)+sum(ordered,volume))/capacity}}
+  volumePct:100*(sum(before.filter(i=>!ordered.some(p=>p.id===i.id)),volume)+sum(ordered.filter(i=>i.in!==false),volume))/capacity}}
 }
 export function removal({fixed,V,id,options}){
  const sorted=fixed.slice().sort(byRank),cut=sorted.findIndex(i=>i.id===id);

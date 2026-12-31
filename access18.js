@@ -1,17 +1,17 @@
 // Centimetres. The legacy swept-solid check can lift cargo over a floor
 // obstruction. Require a connected carrying aisle as well, up to the near
 // face of the load. No aisle is needed *through* its eventual support.
-import {dims} from './space11.js?v=15';
-import {parts} from './shape11.js?v=15';
-import {supportItems} from './rules11.js?v=15';
-import {nextCycle} from './loading.js?v=15';
+import {dims} from './space11.js?v=20';
+import {parts} from './shape11.js?v=20';
+import {supportItems} from './rules11.js?v=20';
+import {nextCycle} from './loading.js?v=20';
 
 const EPS=1e-6;
 const intersect=(a,b)=>a[0]<=b[1]+EPS&&b[0]<=a[1]+EPS;
 const world=(...xyz)=>xyz;
 const frame=i=>i.o<2&&(i.form?.openBottom||i.def==='table');
 
-// The centre of a square of side width+10 must be able to move from the
+// The centre of a square of side width+5 must be able to move from the
 // opening to the unloading face. Inflate in BOTH directions: two staggered
 // obstacles cannot be passed simply by switching lanes at a common corner.
 // Every free transverse interval is connected within its longitudinal slab.
@@ -19,7 +19,7 @@ function aisle(it,d,prior,V,door){
  const rear=door==='rear',p=rear?V.doorRear:V.doorSide;
  if(!p||(!rear&&p.side==='left'))return null;
  const {L,W,arches}=V.hold,depth=rear?L:W,span=rear?W:L;
- const width=(rear?d.dv:d.du)+10,r=width/2;
+ const width=(rear?d.dv:d.du)+5,r=width/2;
  const x=rear?it.u+d.du:it.v+d.dv,y=rear?it.v+d.dv/2:it.u+d.du/2;
  const lo=rear?(W-p.w)/2:(p.u0??0),hi=rear?lo+p.w:Math.min(lo+p.w,p.u1??L);
  if(width>hi-lo+EPS||d.dw>p.h+EPS&&!(rear&&it.def==='fridge'&&it.tiltDeg>0))return null;

@@ -3,7 +3,7 @@
 // X, Y left/right, Z in mm relative to the front axle. 1–10 floor,
 // 11–12 rear pillars. The optional high side rail kit isn't assumed.
 // These marks illustrate a configuration, not a restraint calculation.
-import {parts,nestValid} from './shape11.js?v=15';
+import {parts,nestValid} from './shape11.js?v=20';
 
 const masterL3 = [
  [1667, -777.5, 772.5, 251.75],
