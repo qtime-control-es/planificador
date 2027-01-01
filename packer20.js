@@ -10,6 +10,8 @@ import {profile,seatProfile} from './shape11.js?v=20';
 import {furnitureVoids} from './forms11.js?v=20';
 import {body18,gap18,pad18,inset18,mass18,reserve18,consent18,limits18,EPS,wall} from './limits18.js';
 import {route18} from './access18.js?v=20';
+import {strapPlan} from './strapplan17.js?v=20';
+import {niche18} from './limits18.js';
 import {fill18} from './filler18.js';
 import {candidates,offer,confirm,validate18} from './solver18.js';
 
@@ -42,7 +44,9 @@ const ORDERS=[
  (a,b)=>b.kg-a.kg||volume(b)-volume(a)
 ];
 // Веса оценки места: [хвост, высота·вес, касание, высокое у борта, баланс, площадь пола]
+// First rows: found by tuning on the reference sets (tests/etalon.mjs).
 const STYLES=[
+ [1.48,2.87,0.97,2.65,0.62,0.83,4.75,3.57],[1.55,1.07,0.54,2.95,0.37,1.36,2.28,0.54],[1.47,1.25,1.42,2.56,1.09,1.44,0.46,3.75],
  [1,1,1,1,1,1],[1,.3,1.6,1,1,1.5],[1,1,.5,2,1,.6],[.6,1,1.2,1,1.5,2],[1.4,1.6,.8,1,.7,0],[1,2.5,1,.5,1,.3],
  [1,.5,1,1.5,1,3],[.8,.8,2,1,1,1]
 ];
@@ -181,9 +185,14 @@ function place(c,item,style,K=1){
   // Mover tricks kept from v18: a sofa upside down on a sofa (seat to seat),
   // small things inside furniture voids and on seats.
   const special=(u,v,w,bonus,pad=0,other=null)=>{
-   if(u<wall-EPS||v<wall-EPS||u+du>L-wall+EPS||v+dv>W-wall+EPS||w+dw>H-wall+EPS)return;
+   if(u<wall-(V.niche&&i.kind==='long'?V.niche.depth:0)-EPS||v<wall-EPS||u+du>L-wall+EPS||v+dv>W-wall+EPS||w+dw>H-wall+EPS)return;
    P.push({s:kT*(u+du)+bonus,i,o,d,u,v,w,pad,other})
   };
+  // Longer than the van: hang it under the roof, front end in the niche over the cab.
+  if(V.niche&&i.kind==='long'&&du>L-2*wall+EPS){
+   const n=V.niche,v0=(W-n.w)/2,w=H-wall-dw;
+   for(const v of [v0,(W-dv)/2,v0+n.w-dv])special(wall-n.depth,v,w,-500)
+  }
   for(const b of c.bodies){
    const g=gap18(i,b.i),pad=pad18(i,b.i);
    if(o===0&&seatProfile(i)&&seatProfile(b.i)&&b.i.o===0&&!b.i.flip&&topLimit(b.i)>0)
@@ -219,6 +228,11 @@ function place(c,item,style,K=1){
   // contents of an open frame are loaded before the frame itself (order18)
   const obstacle=r.it.underFrame?c.prior.filter(x=>x.id!==r.it.underFrame):c.prior;
   if(c.route){const ok=route18(r.it,obstacle,V,{fast:!c.fullRoute});if(!ok)fails++;if(globalThis.__RC20){globalThis.__RC20[ok?1:0]++;if(!ok&&globalThis.__RCL)globalThis.__RCL(r.it,obstacle,route18(r.it,obstacle,V,{fast:true}))}if(!ok)continue}
+  if(c.balanceCheck){
+   const d2=dims(r.it),mo=c.m.moment+r.it.kg*((r.it.v+d2.dv/2)*2/W-1),kg=c.m.kg+r.it.kg;
+   if(Math.abs(mo)>Math.max(50,.15*kg)+EPS&&Math.abs(mo)>Math.abs(c.m.moment)-EPS)continue
+  }
+  if(c.strapCheck&&mustTie(r.it,c.V)&&strapPlan(c.prior.concat(r.it),V,dims).unsecured.includes(r.it.id))continue;
   found.push(r);
   if(found.length>=K)break
  }
@@ -292,6 +306,56 @@ function repair(c,fixed,style){
  for(const it of again)if(!step(c,it,style))c.missed.push(it);
  c.fullRoute=false
 }
+// Same rule as validate18: these pieces must each have their own strap.
+function mustTie(x,V){const d=dims(x);
+ if(niche18(x,d,V))return false;
+ return x.kg>25||d.dw>120||x.fragile||x.def==='tv'||['liquid','pallet','sheet','long'].includes(x.kind)}
+// Pieces the straps cannot reach (and anything resting on them) are taken
+// out and placed again where a strap holds them.
+function tieRepair(c,fixed,style){
+ const placed=c.prior.slice(fixed.length);
+ const loose=new Set(strapPlan(c.prior,c.V,dims).unsecured.filter(id=>{const x=placed.find(i=>i.id===id);return x&&mustTie(x,c.V)}));
+ if(!loose.size)return;
+ const done=fixed.slice(),bad=new Set(loose);
+ for(const it of placed){
+  if(bad.has(it.id))continue;
+  if(supportItems(it,done.concat(placed.filter(x=>bad.has(x.id))),dims).some(b=>bad.has(b.id))){bad.add(it.id);continue}
+  done.push(it)
+ }
+ const again=placed.filter(x=>bad.has(x.id)).map(x=>({...x,u:0,v:0,w:0,o:0,inside:null,underFrame:null,nestedOn:null,flip:false,mirror:false,bedding18:0,consents:[]}));
+ const keep=done.slice(fixed.length);
+ c.prior=fixed.slice();c.bodies=c.prior.map(body18);c.m=mass18(c.prior,c.V);c.ask=new Map();
+ c.carried=new Map();c.under=new Map();c.limit=new Map(c.prior.map(i=>[i.id,topLimit(i)]));
+ for(const it of keep)append(c,it);
+ c.fullRoute=true;c.strapCheck=true;
+ for(const it of again)if(!step(c,it,style))c.missed.push(it);
+ c.fullRoute=false;c.strapCheck=false
+}
+// Too much weight on one side: take pieces off the heavy side (top ones
+// first, never a piece that carries another) and place them again with the
+// balance watched.
+function balanceRepair(c,fixed,style){
+ if(c.m.ok||!c.m.axes)return;
+ const placed=c.prior.slice(fixed.length);
+ const sign=Math.sign(c.m.moment),W=c.V.hold.W;
+ const carries=new Set();for(const [,sh] of c.under)for(const [b] of sh)carries.add(b);
+ const side=placed.filter(i=>!carries.has(i.id)&&Math.sign((i.v+dims(i).dv/2)*2/W-1)===sign)
+  .sort((a,b)=>b.w-a.w||a.kg-b.kg);
+ const out=new Set();let mo=c.m.moment,kg=c.m.kg;
+ for(const i of side){
+  if(Math.abs(mo)<=Math.max(50,.15*kg))break;
+  out.add(i.id);mo-=i.kg*((i.v+dims(i).dv/2)*2/W-1);kg-=i.kg
+ }
+ if(!out.size)return;
+ const keep=placed.filter(i=>!out.has(i.id));
+ const again=placed.filter(i=>out.has(i.id)).map(x=>({...x,u:0,v:0,w:0,o:0,inside:null,underFrame:null,nestedOn:null,flip:false,mirror:false,bedding18:0,consents:[]}));
+ c.prior=fixed.slice();c.bodies=c.prior.map(body18);c.m=mass18(c.prior,c.V);c.ask=new Map();
+ c.carried=new Map();c.under=new Map();c.limit=new Map(c.prior.map(i=>[i.id,topLimit(i)]));
+ for(const it of keep)append(c,it);
+ c.fullRoute=true;c.strapCheck=true;c.balanceCheck=true;
+ for(const it of again.sort((a,b)=>b.kg-a.kg))if(!step(c,it,style))c.missed.push(it);
+ c.fullRoute=false;c.strapCheck=false;c.balanceCheck=false
+}
 function run(order,fixed,env,styleIdx,skip,pilot=null,until=0){
  const c=state(fixed,env,styleIdx);c.until=until;
  const style=STYLES[styleIdx%STYLES.length];
@@ -317,12 +381,14 @@ function run(order,fixed,env,styleIdx,skip,pilot=null,until=0){
   if(!skip)break
  }
  repair(c,fixed,style);
+ tieRepair(c,fixed,style);
+ balanceRepair(c,fixed,style);
  const load=c.prior.slice(fixed.length),missed=c.missed;
  const count=new Set(load.map(source)).size;
  const vol=load.reduce((s,i)=>s+volume(i),0);
  if(!load.length)return {count:0,vol:0,load,missed};
  const merit=count*1e6;
- if(!c.m.ok)return {count,vol,load,missed,valid:false};
+ if(!c.m.ok){if(globalThis.__DBG20)globalThis.__DBG20.push({mass:c.m});return {count,vol,load,missed,valid:false}}
  const v=validate18(load,fixed,c,merit);
  if(globalThis.__DBG20&&!v.valid)globalThis.__DBG20.push({count,why:v.merit-merit,missed:missed.map(i=>i.name)});
  return {...v,count,vol,missed}
@@ -344,9 +410,9 @@ export function pack20(pieces,fixed,env,{until=Date.now()+2500,maxRuns=400}={}){
  };
  const sorted=ord=>pieces.slice().sort((a,b)=>ord(a,b)||a.id-b.id);
  // 1) strict runs (stop at the first piece that does not fit): cheap, often enough
- outer:for(const s of [0,6,1])for(const ord of ORDERS)if(tryRun(sorted(ord),s,false))break outer;
+ outer:for(const s of [0,1,2,3])for(const ord of ORDERS)if(tryRun(sorted(ord),s,false))break outer;
  // 2) look-ahead: for the big pieces try a few places each and keep the one that lets the rest in
- if(!best||best.count<total)for(const [s,o] of [[0,0],[6,0],[0,2],[1,1],[3,0],[6,3]]){
+ if(!best||best.count<total)for(const [s,o] of [[0,0],[0,2],[1,0],[2,5],[3,0],[0,5]]){
   if(runs>=maxRuns||Date.now()>until)break;
   runs++;
   const r=run(sorted(ORDERS[o]),fixed,env,s,true,{depth:6,K:5,until},until+400);

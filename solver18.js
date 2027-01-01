@@ -5,7 +5,7 @@ import {dims} from './space11.js?v=20';
 import {profile,seatProfile} from './shape11.js?v=20';
 import {furnitureVoids} from './forms11.js?v=20';
 import {orientations,topLimit} from './rules11.js?v=20';
-import {body18,clear18,gap18,inset18,limits18,mass18,reserve18,consent18,stable18,pad18,tilt18,check18,EPS,wall} from './limits18.js';
+import {body18,clear18,gap18,inset18,limits18,mass18,reserve18,consent18,stable18,pad18,tilt18,check18,niche18,EPS,wall} from './limits18.js';
 import {route18,order18} from './access18.js?v=20';
 import {strapPlan} from './strapplan17.js?v=20';
 import {rowPlan18} from './rows18.js';
@@ -50,7 +50,8 @@ export function candidates(i,V){
     origin18:i.origin18||{...i,def:i.sourceDef||i.def},parentId:i.id}
   }
   const d=dims(article,o);
-  if(d.du>L-6+EPS||d.dv>W-6+EPS||d.dw>H-3+EPS)continue;
+  const reach=i.kind==='long'&&V.niche?V.niche.depth:0;
+  if(d.du>L-6+reach+EPS||d.dv>W-6+EPS||d.dw>H-3+EPS)continue;
   if(!(d.dv+5<=V.doorRear.w+EPS&&(d.dw<=V.doorRear.h+EPS||i.def==='fridge'))&&
      !(V.doorSide&&d.du+5<=V.doorSide.w+EPS&&d.dw<=V.doorSide.h+EPS))continue;
   const key=i.form||i.interlock||i.askOrientations?.[o]?o:[d.du,d.dv,d.dw].join(',');
@@ -89,7 +90,7 @@ function score(c,i,d,u,v,w){
 export function offer(c,it,d,earlier=[],base=0){
  const bodies=earlier.length?c.bodies.concat(earlier.map(body18)):c.bodies;
  const prior=earlier.length?c.prior.concat(earlier):c.prior;
- if(!limits18(it,d,c.V)||!clear18(body18(it),bodies)||!tilt18(it,prior,c.V)||!stable18(it,prior))return null;
+ if(!limits18(it,d,c.V)||!clear18(body18(it),bodies)||!tilt18(it,prior,c.V)||!stable18(it,prior,c.V))return null;
  if(it.inside){
   const frame=prior.find(x=>x.id===it.inside);
   if(frame?.form?.openBottom&&frame.o<2&&!c.fixed.has(frame.id)){
@@ -260,6 +261,7 @@ export function validate18(load,fixed,c,merit){
  // Light, low articles may be wedged by the load and the nearest strap.
  // Heavy, tall, fragile and long ones must each have their own strap.
  const must=id=>{const x=check.find(i=>i.id===id);if(!x)return true;const d=dims(x);
+  if(niche18(x,d,c.V))return false; // hung under the roof, tied where it hangs
   return x.kg>25||d.dw>120||x.fragile||x.def==='tv'||['liquid','pallet','sheet','long'].includes(x.kind)};
  const unbound=(ties.unsecured||[]).filter(must);
  for(const i of sorted){
@@ -494,7 +496,7 @@ export function calculate({fixed=[],added=[],V,options={},pendingIds=[]}){
  }
  if(!all.every(i=>[i.L,i.W,i.H].every(n=>Number.isFinite(n)&&n>0)&&Number.isFinite(i.kg)&&i.kg>=0))return fail('dimensions');
  if(total>V.payload+EPS||total+V.mass.kerb>V.mass.gvw+EPS)return fail('overload');
- const max=h.L-2*wall;
+ const max=h.L-2*wall+(V.niche?V.niche.depth:0);
  const long=pieces.find(i=>i.kind==='long'&&i.L>max+EPS);
  if(long){
   const length=(lang,x)=>Number((x/100).toFixed(4)).toLocaleString(lang,{maximumFractionDigits:4})+(lang==='ru'?' м':' m');
@@ -522,7 +524,7 @@ export function calculate({fixed=[],added=[],V,options={},pendingIds=[]}){
  // v20 first: the mover-style packer. The v18 search remains the fallback.
  let v20=null;
  if(options.engine!=='v18'&&!before.length){
-  const share=options.singleTripOnly?1500:Math.max(800,(deadline19-Date.now())*.55);
+  const share=options.singleTripOnly?1500:Math.max(800,(deadline19-Date.now())*(options.share20??.85));
   v20=pack20(variations(pieces,env)[0],before,env,{until:Date.now()+share}).best;trials+=1
  }
  const done20=v20&&(v20.count>=pieces.length||options.only20);

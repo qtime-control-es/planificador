@@ -5,6 +5,7 @@ import {dims} from './space11.js?v=20';
 import {parts} from './shape11.js?v=20';
 import {supportItems} from './rules11.js?v=20';
 import {nextCycle} from './loading.js?v=20';
+import {niche18} from './limits18.js';
 
 const EPS=1e-6;
 const intersect=(a,b)=>a[0]<=b[1]+EPS&&b[0]<=a[1]+EPS;
@@ -83,6 +84,11 @@ function aisle(it,d,prior,V,door){
 export function route18(it,prior,V,{fast=false}={}){
  if(!it?.in||!V?.hold)return null;
  const d=dims(it),{L,W,H}=V.hold;
+ // A long piece for the niche is lifted over the load and slid in along the roof.
+ if(niche18(it,d,V)){
+  const present=prior.filter(b=>b.in&&b.trip===it.trip&&b.id!==it.id);
+  return aisle(it,d,present.filter(b=>b.w+dims(b).dw>it.w-1e-6),V,'rear')
+ }
  if(![it.u,it.v,it.w,d.du,d.dv,d.dw].every(Number.isFinite)||
     Math.min(d.du,d.dv,d.dw)<=0||Math.min(it.u,it.v,it.w)<-EPS||
     it.u+d.du>L+EPS||it.v+d.dv>W+EPS||it.w+d.dw>H+EPS)return null;

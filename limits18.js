@@ -19,7 +19,17 @@ export function inset18(V,u,w,d){
  for(const [height,delta] of V.taper||[])if(w+d.dw>height-wall+EPS)margin=Math.max(margin,delta);
  return margin+wall
 }
+// Niche over the cab (Master only, V.niche): a long piece may hang under
+// the roof with its front end pushed into the niche. Lengths in cm.
+export function niche18(i,d,V){
+ const n=V.niche;
+ if(!n||i.kind!=='long'||i.u>=wall-EPS)return false;
+ const {W,H}=V.hold,v0=(W-n.w)/2;
+ return i.u>=wall-n.depth-EPS&&i.w>=H-n.h-EPS&&i.w+d.dw<=H-wall+EPS&&
+  i.v>=v0-EPS&&i.v+d.dv<=v0+n.w+EPS&&i.u+d.du<=V.hold.L-wall+EPS&&i.kg<=60+EPS
+}
 export function limits18(i,d,V){
+ if(niche18(i,d,V))return true;
  const {u,v,w}=i,{L,W,H}=V.hold;
  if(![u,v,w,d.du,d.dv,d.dw].every(Number.isFinite)||u<wall-EPS||w< -EPS||
     u+d.du>L-wall+EPS||w+d.dw>H-wall+EPS)return false;
@@ -55,8 +65,10 @@ export function clear18(a,bs){
  }
  return true
 }
-export function stable18(i,prior){
+export function stable18(i,prior,V){
  if(!orientations(i).includes(i.o))return false;
+ // hung under the roof and pushed into the niche: no support below needed
+ if(V&&niche18(i,dims(i),V))return true;
  if(i.w>EPS){
   const s=supportShape(i,prior,dims);
   if(!s.ok)return false;
@@ -122,5 +134,5 @@ export function consent18(i,prior){
 }
 export function check18(i,prior,V,bs=prior.map(body18)){
  if(!i.in||!limits18(i,dims(i),V)||!clear18(body18(i),bs)||!tilt18(i,prior,V))return false;
- return stable18(i,prior)
+ return stable18(i,prior,V)
 }
