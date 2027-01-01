@@ -4,13 +4,13 @@
 // опускается на то, что под ней). Все проверки — те же, что у solver18:
 // размеры, опора, проход, вопросы, оси, ремни (validate18).
 // Единицы: см, кг. Время ограничено дедлайном; поиск детерминирован.
-import {dims} from './space11.js?v=20';
-import {topLimit,supportShape} from './rules11.js?v=20';
-import {profile,seatProfile} from './shape11.js?v=20';
-import {furnitureVoids} from './forms11.js?v=20';
+import {dims} from './space11.js?v=21';
+import {topLimit,supportShape} from './rules11.js?v=21';
+import {profile,seatProfile} from './shape11.js?v=21';
+import {furnitureVoids} from './forms11.js?v=21';
 import {body18,gap18,pad18,inset18,mass18,reserve18,consent18,limits18,EPS,wall} from './limits18.js';
-import {route18} from './access18.js?v=20';
-import {strapPlan} from './strapplan17.js?v=20';
+import {route18} from './access18.js?v=21';
+import {strapPlan} from './strapplan17.js?v=21';
 import {niche18} from './limits18.js';
 import {fill18} from './filler18.js';
 import {candidates,offer,confirm,validate18} from './solver18.js';
@@ -183,6 +183,11 @@ function placeRaw(c,item,style,K=1){
       -(i.kg<=20&&!i.floorOnly?kL*Math.min(w,120)/10:0)
       // keep the middle of the floor free: floor pieces hug a side
       +(w<EPS?kE*Math.max(0,side)/10:0);
+     // owner: plasterboard stands on edge against the side and is strapped to it
+     if(i.kind==='sheet'&&o>=2&&c.style%2===0){s-=600;
+      // all the sheets in one pack at one wall: the other side stays free
+      const pack=c.prior.find(b=>b.kind==='sheet'&&b.o>=2);
+      if(pack&&(pack.v<W/2)!==(mid<W/2))s+=400}
      // Front axle: heavy dense loads go over the rear axle, not at the bulkhead.
      const F=c.m.F+i.kg*(1-((V.scene.xf-V.scene.x0)+x/100)/(V.scene.xf-V.scene.xr));
      const over=F+reserve18(V)-V.axle.maxF;
@@ -312,7 +317,7 @@ const gain=c=>{const load=c.prior.filter(i=>!c.fixed.has(i.id));
 // order, with the full route (the one the robots animate). Pieces that cannot
 // be carried in, and anything resting on them, are taken out and placed again
 // with the full test.
-import {supportItems} from './rules11.js?v=20';
+import {supportItems} from './rules11.js?v=21';
 function repair(c,fixed,style){
  const placed=c.prior.slice(fixed.length);
  const bad=new Set(),done=fixed.slice();

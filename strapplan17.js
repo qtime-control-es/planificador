@@ -3,7 +3,7 @@
 // X, Y left/right, Z in mm relative to the front axle. 1–10 floor,
 // 11–12 rear pillars. The optional high side rail kit isn't assumed.
 // These marks illustrate a configuration, not a restraint calculation.
-import {parts,nestValid} from './shape11.js?v=20';
+import {parts,nestValid} from './shape11.js?v=21';
 
 const masterL3 = [
  [1667, -777.5, 772.5, 251.75],
@@ -236,6 +236,9 @@ function sections(nodes,rows,stations,V,dims){
 // Coverage is an illustration. Collective groups require actual unitisation;
 // no coefficient of friction, rated tension or anchor capacity is assumed.
 export function strapPlan(items,V,dims){
+ // lengths hung under the roof with the front end in the niche over the cab
+ // are held there: they are not under the straps and do not lift them
+ items=items.filter(it=>!(it.kind==='long'&&it.u<-1e-6&&V.niche));
  const stations=anchors(V),nodes=items.map(it=>{
   const d=dims(it),shape=parts(it,dims);
   const critical=d.dw>120||it.fragile||it.def==='tv'||it.kg>40||
@@ -261,5 +264,7 @@ export function strapPlan(items,V,dims){
  function info(id){
   return {count:runs.length,...(refs.get(id)||{numbers:[],direct:[],grouped:[],nearest:null})}
  }
- return {stations,rows,runs,info,unsecured}
+ // owner: straps are not planned or checked; customers secure the load themselves
+ return {stations,rows,runs,info,unsecured:STRAPS_OFF?[]:unsecured}
 }
+export const STRAPS_OFF=true;

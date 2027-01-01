@@ -1,6 +1,6 @@
 // Worker-only material properties. Never mutate the catalogue, even when
 // makeItem supplied shared forms / allowed arrays. Lengths in cm, mass in kg.
-import {properties,sofaVolume} from './rules11.js?v=20';
+import {properties,sofaVolume} from './rules11.js?v=21';
 
 const boxLimits = {boxS:15,boxM:25,boxL:30};
 const furniture = new Set(['sofa','armchair','chair','dresser','wardrobe','table','bed']);
@@ -46,7 +46,7 @@ export function normalize18(item,V){
  const kg=i.kg;
  const rules={
   long:{allowed:[0,2],topKg:5*kg},
-  sheet:{allowed:[0,2],lowFlat:true,topKg:15},
+  sheet:{allowed:[0,2],lowFlat:true,topKg:300},
   sack:{allowed:flat,maxLayers:6,topKg:5*kg},
   block:{allowed:flat,maxStackCm:80,topKg:Math.max(0,Math.floor(80/i.H)-1)*kg},
   pallet:{allowed:flat,floorOnly:true,requiresLift:true,topKg:0},

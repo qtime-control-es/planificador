@@ -1,15 +1,15 @@
-import {createTies} from './ties17.js?v=20';
-import {streetLoad} from './streetload11.js?v=20';
+import {createTies} from './ties17.js?v=21';
+import {streetLoad} from './streetload11.js?v=21';
 // 3D-сцена планировщика: машина на улице, двери, отсек, вещи.
 import {street} from './street.js';
 import * as THREE from 'three';
 import {GLTFLoader} from './lib/GLTFLoader.js';
 import {OrbitControls} from './lib/OrbitControls.js';
 import {MeshoptDecoder} from './lib/meshopt_decoder.module.js';
-import {robots} from './robots.js?v=20';
+import {robots} from './robots.js?v=21';
 
-import {fixRearDoors} from './doorfix.js?v=20';
-import {nextCycle,oneWorker} from './loading.js?v=20';
+import {fixRearDoors} from './doorfix.js?v=21';
+import {nextCycle,oneWorker} from './loading.js?v=21';
 import {niche18} from './limits18.js';
 export function start(view,api0){
 // a stack of chairs is drawn chair by chair: the base chair keeps its own size
@@ -244,7 +244,11 @@ function loadVan(){
 }
 loadVan();
 // ===== вещи =====
-const MODELS={};const getModel=n=>MODELS[n]||(MODELS[n]=new Promise(res=>ld.load('m/'+n+'.glb',g=>res(g.scene),undefined,()=>res(null))));
+// A missing model must not switch the whole view to the flat plan: a pack uses
+// its single-piece model (stretched to the pack), anything else a plain box.
+const MODELS={};const getModel=n=>MODELS[n]||(MODELS[n]=new Promise(res=>ld.load('m/'+n+'.glb',g=>res(g.scene),undefined,()=>{
+ const alt=/Stack$/.test(n)?n.replace(/Stack$/,''):n!=='box'?'box':null;
+ alt?getModel(alt).then(res):res(null)})));
 const G=new Map();// id -> {grp, key, target}
 const selBox=new THREE.Box3Helper(new THREE.Box3(),0xed1436);selBox.material.depthTest=false;selBox.material.transparent=true;selBox.material.opacity=.92;selBox.renderOrder=7;selBox.visible=false;s.add(selBox);
 function basisFor(P){// P=[base axis along u(X), along w(Y), along v(Z)]; base: 0=L(X),1=H(Y),2=W(Z)
@@ -1007,10 +1011,10 @@ view.depart=done=>{
  if(drv||gone)return false;
  stopCarry();ctl.stopInertia();camTw=null;selBox.visible=false;ctl.enabled=false;
  const items=api.items().filter(i=>i.in&&i.trip===api.trip());
- gone={t:-3.4,done,att:null,list:items,cam0:cam.position.clone(),tg0:ctl.target.clone(),boarded:false};
+ gone={t:-6,done,att:null,list:items,cam0:cam.position.clone(),tg0:ctl.target.clone(),boarded:false};
  // the cab doors are on the right: driver at the front door, the other at the sliding door
  const zr=V.hold.W/200+.42;
- robots.board([[V.scene.x0+.55,zr],[V.scene.x0-.35,zr]],3.1,()=>{if(gone)gone.boarded=true});
+ robots.board([[V.scene.x0+.55,zr],[V.scene.x0-.35,zr]],5.5,()=>{if(gone)gone.boarded=true},{x0:V.scene.x0-V.hold.L/100-.35,x1:V.scene.x0+1.5,z:V.hold.W/200+.12});
  dGoal=0;view.doorsOpen=false;api.onDoors?.(false);ties.show(false);
  return true
 };

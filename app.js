@@ -1,22 +1,22 @@
 import {originals18,question18,shown18,grouped18,input18,read18} from './manifest18.js';
-import {skit} from './skit11.js?v=20';
-import {startSong,stopSong} from './song.js?v=20';
-import {compute} from './compute11.js?v=20';
-import {askPosition,choice} from './choice11.js?v=20';
-import {loadOrder} from './packing.js?v=20';
-import * as rules11 from './rules11.js?v=20';
-import {reviewExtra} from './checkload.js?v=20';
-import {installGuide} from './guide.js?v=20';
+import {skit} from './skit11.js?v=21';
+import {startSong,stopSong} from './song.js?v=21';
+import {compute} from './compute11.js?v=21';
+import {askPosition,choice} from './choice11.js?v=21';
+import {loadOrder} from './packing.js?v=21';
+import * as rules11 from './rules11.js?v=21';
+import {reviewExtra} from './checkload.js?v=21';
+import {installGuide} from './guide.js?v=21';
 import {BUILD19} from './buildcatalog19.js';
 import {stock19,cargo19,save19,restore19} from './catalogunits19.js';
-import {createNarrator,initialLanguage} from './narration.js?v=20';
-import {createDisplay,details,estimate19} from './display17.js?v=20';
+import {createNarrator,initialLanguage} from './narration.js?v=21';
+import {createDisplay,details,estimate19} from './display17.js?v=21';
 let guide;
-import {drawFloor} from './floor.js?v=20';
-import {strapPlan} from './strapplan17.js?v=20';
-import {symbol,setupIcons,locales} from './design.js?v=20';
+import {drawFloor} from './floor.js?v=21';
+import {strapPlan} from './strapplan17.js?v=21';
+import {symbol,setupIcons,locales} from './design.js?v=21';
 // Planificador de carga (QTime). Todo en el navegador: no se envía ni se guarda nada en servidores.
-import {VEHICLES,DEFAULT_VEHICLE} from './vehicles.js?v=20';
+import {VEHICLES,DEFAULT_VEHICLE} from './vehicles.js?v=21';
 const $=id=>document.getElementById(id);
 
 // ===== Furgoneta: todo sale de vehicles.js =====
@@ -45,7 +45,7 @@ tryOther:'No cabe en la {a} → coge la {b}.',
 eStraight:'{n} entra recto por {d}.',eTurned:'{n} solo pasa girado por {d}.',eTilted:'{n} solo pasa inclinado por {d}.',eNever:'{n} no pasa por ninguna puerta.',dRear:'las puertas traseras',dSide:'la puerta lateral',
 tipEmpty:'Toca una cosa de la lista.',tipHeavy:'Lo pesado, abajo y contra la pared de la cabina.',tipFridge:'Nevera: solo de pie.',tipSofa:'Sofá: a lo largo del lateral.',tipStrap:'Átalo con correa aquí: anillas marcadas en el suelo.',tipWasher:'Lavadora: de pie, contra la pared de la cabina.',tipMattress:'Colchón: de canto, junto al lateral.',
 fridgeOnly:'La nevera va solo de pie.',cantRot:'Así no cabe aquí.',blocked:'No se puede mover más.',moved:'Hecho.',
-stepT:'Paso {i} de {n}: {x}',stepLast:'Listo. Átalo todo con correas.',pCab:'contra la cabina',pDoor:'junto a las puertas',pMid:'en el centro',pL:'a la izquierda',pR:'a la derecha',pC:'en medio',pTop:'encima',oStand:'de pie',oLay:'tumbado',noSteps:'Primero carga algo.',
+stepT:'Paso {i} de {n}: {x}',stepLast:'Listo.',pCab:'contra la cabina',pDoor:'junto a las puertas',pMid:'en el centro',pL:'a la izquierda',pR:'a la derecha',pC:'en medio',pTop:'encima',oStand:'de pie',oLay:'tumbado',noSteps:'Primero carga algo.',
 voiceNo:'Aquí no funciona la voz. Usa los botones.',voiceDenied:'No hay permiso para el micrófono. Usa los botones.',voiceWhat:'No te entendí. Prueba: «carga el sofá», «gira», «a la cabina», «quita».',
 copied:'Enlace copiado. El plan va dentro del enlace.',strap:'Atar con correa',strapOn:'Atado con correa',drive:'¡Vamos!',shot:'Foto',shotShare:'Compartir',shotSave:'Guardar',shotHint:'En iPhone: mantén pulsada la foto para guardarla.',ar:'La Master en tu calle',arHint:'Apunta el móvil a un suelo plano. Hace falta luz de día.',arGo:'Abrir cámara',reset:'Dejar como estaba',ready:'¡Todo listo! ¿Reservamos la {v}?',bookShort:'Reservar',stay:'Quedarme',count:'Vamos a las fechas en {n} s…',dMoved:'{n} cosas se han movido: átalas con correa.',dMoved1:'{x} se ha movido: átalo con correa.',dOk:'Nada se ha movido.',shareHint:'Copia este enlace. El plan va dentro del enlace.',restored:'Plan abierto desde el enlace.'},
 en:{loading:'Loading 3D…',step1:'Pick your things',step2:'See if it fits',step3:'Book',hint1:'Tap a thing: it loads into the van by itself',
@@ -64,7 +64,7 @@ tryOther:'Does not fit the {a} → take the {b}.',
 eStraight:'{n} goes in straight through {d}.',eTurned:'{n} only goes in turned, through {d}.',eTilted:'{n} only goes in tilted, through {d}.',eNever:'{n} does not go through any door.',dRear:'the back doors',dSide:'the side door',
 tipEmpty:'Tap a thing in the list.',tipHeavy:'Heavy things low and against the cab wall.',tipFridge:'Fridge: upright only.',tipSofa:'Sofa: along the side.',tipStrap:'Strap it here: rings marked on the floor.',tipWasher:'Washing machine: upright, against the cab wall.',tipMattress:'Mattress: on its edge along the side.',
 fridgeOnly:'The fridge travels upright only.',cantRot:'Like that it does not fit here.',blocked:'It cannot move further.',moved:'Done.',
-stepT:'Step {i} of {n}: {x}',stepLast:'Done. Strap everything down.',pCab:'against the cab',pDoor:'by the doors',pMid:'in the middle',pL:'on the left',pR:'on the right',pC:'in the centre',pTop:'on top',oStand:'standing',oLay:'lying',noSteps:'Load something first.',
+stepT:'Step {i} of {n}: {x}',stepLast:'Done.',pCab:'against the cab',pDoor:'by the doors',pMid:'in the middle',pL:'on the left',pR:'on the right',pC:'in the centre',pTop:'on top',oStand:'standing',oLay:'lying',noSteps:'Load something first.',
 voiceNo:'Voice does not work here. Use the buttons.',voiceDenied:'No microphone permission. Use the buttons.',voiceWhat:'Did not get that. Try: “load the sofa”, “turn”, “to the cab”, “remove”.',
 copied:'Link copied. The plan is inside the link.',strap:'Strap it',strapOn:'Strapped',drive:'Let’s go!',shot:'Photo',shotShare:'Share',shotSave:'Save',shotHint:'On iPhone: press and hold the photo to save it.',ar:'The Master in your street',arHint:'Point the phone at flat ground. Daylight helps.',arGo:'Open camera',reset:'Put it back',ready:'All set! Shall we book the {v}?',bookShort:'Book',stay:'Stay here',count:'Going to the dates in {n} s…',dMoved:'{n} things moved: strap them.',dMoved1:'{x} moved: strap it.',dOk:'Nothing moved.',shareHint:'Copy this link. The plan is inside the link.',restored:'Plan opened from the link.'},
 ru:{loading:'Загрузка 3D…',step1:'Выберите вещи',step2:'Смотрите, влезает ли',step3:'Забронировать',hint1:'Нажмите на вещь — она сама загрузится в машину',
@@ -83,7 +83,7 @@ tryOther:'Не влезает в {a} → возьмите {b}.',
 eStraight:'{n} проходит прямо через {d}.',eTurned:'{n} пройдёт только повёрнутым через {d}.',eTilted:'{n} пройдёт только наклонённым через {d}.',eNever:'{n} не пройдёт ни в одну дверь.',dRear:'задние двери',dSide:'сдвижную дверь',
 tipEmpty:'Выберите нужную вещь внизу экрана.',tipHeavy:'Тяжёлое — вниз и к перегородке.',tipFridge:'Холодильник — только стоя.',tipSofa:'Диван — вдоль борта.',tipStrap:'Закрепите груз ремнями за кольца на полу.',tipWasher:'Стиралка — стоя, к перегородке.',tipMattress:'Матрас — на ребро вдоль борта.',
 fridgeOnly:'Холодильник — только стоя.',cantRot:'Так здесь не влезает.',blocked:'Дальше не сдвинуть.',moved:'Готово.',
-stepT:'Шаг {i} из {n}: {x}',stepLast:'Готово. Закрепите всё ремнями.',pCab:'к перегородке',pDoor:'у дверей',pMid:'в середину',pL:'слева',pR:'справа',pC:'по центру',pTop:'сверху',oStand:'стоя',oLay:'лёжа',noSteps:'Сначала загрузите вещи.',
+stepT:'Шаг {i} из {n}: {x}',stepLast:'Готово.',pCab:'к перегородке',pDoor:'у дверей',pMid:'в середину',pL:'слева',pR:'справа',pC:'по центру',pTop:'сверху',oStand:'стоя',oLay:'лёжа',noSteps:'Сначала загрузите вещи.',
 voiceNo:'Голос здесь не работает. Пользуйтесь кнопками.',voiceDenied:'Нет доступа к микрофону. Пользуйтесь кнопками.',voiceWhat:'Не понял. Скажите: «загрузи диван», «поверни», «к кабине», «убери».',
 copied:'Ссылка скопирована. План — внутри ссылки.',strap:'Закрепить ремнём',strapOn:'Закреплено ремнём',drive:'Поехали',shot:'Снимок',shotShare:'Поделиться',shotSave:'Сохранить',shotHint:'На iPhone: нажмите и держите фото, чтобы сохранить.',ar:'Master у вас во дворе',arHint:'Наведите телефон на ровную землю. Нужен дневной свет.',arGo:'Открыть камеру',reset:'Вернуть как было',ready:'Всё готово! Бронируем {v}?',bookShort:'Забронировать',stay:'Остаться',count:'Переход к датам через {n} с…',dMoved:'{n} вещи сдвинулись — закрепите их ремнями.',dMoved1:'{x} сдвинулся — закрепите ремнём.',dOk:'Ничего не сдвинулось.',shareHint:'Скопируйте ссылку. План — внутри ссылки.',restored:'План открыт по ссылке.'}};
 // иконки — маленькие превью наших 3D-моделей (m/ic/*.webp)
@@ -420,7 +420,7 @@ function applyLang(initial=false){
  $('archSpan').textContent=t('archSpan')+' '+Math.round(HOLD.arches*10)+' '+t('millimeters');
  $('maxMass').textContent=PAYLOAD+' '+t('kgu');
  $('srcnote').textContent=V.note[lang];
- $('estimate17').textContent=word11('Ремни показаны для примера. Перед поездкой проверьте крепления в своём фургоне.','Las correas son orientativas. Comprueba los anclajes de tu furgoneta antes del viaje.','The straps are illustrative. Check the anchor points in your van before driving.');
+ $('estimate17').textContent=word11('План примерный. Перед поездкой закрепите груз.','El plan es orientativo. Sujeta la carga antes del viaje.','The plan is a guide. Secure the load before driving.');
  syncSound();update()
 }
 let floorTies=null;
@@ -462,12 +462,12 @@ function update(){
  for(let n=1;n<=N;n++)$('chooseTrip').add(new Option(t('trip',{n})+' / '+N,n,false,n===curTrip));
  $('bClear').disabled=!list().length||planning;
  $('watch').disabled=!webglReady||!stepList().length||planning||!!refusal;
- floorTies=webglFailed&&!planning&&!blocked()&&items.length?strapPlan(stepList(),V,dims):null;
+ floorTies=false&&!planning&&!blocked()&&items.length?strapPlan(stepList(),V,dims):null;
  if(webglFailed&&items.length&&mode==='model')mode='top';
  if(!items.length)mode='model';
  document.querySelector('[data-mode="model"]').disabled=webglFailed;
  view.sync();
- view.ties?.(!playing&&!planning&&!blocked()&&items.length>0&&!departed&&!view?.isGone?.(),lang);
+ view.ties?.(false,lang); // owner: no straps
  redraw();paint()
 }
 function setSpeed(n){
@@ -791,7 +791,7 @@ if(!gl)fail();else{
  };
  const timer=setTimeout(()=>{if(!webglReady&&!webglFailed&&!planning)load.hidden=false},1500);
  $('c').addEventListener('webglcontextlost',e=>{e.preventDefault();if(driving)view.endDrive?.();fail()});
- import('./scene.js?v=20').then(m=>m.start(view,{V:()=>V,dims,items:()=>items,outside:()=>leftover,trip:()=>curTrip,t,sel:()=>selId,pick:openItem,
+ import('./scene.js?v=21').then(m=>m.start(view,{V:()=>V,dims,items:()=>items,outside:()=>leftover,trip:()=>curTrip,t,sel:()=>selId,pick:openItem,
   canCelebrate:()=>!blocked()&&items.length>0,onCarry:renderCarry,onGesture:renderCarry,onReview,
   onNoRoute:()=>setTimeout(motionError,0),okDoor:it=>!!entry(it)&&it.in,onReady:()=>{clearTimeout(timer);onReady()},fail,
   onAngle:k=>{angle=k;paint()},phase:key=>{$('demoText').textContent=t(key)},onItemError:()=>{fail();toast(t('itemMissing'))}

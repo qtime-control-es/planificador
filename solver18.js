@@ -1,13 +1,13 @@
 // Deterministic loading search. No product lists, preset coordinates or
 // wall-clock based selection. An interrupted search never approves a plan.
 import {normalize18,dismantle18,materialUnits18} from './materials18.js';
-import {dims} from './space11.js?v=20';
-import {profile,seatProfile} from './shape11.js?v=20';
-import {furnitureVoids} from './forms11.js?v=20';
-import {orientations,topLimit} from './rules11.js?v=20';
+import {dims} from './space11.js?v=21';
+import {profile,seatProfile} from './shape11.js?v=21';
+import {furnitureVoids} from './forms11.js?v=21';
+import {orientations,topLimit} from './rules11.js?v=21';
 import {body18,clear18,gap18,inset18,limits18,mass18,reserve18,consent18,stable18,pad18,tilt18,check18,niche18,EPS,wall} from './limits18.js';
-import {route18,order18} from './access18.js?v=20';
-import {strapPlan} from './strapplan17.js?v=20';
+import {route18,order18} from './access18.js?v=21';
+import {strapPlan} from './strapplan17.js?v=21';
 import {rowPlan18} from './rows18.js';
 import {fill18} from './filler18.js';
 import {pack20} from './packer20.js';

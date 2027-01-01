@@ -206,7 +206,7 @@ function narrator(config){
    };
    a.onended=()=>finish(false);a.onerror=()=>finish(true);
    a.preload=opening?'auto':'none';
-   const path='m/voice-'+name+'.mp4?v=20';
+   const path='m/voice-'+name+'.mp4?v=21';
    // Keep buffered welcome audio after a policy denial. Never reset src
    // or reload the element between an autoplay denial and a real touch.
    if(source!==path||a.error){a.src=path;source=path}
@@ -267,7 +267,13 @@ function narrator(config){
    timer=setTimeout(()=>{options();start()},1100)
   }
  }
- picker.onchange=()=>{stop();status.textContent='';try{localStorage.setItem(key(),picker.value)}catch{}};
+ // iPhone speaks from timers only after the page has spoken once inside a tap.
+const unlockSpeech=()=>{
+ for(const e of ['touchend','click'])removeEventListener(e,unlockSpeech,true);
+ try{if(synth&&!synth.speaking){const u=new SpeechSynthesisUtterance(' ');u.volume=0;synth.speak(u)}}catch{}
+};
+for(const e of ['touchend','click'])addEventListener(e,unlockSpeech,true);
+picker.onchange=()=>{stop();status.textContent='';try{localStorage.setItem(key(),picker.value)}catch{}};
  sample.onclick=()=>sampling?stop():speak(strings().preview,true);
  synth?.addEventListener?.('voiceschanged',()=>{options();if(voices.length)pending?.()});
  document.addEventListener('visibilitychange',()=>{

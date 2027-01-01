@@ -1,8 +1,8 @@
 // Measurement conventions: cm, kilograms. Seated faces must touch their
 // supports. The blanket is a 15 mm bearing layer, not an air gap.
-import {dims} from './space11.js?v=20';
-import {parts} from './shape11.js?v=20';
-import {supportShape,supportCheck,permission,topLimit,orientations,fragile} from './rules11.js?v=20';
+import {dims} from './space11.js?v=21';
+import {parts} from './shape11.js?v=21';
+import {supportShape,supportCheck,permission,topLimit,orientations,fragile} from './rules11.js?v=21';
 import {tiltedEntry} from './tilt.js';
 
 export const EPS=1e-5,wall=3;
@@ -41,10 +41,13 @@ export function limits18(i,d,V){
  if(i.floorOnly&&w>EPS||i.maxStackCm&&w+d.dw>i.maxStackCm+EPS)return false;
  if((i.kind==='sack'||i.kind==='block')&&w>EPS&&w+d.dw>(i.maxStackCm??d.dw*i.maxLayers)+EPS)return false;
  // A loose length leans on a side wall. A strapped pack may lie anywhere on the floor.
- if(i.kind==='long'&&(![0,2].includes(i.o)||!w&&!lateral&&!(i.pack19>1||i.pieces>1)))return false;
+ // A wide flat length (a ladder, a plank lying flat) cannot roll: it may lie anywhere.
+ const flatLong=i.o===0&&d.dw*3<=Math.min(d.du,d.dv);
+ if(i.kind==='long'&&(![0,2].includes(i.o)||!w&&!lateral&&!flatLong&&i.o!==2&&!(i.pack19>1||i.pieces>1)))return false;
  // a panel on edge stands on the floor at a side wall, or leans on such panels (stable18)
  if(i.kind==='panel'&&edge&&w>EPS)return false;
- if(i.kind==='sheet'&&(w>EPS||edge&&!lateral))return false;
+ // sheets stand on edge at a side wall, or lean on sheets already there (stable18)
+ if(i.kind==='sheet'&&w>EPS&&i.o>=2)return false;
  if(i.kind==='liquid'&&(edge||!atWall))return false;
  return true
 }
@@ -82,7 +85,9 @@ function leans18(i,prior,V){
 }
 export function stable18(i,prior,V){
  if(!orientations(i).includes(i.o))return false;
- if(V&&i.kind==='panel'&&i.o>=2&&!leans18(i,prior,V))return false;
+ if(V&&(i.kind==='panel'||i.kind==='sheet')&&i.o>=2&&!leans18(i,prior,V))return false;
+ // a length on edge on the floor stands at the wall or leans on sheets/panels on edge
+ if(V&&i.kind==='long'&&i.o===2&&i.w<=EPS&&!(i.pack19>1||i.pieces>1)&&!leans18(i,prior,V))return false;
  // hung under the roof and pushed into the niche: no support below needed
  if(V&&niche18(i,dims(i),V))return true;
  if(i.w>EPS){
@@ -92,7 +97,10 @@ export function stable18(i,prior,V){
   for(const [base,area] of s.shares){
    const ownLoad=i.kg*area/s.area;
    if(base.kg+EPS<ownLoad||topLimit(base)+EPS<ownLoad||fragile(base))return false;
-   if(base.kind==='sheet'&&(base.o>=2||i.kg>15||i.o>=2))return false;
+   // sheets lying flat on the floor take more sheets and lengths lying flat on them;
+   // a sheet itself lies only on the floor or on other sheets
+   if(i.kind==='sheet'&&base.kind!=='sheet')return false;
+   if(base.kind==='sheet'&&(base.o>=2||i.o>=2||i.kg>15&&i.kind!=='sheet'&&i.kind!=='long'))return false;
    // a flat panel may lie on any firm flat top; nothing goes on a panel on edge
    if(i.kind==='panel'&&(i.o>=2||base.flexibleFlat)&&base.kind!=='panel'||base.kind==='panel'&&base.o>=2)return false;
    if(i.kind==='sack'||i.kind==='block'){

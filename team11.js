@@ -297,7 +297,7 @@ export function prepareTeam(j,workers){
  // sofa but also needs a front handler. A turn is permitted only to
  // clear the end of the aisle, not to approach the door abreast.
  if(!side&&!j.angles&&(a>.60||Math.max(b,h)>.60&&j.def!=='fridge'||
-     ['sofa','wardrobe','mattress','bed'].includes(j.def)))j.file=tandemLane(j);
+     ['sofa','wardrobe','mattress','bed','fridge','dresser','washer'].includes(j.def)))j.file=tandemLane(j);
  j.pivot=j.flip||(!j.sign&&!j.side&&!j.angles&&!j.yaws&&
    (j.kg>40||Math.max(a,b,h)>.60||j.def==='washer'||j.def==='mattress'));
  const firstPose=j.pivot?turnStance(j,0):carryPose(j,ground);
@@ -428,6 +428,12 @@ function carry(w,j,pose,stance,t,i){
 export function teamFrame(j,t,workers,treads,enabled){
  const f=cargo(j,t);
  j.obj.position.copy(f.p);j.obj.quaternion.copy(j.base).premultiply(f.rotation);
+ // owner: big cabinets go in like movers carry them: one at each end,
+ // tipped back a little on the way, set down upright inside
+ if(['fridge','dresser','wardrobe','washer'].includes(j.def)&&t>j.gripStart&&t<j.release){
+  const k=fraction(t,j.gripStart,j.release),tip=.2*step(k,.04,.2)*(1-step(k,.78,.96));
+  if(tip>1e-4)j.obj.quaternion.premultiply(new T.Quaternion().setFromAxisAngle(j.side?X:Z,j.side?tip:-tip))
+ }
  treads[0].visible=enabled&&!j.side;treads[1].visible=enabled&&j.side;
  if(!enabled)return;
  const stance=f.shift!=null?turnStance(j,f.shift):carryPose(j,f);

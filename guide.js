@@ -1,10 +1,10 @@
 import {BUILD19,GROUP19,PRESETS19} from './buildcatalog19.js';
 import {order19,pack19,unit19,units19,total19,stock19,search19,normalized19,amount19} from './catalogunits19.js';
-import {loadingMinutes,loadingLabel} from './timing.js?v=20';
-import {symbol} from './design.js?v=20';
-import {parseRequest,sets,MAX_ITEMS} from './lists.js?v=20';
+import {loadingMinutes,loadingLabel} from './timing.js?v=21';
+import {symbol} from './design.js?v=21';
+import {parseRequest,sets,MAX_ITEMS} from './lists.js?v=21';
 
-import {guideText} from './guidewords.js?v=20';
+import {guideText} from './guidewords.js?v=21';
 
 
 const $=id=>document.getElementById(id);

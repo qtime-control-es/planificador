@@ -1,7 +1,7 @@
-import {sofaVolume,supportItems} from './rules11.js?v=20';
-import {RATES} from './estimate.js?v=20';
-import {guideText} from './guidewords.js?v=20';
-import {booking} from './summary.js?v=20';
+import {sofaVolume,supportItems} from './rules11.js?v=21';
+import {RATES} from './estimate.js?v=21';
+import {guideText} from './guidewords.js?v=21';
+import {booking} from './summary.js?v=21';
 
 const $=id=>document.getElementById(id);
 const set=(node,text)=>{if(node.textContent!==text)node.textContent=text};
@@ -82,7 +82,7 @@ export function details(it,{list,V,dims,lang,t,tie}){
   it.inside?w(', внутри мебели',', dentro de un mueble',', inside furniture'):'';
  $('iWhere').textContent=pos+', '+w(l+'-й ярус','nivel '+l,'layer '+l)+under;
  const numbers=tie?.numbers||[],n=numbers.join(', ');
- $('iTies').textContent=n?w((numbers.length===1?'Ремень ':'Ремни ')+n+' — к точкам у бортов',(numbers.length===1?'Correa ':'Correas ')+n+' a los anclajes laterales',(numbers.length===1?'Strap ':'Straps ')+n+' to side anchors'):
+ $('iTies').parentElement.hidden=true;$('iTies').textContent=n?w((numbers.length===1?'Ремень ':'Ремни ')+n+' — к точкам у бортов',(numbers.length===1?'Correa ':'Correas ')+n+' a los anclajes laterales',(numbers.length===1?'Strap ':'Straps ')+n+' to side anchors'):
   tie?.nearest?w('Рядом — ремень '+tie.nearest,'Cerca de la correa '+tie.nearest,'Near strap '+tie.nearest):
   w('Прямой ремень не показан','Sin correa directa en la vista','No direct strap shown');
  $('editMine').textContent=w('Изменить в «Мой груз»','Editar en «Mi carga»','Edit in My cargo')
@@ -149,9 +149,9 @@ export function createDisplay(){
    // say plainly that this van is the right one and what comes next
    const van=(V.name||'').replace(/\s+L\dH\d$/,'');
    title=w('Всё влезло — '+van+' подходит!','¡Todo cabe! La '+van+' te sirve','Everything fits — the '+van+' is right');
-   const n=tie?.count||0;
+   const n=0; // owner: no straps shown, customers secure the load themselves
    tip=n?w('Советуем закрепить '+(n===1?'одним ремнём':n+' ремнями')+', как показано. Можно бронировать','Sujeta con '+n+(n===1?' correa':' correas')+' (puntos marcados). Ya puedes reservar','Tie with '+n+(n===1?' strap':' straps')+' (points shown). Ready to book'):
-    w('Проверьте крепления перед поездкой. Можно бронировать','Revisa los anclajes. Ya puedes reservar','Check the anchors. Ready to book')
+    w('Можно бронировать','Ya puedes reservar','Ready to book')
   }
   if(departed&&readyState){
    title=w('Готово! Машина уехала с вашими вещами','¡Listo! La furgoneta se va con tus cosas','Done! The van is on its way with your things');

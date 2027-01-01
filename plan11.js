@@ -1,1 +1,1 @@
-export {calculate,removal} from './solver18.js?v=20';
+export {calculate,removal} from './solver18.js?v=21';
