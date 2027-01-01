@@ -3,9 +3,9 @@
 // depth, but may have different carton widths and heights on every shelf.
 // The caller must certify each proposal with check18, order18, mass18 and
 // strapPlan like every other candidate. No rating or margin is overridden.
-import {dims} from './space11.js?v=24';
-import {orientations,topLimit} from './rules11.js?v=24';
-import {EPS,gap18,inset18,wall,mass18} from './limits18.js?v=24';
+import {dims} from './space11.js?v=25';
+import {orientations,topLimit} from './rules11.js?v=25';
+import {EPS,gap18,inset18,wall,mass18} from './limits18.js?v=25';
 
 const round=x=>Math.round(x*1e5)/1e5;
 const volume=a=>a.L*a.W*a.H;

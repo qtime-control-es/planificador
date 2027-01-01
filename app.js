@@ -1,27 +1,29 @@
-import {originals18,question18,shown18,grouped18,input18,read18} from './manifest18.js?v=24';
-import {skit} from './skit11.js?v=24';
-import {startSong,stopSong} from './song.js?v=24';
-import {compute} from './compute11.js?v=24';
-import {askPosition,choice} from './choice11.js?v=24';
-import {loadOrder} from './packing.js?v=24';
-import * as rules11 from './rules11.js?v=24';
-import {reviewExtra} from './checkload.js?v=24';
-import {installGuide} from './guide.js?v=24';
-import {BUILD19} from './buildcatalog19.js?v=24';
-import {stock19,cargo19,save19,restore19} from './catalogunits19.js?v=24';
-import {createNarrator,initialLanguage} from './narration.js?v=24';
-import {createDisplay,details,estimate19} from './display17.js?v=24';
+import {originals18,question18,shown18,grouped18,input18,read18} from './manifest18.js?v=25';
+import {skit} from './skit11.js?v=25';
+import {startSong,stopSong} from './song.js?v=25';
+import {compute} from './compute11.js?v=25';
+import {askPosition,choice} from './choice11.js?v=25';
+import {loadOrder} from './packing.js?v=25';
+import * as rules11 from './rules11.js?v=25';
+import {reviewExtra} from './checkload.js?v=25';
+import {installGuide} from './guide.js?v=25';
+import {BUILD19} from './buildcatalog19.js?v=25';
+import {stock19,cargo19,save19,restore19} from './catalogunits19.js?v=25';
+import {createNarrator,initialLanguage} from './narration.js?v=25';
+import {createDisplay,details,estimate19} from './display17.js?v=25';
 let guide;
-import {drawFloor} from './floor.js?v=24';
-import {strapPlan} from './strapplan17.js?v=24';
-import {symbol,setupIcons,locales} from './design.js?v=24';
+import {drawFloor} from './floor.js?v=25';
+import {strapPlan} from './strapplan17.js?v=25';
+import {symbol,setupIcons,locales} from './design.js?v=25';
 // Planificador de carga (QTime). Todo en el navegador: no se envía ni se guarda nada en servidores.
-import {VEHICLES,DEFAULT_VEHICLE} from './vehicles.js?v=24';
+import {VEHICLES,DEFAULT_VEHICLE} from './vehicles.js?v=25';
+import {withCab,pet} from './qitems/cabin.js?v=25';
+let cabinId='';
 const $=id=>document.getElementById(id);
 
 // ===== Furgoneta: todo sale de vehicles.js =====
 let V,HOLD,ARCH,DOOR_REAR,DOOR_SIDE,PAYLOAD,EMPTY_F,EMPTY_R,MAX_F,MAX_R,X0,XF,XR,WB,STATIC;
-function useVehicle(id){V=VEHICLES[id]||VEHICLES[DEFAULT_VEHICLE];HOLD=V.hold;ARCH=V.arch;DOOR_REAR=V.doorRear;DOOR_SIDE=V.doorSide;PAYLOAD=V.payload;
+function useVehicle(id){V=withCab(VEHICLES[id]||VEHICLES[DEFAULT_VEHICLE],cabinId);HOLD=V.hold;ARCH=V.arch;DOOR_REAR=V.doorRear;DOOR_SIDE=V.doorSide;PAYLOAD=V.payload;
  ({emptyF:EMPTY_F,emptyR:EMPTY_R,maxF:MAX_F,maxR:MAX_R}=V.axle);({x0:X0,xf:XF,xr:XR}=V.scene);WB=XF-XR;
  const aw=(HOLD.W-HOLD.arches)/2;STATIC=ARCH?[{u:ARCH.u0,v:0,w:0,du:ARCH.u1-ARCH.u0,dv:aw,dw:ARCH.h},{u:ARCH.u0,v:HOLD.W-aw,w:0,du:ARCH.u1-ARCH.u0,dv:aw,dw:ARCH.h}]:[]}
 useVehicle(DEFAULT_VEHICLE);
@@ -252,13 +254,16 @@ const b64d=str=>decodeURIComponent(escape(atob(str.replace(/-/g,'+').replace(/_/
 function planLink(){
  // Recompute from the original manifest, never trust old coordinates or
  // independently editable panel masses after a reload.
- const st={v:V.id,geometry:18,i:originals18(items).map(i=>save19(i,input18)),approved:[...approved],denied:[...denied]};
+ const st={v:V.id,pet:cabinId,geometry:18,i:originals18(items).map(i=>save19(i,input18)),approved:[...approved],denied:[...denied]};
  return location.origin+location.pathname+'#plan='+b64e(JSON.stringify(st))}
 async function restorePlan(){
  const m=location.hash.match(/plan=([\w-]+)/);if(!m)return false;
  let st;try{st=JSON.parse(b64d(m[1]))}catch{return false}
  if(!st||!Array.isArray(st.i))return false;
- if(Object.hasOwn(VEHICLES,st.v))useVehicle(st.v);
+ if(Object.hasOwn(VEHICLES,st.v)){
+   cabinId=st.v==='master'&&pet(st.pet)?st.pet:'';
+   useVehicle(st.v);view.qPet?.(cabinId)
+  }
  let added;try{added=read18(st,ITEMS,restore19(st,makeItem,uid),uid)}catch{return false}
  if(!added)return false;
  if(st.geometry===18){
@@ -460,7 +465,7 @@ function update(){
  $('tripPick').hidden=N<2||playing||planning;
  $('chooseTrip').replaceChildren();
  for(let n=1;n<=N;n++)$('chooseTrip').add(new Option(t('trip',{n})+' / '+N,n,false,n===curTrip));
- $('bClear').disabled=!list().length||planning;
+ $('bClear').disabled=(!list().length&&!cabinId)||planning;
  $('watch').disabled=!webglReady||!stepList().length||planning||!!refusal;
  floorTies=false&&!planning&&!blocked()&&items.length?strapPlan(stepList(),V,dims):null;
  if(webglFailed&&items.length&&mode==='model')mode='top';
@@ -565,6 +570,7 @@ $('book17').onclick=()=>{
 };
 function clearAll(){
  deferredEdit=null;closeSheets();instant();resetPermissions();
+ cabinId='';useVehicle(V.id);view.qPet?.('');
  items=[];uid=1;selId=null;curTrip=1;refusal=null;expected=null;previewList=[];leftover=[];
  view.stageDraft?.([]);view.ties?.(false);
  if(location.hash.startsWith('#plan='))history.replaceState(null,'',location.pathname+location.search);
@@ -789,6 +795,11 @@ function onReview(){
 }
 locales(T);setupIcons();
 guide=installGuide({
+ petId:()=>cabinId,canPet:()=>V.id==='master'&&!list().length&&!planning&&!playing&&!driving,
+ setPet(id){
+  if(V.id!=='master'||list().length||planning||playing||driving||id&&!pet(id))return;
+  cabinId=id;useVehicle(V.id);view.qPet?.(id);update()
+ },
  estimate:defs=>estimate19(items.concat(defs.map((d,k)=>makeItem(d,-1-k))),V),
  heightWarning(d){
   const it=makeItem(d,0);
@@ -824,7 +835,7 @@ if(!gl)fail();else{
  };
  const timer=setTimeout(()=>{if(!webglReady&&!webglFailed&&!planning)load.hidden=false},1500);
  $('c').addEventListener('webglcontextlost',e=>{e.preventDefault();if(driving)view.endDrive?.();fail()});
- import('./scene.js?v=24').then(m=>m.start(view,{V:()=>V,dims,items:()=>items,outside:()=>leftover,trip:()=>curTrip,t,sel:()=>selId,pick:openItem,
+ import('./scene.js?v=25').then(m=>m.start(view,{V:()=>V,dims,items:()=>items,outside:()=>leftover,trip:()=>curTrip,t,sel:()=>selId,pick:openItem,
   canCelebrate:()=>!blocked()&&items.length>0,onCarry:renderCarry,onGesture:renderCarry,onReview,
   onNoRoute:()=>setTimeout(motionError,0),okDoor:it=>!!entry(it)&&it.in,onReady:()=>{clearTimeout(timer);onReady()},fail,
   onAngle:k=>{angle=k;paint()},phase:key=>{$('demoText').textContent=t(key)},onItemError:()=>{fail();toast(t('itemMissing'))}

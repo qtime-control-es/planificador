@@ -1,10 +1,12 @@
-import {BUILD19,GROUP19,PRESETS19} from './buildcatalog19.js?v=24';
-import {order19,pack19,unit19,units19,total19,stock19,search19,normalized19,amount19} from './catalogunits19.js?v=24';
-import {loadingMinutes,loadingLabel} from './timing.js?v=24';
-import {symbol} from './design.js?v=24';
-import {parseRequest,sets,MAX_ITEMS} from './lists.js?v=24';
+import {chooseGroup,sectionOf} from './qitems/picker.js?v=25';
+import {cabin} from './qitems/catalog.js?v=25';
+import {BUILD19,GROUP19,PRESETS19} from './buildcatalog19.js?v=25';
+import {order19,pack19,unit19,units19,total19,stock19,search19,normalized19,amount19} from './catalogunits19.js?v=25';
+import {loadingMinutes,loadingLabel} from './timing.js?v=25';
+import {symbol} from './design.js?v=25';
+import {parseRequest,sets,MAX_ITEMS} from './lists.js?v=25';
 
-import {guideText} from './guidewords.js?v=24';
+import {guideText} from './guidewords.js?v=25';
 
 
 const $=id=>document.getElementById(id);
@@ -14,7 +16,7 @@ export function installGuide(api){
  const {catalog,t}=api;
  const w=k=>guideText(api.lang(),k);
  const definition=id=>catalog.find(d=>d.id===id);
- const img=d=>'<img src="m/ic/'+d.m+'.webp" alt="">';
+ const img=d=>'<img loading="lazy" decoding="async" src="m/ic/'+d.m+'.webp" alt="">';
  const itemName=d=>d.n?.[api.lang()]||d.name;
  const detail=d=>[d.L,d.W,d.H].map(number).join('×')+' '+t('cm')+' · '+number(d.kg)+' '+t('kgu');
  const emptyDraft=()=>new Map();
@@ -79,7 +81,7 @@ export function installGuide(api){
    if(warning)return warning
   }
  }
- let section='home',query='',modes=new Map();
+ let activeSection='',selectedGroup='';let section='home',query='',modes=new Map();
  const catalogueName=key=>key==='home'?tr('Мебель и вещи','Muebles y objetos','Furniture & items'):
   tr('Стройматериалы','Construcción','Building materials');
  const setsLabel=()=>tr('Готовые наборы','Conjuntos','Ready-made sets');
@@ -93,7 +95,7 @@ export function installGuide(api){
   }
  }
  function choose(){
-  api.quiet();editing=false;draft=emptyDraft();modes.clear();section='home';query='';browse()
+  api.quiet();editing=false;draft=emptyDraft();modes.clear();section='home';query='';selectedGroup='';browse()
  }
  function browse(){
   const search=tr('Поиск по всему каталогу','Buscar en todo el catálogo','Search all items');
@@ -106,12 +108,30 @@ export function installGuide(api){
   const field=$('gFind');
   wireReply(field.form);
   field.value=query;
+  let shown=48,lastView='';
+  const extra=document.createElement('div');$('gChoices').before(extra);
+  if(activeSection!==section){selectedGroup='';activeSection=section}
+  const widget=chooseGroup({host:extra,lang:api.lang(),section,filter,getPet:api.petId,setPet:api.setPet,canChange:api.canPet});
+  widget.select.value=selectedGroup;
+  widget.select.onchange=()=>{field.value='';selectedGroup=widget.select.value;filter()};
   function filter(){
    query=field.value;
    const q=norm(query);
-   const matches=catalog.filter(d=>q?search19(d,q):!!d.group===(section==='build'));
-   rows(matches,browse,undefined,!q&&section==='build');
-   if(!matches.length&&q){
+   const matches=catalog.filter(d=>q?search19(d,q):sectionOf(d)===section&&(!selectedGroup||d.group===selectedGroup));
+   const petsMatch=q?cabin.some(d=>search19(d,q)):section==='home'&&(!selectedGroup||selectedGroup==='cabin');
+   widget.showPets(petsMatch);
+   if(q&&selectedGroup){selectedGroup='';widget.select.value=''}
+   const viewKey=JSON.stringify([section,selectedGroup,q]);
+   if(lastView!==viewKey){shown=48;lastView=viewKey}
+   rows(matches.slice(0,shown),browse,undefined,!q);
+   if(matches.length>shown){
+    const more=document.createElement('button');more.className='stretch';more.type='button';
+    more.textContent=tr('Показать ещё','Mostrar más','Show more')+' · '+shown+' / '+matches.length;
+    more.onclick=()=>{shown+=48;filter()};
+    $('gChoices').append(more)
+   }
+   if(petsMatch&&!matches.length)$('gChoices').replaceChildren();
+   if(!matches.length&&q&&!petsMatch){
     const req=request19(q);
     if(req.entries.length&&!req.unparsed){
      const submit=document.createElement('button');

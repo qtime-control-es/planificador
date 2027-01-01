@@ -1,7 +1,8 @@
 // Catalogue adapter. Keep the pack on the load list and recover the
 // customer's original unit, including edits, whenever the pencil is used.
-import {BUILD19,GROUP19} from './buildcatalog19.js?v=24';
-import {materialUnits18} from './materials18.js?v=24';
+import {BUILD19,GROUP19} from './buildcatalog19.js?v=25';
+import {materialUnits18} from './materials18.js?v=25';
+import {properties} from './rules11.js?v=25';
 export const stock19=new Map(BUILD19.map(d=>[d.id,d]));
 export const normalized19=s=>String(s||'').toLowerCase().normalize('NFD')
  .replace(/\p{M}/gu,'').replace(/ё/g,'е').replace(/²/g,'2').replace(/(\d),(\d)/g,'$1.$2')
@@ -14,7 +15,7 @@ export function search19(d,query){
  return text.includes(q)||q.split(' ').every(s=>text.includes(s))
 }
 // Sheets and long stock travel as one strapped pack (a mover tapes planks and pipes together).
-const combined=d=>(d.kind==='sheet'&&d.id!=='insulation'||d.group==='long')&&!d.fragile;
+const combined=d=>(d.kind==='sheet'&&d.id!=='insulation'||d.group==='long'||d.section&&d.kind==='long')&&!d.fragile;
 export function unit19(it){
  const saved=it.unit19;
  return saved||{...stock19.get(it.def),id:it.def,m:it.m,name:it.name,n:it.names,L:it.L,W:it.W,H:it.H,kg:it.kg,fragile:it.fragile,up:it.up}
@@ -45,10 +46,27 @@ export function order19(rows){
 }
 // Reapply the catalogue metadata after an edit, a removal, or a saved link.
 // Top loads for materials are supplied by v18 from the actual unit size/mass.
+// The big catalogue says 0 kg on top for nearly everything. Movers do stack:
+// bundles on bundles, boxes on a chest or a washer. Same scale as our own items
+// (chest 40, fridge/washer 30, chair and small things 0).
+function top715(kind,d){
+ if(kind==='long')return Math.max(5*d.kg,100);
+ if(kind==='liquid')return 20;
+ if(kind==='furniture'&&d.kg>=10)return Math.min(40,Math.max(10,Math.round(.8*d.kg)));
+ if(kind==='ordinary'&&d.kg>=10&&d.H<=120)return Math.min(30,Math.round(.6*d.kg));
+ return 0
+}
 export function cargo19(d,id,lang){
  const base=stock19.get(d.id);
  const {kind,allowed,up,requiresLift,floorOnly,needsStrap}=base;
  const names=d.n||base.n;
+ if(base.section){
+  // things from the big catalogue: rules from the item card (turns, load on top)
+  const it={id,def:base.id,m:d.m||base.m,name:names[lang],names,kind:base.kind,
+   allowed:base.allowed,up:base.up,requiresLift:!!(base.requiresLift||d.kg>=130),floorOnly:base.floorOnly,needsStrap:base.needsStrap,
+   topKg:d.fragile||base.fragile?0:base.topKg||top715(base.kind,d),L:d.L,W:d.W,H:d.H,kg:d.kg,fragile:!!(d.fragile??base.fragile),pack19:d.pack19,unit19:d.unit19,o:0,u:0,v:0,w:0,in:false,trip:1};
+  return {...it,...properties(it),kind:it.kind,requiresLift:it.requiresLift}
+ }
  return {id,def:base.id,m:d.m||base.m,name:names[lang],names,kind,allowed,up,requiresLift,floorOnly,needsStrap,
   L:d.L,W:d.W,H:d.H,kg:d.kg,fragile:!!d.fragile,pack19:d.pack19,unit19:d.unit19,
   o:0,u:0,v:0,w:0,in:false,trip:1}

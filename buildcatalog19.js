@@ -124,3 +124,7 @@ export const PRESETS19=[
  {id:'screed',image:'cement25',n:label('Стяжка пола','Recrecido de suelo','Floor screed'),
   items:{cement25:2,sand25:6,water25:1}}
 ];
+
+// 713 more things and two pets for the cab (package QTime_715, 3D models made by a program, sizes are estimates)
+import {cargo,categories} from './qitems/catalog.js?v=25';
+Object.assign(GROUP19,categories);BUILD19.push(...cargo);

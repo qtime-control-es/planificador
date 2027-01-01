@@ -47,7 +47,7 @@ export function read18(st,catalog,makeItem,start){
  for(const r of st.i){
   if(!Array.isArray(r)||r.length<6||!r.slice(2,6).every(Number.isFinite))return null;
   const [id,name,L,W,H,kg]=r;
-  if(Math.min(L,W,H)<1||Math.max(L,W,H)>999||kg<0||kg>5000)return null;
+  if(Math.min(L,W,H)<(id==="b_zinc"?0.01:1)||Math.max(L,W,H)>999||kg<0||kg>5000)return null;
   const def=catalog.find(d=>d.id===id)||(id==='own'?{id,m:'box',name:String(name||'?').slice(0,40)}:null);
   if(!def)return null;
   const fragile=st.geometry===18?r[6]:r[16];
