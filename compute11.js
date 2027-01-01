@@ -26,7 +26,8 @@ export function better11(a,b){
 // part); the first one also runs the old search as the fallback.
 export async function compute(data){
  const cores=globalThis.navigator?.hardwareConcurrency||2;
- const shards=data.remove?1:Math.max(1,Math.min(3,cores-1));
+ // at least 2: the second worker tries the furniture taken apart (Safari may report few cores)
+ const shards=data.remove?1:Math.max(2,Math.min(3,cores-1));
  if(shards===1)return run(data);
  const all=await Promise.allSettled(Array.from({length:shards},(_,shard)=>
   run({...data,options:{...data.options,shard,shards}})));

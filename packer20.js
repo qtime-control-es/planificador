@@ -428,6 +428,25 @@ function run(order,fixed,env,styleIdx,skip,pilot=null,until=0){
  repair(c,fixed,style);
  tieRepair(c,fixed,style);
  balanceRepair(c,fixed,style);
+ // A piece taken apart is loaded only with all its parts: drop the parts of
+ // an incomplete one (and whatever rests on them) and report it as not loaded.
+ {
+  const size=new Map();for(const i of order)size.set(source(i),(size.get(source(i))||0)+1);
+  const have=new Map();for(const i of c.prior.slice(fixed.length))have.set(source(i),(have.get(source(i))||0)+1);
+  const broken=new Set([...have].filter(([k,n])=>n<size.get(k)).map(([k])=>k));
+  if(broken.size){
+   const keep=fixed.slice(),gone=[];
+   for(const it of c.prior.slice(fixed.length)){
+    if(broken.has(source(it))||supportItems(it,keep.concat(gone),dims).some(b=>gone.includes(b))){gone.push(it);continue}
+    keep.push(it)
+   }
+   const ids=new Set(c.missed.map(i=>i.id));
+   c.missed.push(...gone.filter(i=>!ids.has(i.id)).map(x=>({...x,u:0,v:0,w:0,o:0})));
+   c.prior=fixed.slice();c.bodies=c.prior.map(body18);c.m=mass18(c.prior,c.V);c.ask=new Map();c.sig='';
+   c.carried=new Map();c.under=new Map();c.limit=new Map(c.prior.map(i=>[i.id,topLimit(i)]));
+   for(const it of keep.slice(fixed.length))append(c,it)
+  }
+ }
  const load=c.prior.slice(fixed.length),missed=c.missed;
  const count=new Set(load.map(source)).size;
  const vol=load.reduce((s,i)=>s+volume(i),0);

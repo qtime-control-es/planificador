@@ -525,7 +525,19 @@ export function calculate({fixed=[],added=[],V,options={},pendingIds=[]}){
  let v20=null;
  if(options.engine!=='v18'&&!before.length){
   const share=options.singleTripOnly?1500:Math.max(800,(deadline19-Date.now())*(options.share20??(options.shard?.95:.85)));
-  v20=pack20(variations(pieces,env)[0],before,env,{until:Date.now()+share,shard:options.shard||0,shards:options.shards||1}).best;trials+=1
+  // Assembled first; if not everything fits, the same with the furniture taken
+  // apart (the customer is asked first). With several workers, the second one
+  // tries the taken-apart version from the start.
+  const vars=variations(pieces,env),shard=options.shard||0,shards=options.shards||1;
+  const apart=vars.length>1?vars.at(-1):null;
+  const t0=Date.now(),go=(list,ms)=>pack20(list,before,env,{until:Date.now()+ms,shard,shards}).best;
+  const better20=(a,b)=>a&&(!b||a.count>b.count||a.count===b.count&&(a.questions?.length||0)<(b.questions?.length||0));
+  if(apart&&shard===1)v20=go(apart,share);
+  else{
+   v20=go(vars[0],apart&&shards<2?share*.5:share);
+   if(apart&&shards<2&&(!v20||v20.count<pieces.length)){const ms=Math.max(300,share-(Date.now()-t0)),w=go(apart,ms);if(better20(w,v20))v20=w}
+  }
+  trials+=1
  }
  // extra workers (shard>0) leave the old search to the first one
  const done20=v20&&(v20.count>=pieces.length||options.only20||options.shard>0);
