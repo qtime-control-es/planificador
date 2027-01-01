@@ -21,7 +21,11 @@ export function orientations(i){
   default:return i.up?up:all
  }
 }
-export const topLimit=i=>fragile(i)?0:Math.max(0,Math.min(caps[i.def]??Infinity,i.topKg??caps[i.def]??0));
+// A wardrobe lying on its back or face: on top is the thin back panel (3 mm
+// fibreboard) or the doors, so only light things go there. On its side the
+// 16–18 mm side panel rests on the whole carcass and keeps the usual 40 kg.
+const lyingFlat=i=>(i.def==='wardrobe'||i.def==='dresser')&&(i.o===2||i.o===3);
+export const topLimit=i=>fragile(i)?0:Math.max(0,Math.min(caps[i.def]??Infinity,i.topKg??caps[i.def]??0,lyingFlat(i)?10:Infinity));
 export function properties(i){
  return {flexibleFlat:soft(i),allowed:orientations(i),topKg:topLimit(i),fragile:fragile(i),
   form:i.form||forms[i.def],wallOnly:i.wallOnly??(i.def==='tv'||i.def==='bike'),
