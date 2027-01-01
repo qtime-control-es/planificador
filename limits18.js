@@ -42,7 +42,8 @@ export function limits18(i,d,V){
  if((i.kind==='sack'||i.kind==='block')&&w>EPS&&w+d.dw>(i.maxStackCm??d.dw*i.maxLayers)+EPS)return false;
  // A loose length leans on a side wall. A strapped pack may lie anywhere on the floor.
  if(i.kind==='long'&&(![0,2].includes(i.o)||!w&&!lateral&&!(i.pack19>1||i.pieces>1)))return false;
- if(i.kind==='panel'&&(edge&&(!lateral||w>EPS)))return false;
+ // a panel on edge stands on the floor at a side wall, or leans on such panels (stable18)
+ if(i.kind==='panel'&&edge&&w>EPS)return false;
  if(i.kind==='sheet'&&(w>EPS||edge&&!lateral))return false;
  if(i.kind==='liquid'&&(edge||!atWall))return false;
  return true
@@ -65,8 +66,23 @@ export function clear18(a,bs){
  }
  return true
 }
+// A panel on edge away from the wall leans, face to face, on a panel on edge
+// standing between it and the nearer side wall (a stack of panels at the wall).
+function leans18(i,prior,V){
+ const d=dims(i),side=inset18(V,i.u,i.w,d),W=V.hold.W;
+ if(near(i.v,side)||near(i.v+d.dv,W-side))return true;
+ const left=i.v+d.dv/2<W/2;
+ return prior.some(b=>{
+  if(b.in===false||!(b.kind==='panel'||b.kind==='sheet')||b.o<2||b.w>EPS)return false;
+  const e=dims(b),g=gap18(i,b)+1;
+  const touch=left?b.v+e.dv<=i.v+EPS&&b.v+e.dv>=i.v-g:b.v>=i.v+d.dv-EPS&&b.v<=i.v+d.dv+g;
+  const along=Math.min(i.u+d.du,b.u+e.du)-Math.max(i.u,b.u);
+  return touch&&along>=.6*d.du&&e.dw>=.5*d.dw
+ })
+}
 export function stable18(i,prior,V){
  if(!orientations(i).includes(i.o))return false;
+ if(V&&i.kind==='panel'&&i.o>=2&&!leans18(i,prior,V))return false;
  // hung under the roof and pushed into the niche: no support below needed
  if(V&&niche18(i,dims(i),V))return true;
  if(i.w>EPS){
@@ -77,7 +93,8 @@ export function stable18(i,prior,V){
    const ownLoad=i.kg*area/s.area;
    if(base.kg+EPS<ownLoad||topLimit(base)+EPS<ownLoad||fragile(base))return false;
    if(base.kind==='sheet'&&(base.o>=2||i.kg>15||i.o>=2))return false;
-   if(i.kind==='panel'&&base.kind!=='panel'||base.kind==='panel'&&base.o>=2)return false;
+   // a flat panel may lie on any firm flat top; nothing goes on a panel on edge
+   if(i.kind==='panel'&&(i.o>=2||base.flexibleFlat)&&base.kind!=='panel'||base.kind==='panel'&&base.o>=2)return false;
    if(i.kind==='sack'||i.kind==='block'){
     if(base.kind!==i.kind)return false;
     level=Math.max(level,base.layer18||1)
