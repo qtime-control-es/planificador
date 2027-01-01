@@ -4,7 +4,7 @@ import {survey} from './think11.js?v=20';
 let planning=null,afterPlan=false;
 const PI=Math.PI,clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),mix=(a,b,u)=>a+(b-a)*u;
 const ease=(a,b,t)=>{let u=clamp((t-a)/(b-a));return u*u*(3-2*u)};
-let job=null,workers=[],clock=0,enabled=true;
+let job=null,workers=[],clock=0,enabled=true,boarding=null;
 import {prepareRelay,relayFrame} from './relay.js?v=20';
 import {assist} from './assist11.js?v=20';
 import {worker} from './rig.js?v=20';
@@ -267,6 +267,18 @@ export const robots={
   else prepareTeam(job,workers)
   animate(job)
  },
+ // Both workers walk to the van's doors and get in (then hidden)
+ board(targets,seconds,done){
+  if(workers.length!==2){done?.();return false}
+  planning?.stop();afterPlan=false;finishGesture(true);complete(true);returning=null;paused=false;
+  const from=workers.map(currentPose);
+  boarding={t:0,seconds,done,paths:workers.map((w,i)=>{
+   const [x0,z0,a0]=from[i],[x,z]=targets[i],a=Math.atan2(x-x0,z-z0);
+   return [[0,x0,z0,a0],[.15,x0,z0,a],[.92,x,z,a],[1,x,z,-Math.PI/2*Math.sign(z||1)]]
+  })};
+  for(const w of workers)w.root.visible=true;
+  return true
+ },
  pause(on){paused=on},
  speed(multiplier){speed=multiplier},
  seek(percent){
@@ -284,6 +296,12 @@ export const robots={
  },
  busy(obj){return !!obj&&(job?.obj===obj||job?.stack?.some(p=>p.obj===obj)||job?.partner?.obj===obj||job?.nextLift?.obj===obj||returning?.prepared?.obj===obj)},any(){return !!job},
  update(dt){
+  if(boarding){
+   const b=boarding;b.t=Math.min(1,b.t+dt/b.seconds);
+   workers.forEach((w,i)=>walk(w,b.t,b.paths[i]));
+   if(b.t>=1){boarding=null;for(const w of workers)w.root.visible=false;enabled=false;b.done?.()}
+   return
+  }
   if(planning?.active)return;
   if(afterPlan&&!job&&!gesture)return;
   if(gesture&&reduced())finishGesture(true);

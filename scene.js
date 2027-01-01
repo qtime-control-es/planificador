@@ -100,7 +100,7 @@ class CameraControls extends OrbitControls {
 const ctl=new CameraControls(cam,c);
 ctl.coalesce=true;ctl.rotateSpeed=phone ? .59 : .72;ctl.enableDamping=true;ctl.minDistance=2.5;ctl.maxDistance=40;ctl.maxPolarAngle=Math.PI*.49;ctl.enablePan=false;
 // камера: машина крупно в кадре (расстояние по ширине экрана)
-let camTw=null,drv=null,angle='model',reviewing=false;
+let camTw=null,drv=null,angle='model',reviewing=false,solidRoof=false,gone=null;
 const OUT_DIR=new THREE.Vector3(-9.5,1.88,10.4).normalize();
 function fitDist(w,h){const vf=cam.fov*Math.PI/180,hf=2*Math.atan(Math.tan(vf/2)*cam.aspect);return Math.max(h/2/Math.tan(vf/2),w/2/Math.tan(hf/2))*1.06}
 function camOut(){
@@ -915,7 +915,7 @@ function findRoof(){
  })
 }
 const itemLight=new THREE.PointLight(0xfff9ea,1.7,9,1.2);itemLight.position.set(-1.2,2.3,0);s.add(itemLight);
-function applyGlass(on){on=true; // owner: the roof stays see-through all the time
+function applyGlass(on){on=!solidRoof; // owner: see-through while parked, solid once the van leaves
 r.shadowMap.needsUpdate=true;if(!roof)findRoof();itemLight.intensity=on?3:1.7;for(const r of roof){r.o.material=on?glassMat:r.m;r.o.castShadow=on?false:r.cs;r.o.renderOrder=on?4:r.order}}
 view.glass=on=>{glassOn=!!on||reviewing;applyGlass(showRoof||glassOn)};
 view.isGlass=()=>glassOn||showRoof;
@@ -996,6 +996,50 @@ function driveStep(dt){const D=drv;D.t+=dt;
  const rp=new THREE.Vector3(p.x,0,p.z);sun.position.set(-4,9,5).add(rp);sun.target.position.copy(rp);follow(p.x,p.z,p.h);
  if(t>=PH[4]){rig.position.set(0,0,0);rig.rotation.set(0,0,0);rig.updateMatrixWorld(true);for(const o of D.att)s.attach(o);cam.position.copy(D.cam0);ctl.target.copy(D.tg0);applyGlass(glassOn);const done=D.done;drv=null;ctl.enabled=true;robots.visible(true);view.setDoors(true);sync(null);done()}}
 // ===== снимок: текущий вид + логотип QTime + www.q-time.es =====
+// ===== departure: the crew gets in, doors close, the van drives off to the horizon =====
+function depPose(t){ // same start as the test drive, then on down the road
+ let x=0,z=0,h=0,v=0,distance=0;const dt=.02,vmax=7,T=Math.max(0,t);
+ for(let k=0;k<T;k+=dt){const step=Math.min(dt,T-k);v=Math.min(vmax,vmax*k/3.2);
+  if(k>=2.2&&k<4.6)h+=.62/2.4*step;x+=v*Math.cos(h)*step;z-=v*Math.sin(h)*step;distance+=v*step}
+ const steering=.248*ease(T,1.9,2.6)*(1-ease(T,4.2,4.9));
+ return {x,z,h,distance,steering}}
+view.depart=done=>{
+ if(drv||gone)return false;
+ stopCarry();ctl.stopInertia();camTw=null;selBox.visible=false;ctl.enabled=false;
+ const items=api.items().filter(i=>i.in&&i.trip===api.trip());
+ gone={t:-3.4,done,att:null,list:items,cam0:cam.position.clone(),tg0:ctl.target.clone(),boarded:false};
+ // the cab doors are on the right: driver at the front door, the other at the sliding door
+ const zr=V.hold.W/200+.42;
+ robots.board([[V.scene.x0+.55,zr],[V.scene.x0-.35,zr]],3.1,()=>{if(gone)gone.boarded=true});
+ dGoal=0;view.doorsOpen=false;api.onDoors?.(false);ties.show(false);
+ return true
+};
+function departStep(dt){
+ const D=gone;D.t+=dt;
+ if(D.t<0)return;
+ if(!D.att){
+  solidRoof=true;applyGlass(false);robots.visible(false);
+  D.att=[van,ties.group,itemLight,contact,lot.tyres,...D.list.map(it=>G.get(it.id)?.grp)].filter(Boolean);
+  for(const o of D.att)rig.attach(o)
+ }
+ const t=D.t,p=depPose(t);
+ spinWheels(p.distance,p.steering);
+ rig.position.set(p.x,0,p.z);rig.rotation.set(0,p.h,0,'YXZ');
+ const rp=new THREE.Vector3(p.x,0,p.z);sun.position.set(-4,9,5).add(rp);sun.target.position.copy(rp);
+ // the camera stays on the lot and turns to watch the van go
+ const look=D.tg0.clone().lerp(rp.clone().add(new THREE.Vector3(0,.8,0)),ease(t,0,4));
+ ctl.target.copy(look);cam.position.copy(D.cam0).add(new THREE.Vector3(0,ease(t,0,6)*1.2,0));cam.lookAt(look);
+ if(p.distance>46||t>16){for(const o of D.att)o.visible=false;D.end=true;const f=D.done;D.done=null;f?.()}
+}
+view.isGone=()=>!!gone;
+view.comeBack=()=>{
+ if(!gone)return;
+ const D=gone;gone=null;solidRoof=false;
+ if(D.att){rig.position.set(0,0,0);rig.rotation.set(0,0,0);rig.updateMatrixWorld(true);for(const o of D.att){o.visible=true;s.attach(o)}}
+ cam.position.copy(D.cam0);ctl.target.copy(D.tg0);ctl.enabled=true;applyGlass(true);
+ sun.position.set(-4,9,5);sun.target.position.set(0,0,0);spinWheels(0,0);
+ robots.visible(true);view.setDoors(true);sync(null)
+};
 view.endDrive=()=>{if(drv){if(!drv.att){drv.t=0;driveStep(0)}drv.t=PH[4];driveStep(0)}};
 let logo=null;
 view.snapshot=async()=>{if(!logo)logo=await new Promise(res=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>res(null);i.src='m/qtime.png'});
@@ -1030,7 +1074,7 @@ document.addEventListener('visibilitychange',()=>{last=performance.now()});
 r.setAnimationLoop(stamp=>{
  const n=Number.isFinite(stamp)?stamp:performance.now();
  if(document.hidden){last=n;return}
- const moving=thinking()||!!drv||dT!==dGoal||robots.moving();
+ const moving=thinking()||!!drv||!!(gone&&!gone.end)||dT!==dGoal||robots.moving();
  const orbit=dragging||n-orbited<335;
  const activeFrame=orbit||moving||!!camTw;
  const elapsed=n-last;
@@ -1053,7 +1097,7 @@ r.setAnimationLoop(stamp=>{
  if(robots.any()){
   shotCamera();carryState()
  }else showGesture();
- if(drv)driveStep(dt);lot.update();groundCrew();
+ if(drv)driveStep(dt);if(gone&&!gone.end)departStep(dt);lot.update();groundCrew();
  if(selBox.visible){const it=selBox.userData.it,e=G.get(it.id);if(e){const pulse=stepF?1+.04*Math.sin(n/160):1;const d=api.dims(it);const h=new THREE.Vector3(d.du/200+.01,d.dw/200+.01,d.dv/200+.01);h.multiplyScalar(pulse);selBox.box.set(e.grp.position.clone().sub(h),e.grp.position.clone().add(h))}}
  if(camTw){
   camTw.k=Math.min(camTw.k+dt/camTw.duration,1);

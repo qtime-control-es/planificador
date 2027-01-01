@@ -233,9 +233,9 @@ function narrator(config){
     else if(/Не влезло|не влезает|Перегруз|рейс/.test(text))clip='check'
    }
    if(clip){playClip(clip,preview,cue==='greet');return}
-   // The robot speaks only its own recordings: no switch to a different
-   // device voice mid-session. The same text is always on screen.
-   return
+   // No recording for this phrase: the robot says it with the device voice
+   // (owner: everything on screen must be spoken).
+   if(!synth)return
   }
   if(!synth){unavailable();return}
   const id=serial;
@@ -249,7 +249,7 @@ function narrator(config){
     const u=active=new SpeechSynthesisUtterance(text);
     u.voice=v;u.lang=(v.lang||locales[lang]).replace(/_/g,'-');
     u.rate=style==='normal'?1:style==='warm' ? .91 : .94;
-    u.pitch=style==='low' ? .82 : style==='warm' ? .96 : 1;
+    u.pitch=style==='robot' ? .8 : style==='low' ? .82 : style==='warm' ? .96 : 1;
     u.onend=()=>{if(active===u){active=null;state(false)}};
     u.onerror=e=>{
      if(active!==u)return;

@@ -13,6 +13,8 @@ const TUNE=[
  [69,72,74,72,71,69,68,69],[68,0,71,0,68,0,64,0]];
 const hz=m=>440*2**((m-69)/12);
 function init(){
+ // iPhone: Web Audio is muted by the silent switch unless the page asks for playback
+ try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
  if(ctx)return true;
  const A=globalThis.AudioContext||globalThis.webkitAudioContext;
  if(!A)return false;
@@ -74,9 +76,9 @@ function schedule(until=ctx.currentTime+.25){
 }
 export function startSong(){
  if(on||!init())return;
- on=true;ctx.resume?.();
+ on=true;if(ctx.state!=='running')ctx.resume?.();
  master.gain.cancelScheduledValues(ctx.currentTime);
- master.gain.setTargetAtTime(.35,ctx.currentTime,.4);
+ master.gain.setTargetAtTime(.6,ctx.currentTime,.4);
  next=ctx.currentTime+.08;step=0;
  timer=setInterval(schedule,60);schedule()
 }
@@ -87,7 +89,7 @@ export function stopSong(){
 }
 // quieter while the narrator speaks
 export function duckSong(down){
- if(on&&ctx)master.gain.setTargetAtTime(down?.12:.35,ctx.currentTime,.2)
+ if(on&&ctx)master.gain.setTargetAtTime(down?.2:.6,ctx.currentTime,.2)
 }
 // iPhone starts audio only from a tap: wake the context on the first one
 addEventListener('pointerdown',()=>{if(init())ctx.resume?.()},{once:true,capture:true});

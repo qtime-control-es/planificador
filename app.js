@@ -302,7 +302,7 @@ function drivePhases(){
  }
  return {states,moved:list.filter(i=>changed.has(i.id)),loose:new Set(list.filter(i=>!i.strap).map(i=>i.id))}
 }
-let driveAfter=null,showed=false,driving=false,webglReady=false,webglFailed=false,mode='model',rate=1;
+let driveAfter=null,showed=false,departed=false,driving=false,webglReady=false,webglFailed=false,mode='model',rate=1;
 let sound=true,planning=false,performanceScene=null,previewList=[],shortPlan=false,leftover=[];
 // Articles that did not fit stay beside the van, named, until edited.
 const outsideOf=list=>list.filter(i=>!i.in&&i.reason==='space19');
@@ -320,6 +320,8 @@ function say(text,cue=null){if(sound&&!guide?.recording())narration.speak(text,f
 function syncSound(){
  $('bSound').disabled=!narration.supported();
  $('bSound').setAttribute('aria-pressed',String(sound));
+ // with sound on the robots say it: the long hint line is not shown
+ $('app').classList.toggle('talk17',sound&&narration.supported());
  $('sndTxt').textContent=sound?word11('Звук: вкл','Sonido: sí','Sound: on'):word11('Звук: выкл','Sonido: no','Sound: off');
 }
 function toast(text){
@@ -372,7 +374,14 @@ function openItem(id){
 $('editMine').onclick=()=>{const id=grouped18(items,selId);closeSheets();guide.mine(id)};
 $('bMore').onclick=()=>openSheet('shMore');
 $('loadTab').onclick=()=>list().length?guide.mine():guide.choose();
-$('gPick').onclick=()=>blocked()?guide.mine():guide.choose();
+// All loaded: the crew gets in and the van leaves for the horizon.
+function depart(){
+ if(playing||planning||driving||departed||underDialog()||blocked()||!view?.depart)return;
+ closeSheets();
+ if(view.depart(()=>{departed=true;paint();say(redraw())}))driving=false
+}
+function comeBack(){if(!departed&&!view?.isGone?.())return;departed=false;view.comeBack?.();update()}
+$('gPick').onclick=()=>departed||view?.isGone?.()?comeBack():blocked()?guide.mine():guide.choose();
 $('bSound').onclick=()=>{
  sound=!sound;syncSound();
  if(!sound){narration.stop();stopSong()}else if(!list().length)narration.greet();else say(redraw())
@@ -444,7 +453,7 @@ for(const b of document.querySelectorAll('[data-mode]'))b.onclick=()=>{
 function redraw(){
  const z=current|| (playing?{totalJobs:stepList().length,waiting:Math.max(0,stepList().length-1),id:stepList()[0]?.id}:null);
  return display.draw({lang,t,list:shown18(physical(),lang,z),V,trip:curTrip,dims,stats,ids:progressIds,problem:blocked(),N:refusal?.N||nTrips(),z,
-  ready:!playing&&!planning,planning,failed:!webglReady,tie:tieInfo(),draft:previewList,outside:leftover})
+  ready:!playing&&!planning,planning,failed:!webglReady,tie:tieInfo(),draft:previewList,outside:leftover,departed})
 }
 function update(){
  const N=nTrips();
@@ -458,7 +467,7 @@ function update(){
  if(!items.length)mode='model';
  document.querySelector('[data-mode="model"]').disabled=webglFailed;
  view.sync();
- view.ties?.(!playing&&!planning&&!blocked()&&items.length>0,lang);
+ view.ties?.(!playing&&!planning&&!blocked()&&items.length>0&&!departed&&!view?.isGone?.(),lang);
  redraw();paint()
 }
 function setSpeed(n){
@@ -484,11 +493,11 @@ function finishShow(){
  // sees the van is ready. Only after a watched loading show, once.
  clearTimeout(driveAfter);
  if(showed&&webglReady&&items.length&&!blocked())
-  showed=false,driveAfter=setTimeout(()=>{if(!playing&&!planning&&!driving&&!underDialog()&&!blocked())$('goFilm').onclick()},3500);
+  showed=false,driveAfter=setTimeout(depart,5500);
  announcing=false
 }
 function startShow(ids){
- clearTimeout(driveAfter);showed=true;
+ clearTimeout(driveAfter);showed=true;if(departed)comeBack();
  if(sound)startSong();
  view.ties?.(false);lastFrame='';current=null;playing=true;announcing=true;
  progressIds=new Set(ids);

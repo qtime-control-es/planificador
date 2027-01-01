@@ -102,7 +102,7 @@ export function createDisplay(){
   }
  });
  function draw(o){
-  let {lang,t,list,V,N,trip,z,ready,failed,tie,problem,planning,draft=[],outside=[]}=o;
+  let {lang,t,list,V,N,trip,z,ready,failed,tie,problem,planning,draft=[],outside=[],departed=false}=o;
   const w=(...args)=>choose(lang,...args),g=k=>guideText(lang,k);
   const {kg,vol,extra,actual,axle}=meters(o);
   const over=extra||axle,high=vol>100;
@@ -150,12 +150,16 @@ export function createDisplay(){
    const van=(V.name||'').replace(/\s+L\dH\d$/,'');
    title=w('Всё влезло — '+van+' подходит!','¡Todo cabe! La '+van+' te sirve','Everything fits — the '+van+' is right');
    const n=tie?.count||0;
-   tip=n?w((n===1?'Один ремень':n+(n<5?' ремня':' ремней'))+' — точки показаны. Можно бронировать','Sujeta con '+n+(n===1?' correa':' correas')+' (puntos marcados). Ya puedes reservar','Tie with '+n+(n===1?' strap':' straps')+' (points shown). Ready to book'):
+   tip=n?w('Советуем закрепить '+(n===1?'одним ремнём':n+' ремнями')+', как показано. Можно бронировать','Sujeta con '+n+(n===1?' correa':' correas')+' (puntos marcados). Ya puedes reservar','Tie with '+n+(n===1?' strap':' straps')+' (points shown). Ready to book'):
     w('Проверьте крепления перед поездкой. Можно бронировать','Revisa los anclajes. Ya puedes reservar','Check the anchors. Ready to book')
+  }
+  if(departed&&readyState){
+   title=w('Готово! Машина уехала с вашими вещами','¡Listo! La furgoneta se va con tus cosas','Done! The van is on its way with your things');
+   tip=w('Бронируйте, или верните машину, чтобы что-то поменять','Reserva, o haz volver la furgoneta para cambiar algo','Book it, or bring the van back to change something')
   }
   set($('gHello'),title);set($('gTip'),tip);
   pick.hidden=carrying||planning;
-  set(pick,problem?t('myLoad'):readyState?g('moreItems'):g('choose'));
+  set(pick,problem?t('myLoad'):departed&&readyState?w('Вернуть машину','Volver','Bring it back'):readyState?g('moreItems'):g('choose'));
   pick.classList.toggle('start17',!visible);
   a.hidden=!visible||planning&&!carrying;
   a.href=booking(lang);

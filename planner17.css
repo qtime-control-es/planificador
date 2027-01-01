@@ -212,3 +212,4 @@
 #app #tools #compass #needle{transform-origin:24px 24px;transition:transform .45s cubic-bezier(.3,1.4,.5,1)}
 @media (prefers-reduced-motion:reduce){#app #tools #compass #needle{transition:none}}
 #app #tools #compass span{display:inline}
+#app.talk17 #gTip{display:none}
