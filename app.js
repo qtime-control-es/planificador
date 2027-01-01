@@ -1,5 +1,6 @@
 import {originals18,question18,shown18,grouped18,input18,read18} from './manifest18.js';
 import {skit} from './skit11.js?v=20';
+import {startSong,stopSong} from './song.js?v=20';
 import {compute} from './compute11.js?v=20';
 import {askPosition,choice} from './choice11.js?v=20';
 import {loadOrder} from './packing.js?v=20';
@@ -374,7 +375,7 @@ $('loadTab').onclick=()=>list().length?guide.mine():guide.choose();
 $('gPick').onclick=()=>blocked()?guide.mine():guide.choose();
 $('bSound').onclick=()=>{
  sound=!sound;syncSound();
- if(!sound)narration.stop();else if(!list().length)narration.greet();else say(redraw())
+ if(!sound){narration.stop();stopSong()}else if(!list().length)narration.greet();else say(redraw())
 };
 $('bClear').onclick=()=>openSheet('shConfirm');
 $('cfYes').onclick=clearAll;
@@ -475,6 +476,7 @@ function renderCarry(z){
  redraw()
 }
 function finishShow(){
+ stopSong();
  current=null;playing=false;lastFrame='';progressIds=null;expected=null;
  view.pauseLoad?.(false);update();
  if(announcing&&!planning&&!underDialog()&&list().length)say(redraw());
@@ -487,6 +489,7 @@ function finishShow(){
 }
 function startShow(ids){
  clearTimeout(driveAfter);showed=true;
+ if(sound)startSong();
  view.ties?.(false);lastFrame='';current=null;playing=true;announcing=true;
  progressIds=new Set(ids);
  $('tripPick').hidden=true;setSpeed(rate)
