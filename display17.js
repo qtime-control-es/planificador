@@ -146,10 +146,12 @@ export function createDisplay(){
    tip=blocked?w('Проверьте размеры и вес в «Мой груз»','Revisa las medidas y el peso en «Mi carga»','Check size and weight in My cargo'):
     w((extra?'Уберите что-то тяжёлое':'Уберите часть вещей')+' или '+qtyTrips(lang,N),'Reduce la carga o haz '+qtyTrips(lang,N),'Remove some items or take '+qtyTrips(lang,N))
   }else if(readyState){
-   title=w('Всё влезает!','¡Todo cabe!','Everything fits!');
+   // say plainly that this van is the right one and what comes next
+   const van=(V.name||'').replace(/\s+L\dH\d$/,'');
+   title=w('Всё влезло — '+van+' подходит!','¡Todo cabe! La '+van+' te sirve','Everything fits — the '+van+' is right');
    const n=tie?.count||0;
-   tip=n?w('Крепим '+(n===1?'одним ремнём':n+' ремнями')+' — точки показаны','Sujetamos con '+n+(n===1?' correa':' correas'),'Securing with '+n+(n===1?' strap':' straps')):
-    w('Проверьте крепления перед поездкой','Comprueba los anclajes antes de salir','Check the anchors before driving')
+   tip=n?w((n===1?'Один ремень':n+(n<5?' ремня':' ремней'))+' — точки показаны. Можно бронировать','Sujeta con '+n+(n===1?' correa':' correas')+' (puntos marcados). Ya puedes reservar','Tie with '+n+(n===1?' strap':' straps')+' (points shown). Ready to book'):
+    w('Проверьте крепления перед поездкой. Можно бронировать','Revisa los anclajes. Ya puedes reservar','Check the anchors. Ready to book')
   }
   set($('gHello'),title);set($('gTip'),tip);
   pick.hidden=carrying||planning;

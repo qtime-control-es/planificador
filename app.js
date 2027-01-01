@@ -301,7 +301,7 @@ function drivePhases(){
  }
  return {states,moved:list.filter(i=>changed.has(i.id)),loose:new Set(list.filter(i=>!i.strap).map(i=>i.id))}
 }
-let driving=false,webglReady=false,webglFailed=false,mode='model',rate=1;
+let driveAfter=null,showed=false,driving=false,webglReady=false,webglFailed=false,mode='model',rate=1;
 let sound=true,planning=false,performanceScene=null,previewList=[],shortPlan=false,leftover=[];
 // Articles that did not fit stay beside the van, named, until edited.
 const outsideOf=list=>list.filter(i=>!i.in&&i.reason==='space19');
@@ -422,11 +422,20 @@ function paint(){
  if(!items.length&&webglFailed&&mode==='model')$('tools').hidden=true;
  $('floor').hidden=!plan;$('c').hidden=plan;$('poster').hidden=plan||webglReady;
  for(const b of document.querySelectorAll('[data-mode]'))b.setAttribute('aria-pressed',String(b.dataset.mode===(webglReady?angle:mode)));
+ {const k=webglReady?angle:mode,deg={model:-45,top:180,rear:0}[k]??0;
+  $('needle').style.transform='rotate('+deg+'deg)';
+  $('compassLabel').textContent=k==='model'?'3D':t(k==='top'?'above':'behind');$('compass').setAttribute('aria-label',$('compassLabel').textContent)}
  if(plan)drawFloor($('floor'),{V,items,trip:curTrip,dims,selId,pick:openItem,mode,zoom:1,lang,runs:floorTies?.runs});
  $('dock').inert=$('top').inert=driving||planning;
  $('view').classList.toggle('ride17',driving);
  $('demo').hidden=!driving
 }
+// the compass turns the view: 3D → from above → from behind → 3D
+$('compass').onclick=()=>{
+ const order=webglFailed?['top','rear']:['model','top','rear'],k=webglReady?angle:mode;
+ const next=order[(order.indexOf(k)+1)%order.length];
+ if(webglReady)view.angle(next);else if(webglFailed){mode=next;paint()}
+};
 for(const b of document.querySelectorAll('[data-mode]'))b.onclick=()=>{
  if(webglReady)view.angle(b.dataset.mode);
  else if(webglFailed){mode=b.dataset.mode;paint()}
@@ -469,9 +478,15 @@ function finishShow(){
  current=null;playing=false;lastFrame='';progressIds=null;expected=null;
  view.pauseLoad?.(false);update();
  if(announcing&&!planning&&!underDialog()&&list().length)say(redraw());
+ // All loaded and it all fits: close the doors and drive off, so the client
+ // sees the van is ready. Only after a watched loading show, once.
+ clearTimeout(driveAfter);
+ if(showed&&webglReady&&items.length&&!blocked())
+  showed=false,driveAfter=setTimeout(()=>{if(!playing&&!planning&&!driving&&!underDialog()&&!blocked())$('goFilm').onclick()},3500);
  announcing=false
 }
 function startShow(ids){
+ clearTimeout(driveAfter);showed=true;
  view.ties?.(false);lastFrame='';current=null;playing=true;announcing=true;
  progressIds=new Set(ids);
  $('tripPick').hidden=true;setSpeed(rate)

@@ -915,7 +915,8 @@ function findRoof(){
  })
 }
 const itemLight=new THREE.PointLight(0xfff9ea,1.7,9,1.2);itemLight.position.set(-1.2,2.3,0);s.add(itemLight);
-function applyGlass(on){r.shadowMap.needsUpdate=true;if(!roof)findRoof();itemLight.intensity=on?3:1.7;for(const r of roof){r.o.material=on?glassMat:r.m;r.o.castShadow=on?false:r.cs;r.o.renderOrder=on?4:r.order}}
+function applyGlass(on){on=true; // owner: the roof stays see-through all the time
+r.shadowMap.needsUpdate=true;if(!roof)findRoof();itemLight.intensity=on?3:1.7;for(const r of roof){r.o.material=on?glassMat:r.m;r.o.castShadow=on?false:r.cs;r.o.renderOrder=on?4:r.order}}
 view.glass=on=>{glassOn=!!on||reviewing;applyGlass(showRoof||glassOn)};
 view.isGlass=()=>glassOn||showRoof;
 view.setVehicle=nv=>{V=nv;sync(null)};
