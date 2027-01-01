@@ -533,6 +533,8 @@ export function calculate({fixed=[],added=[],V,options={},pendingIds=[]}){
   const t0=Date.now(),go=(list,ms)=>pack20(list,before,env,{until:Date.now()+ms,shard,shards}).best;
   const better20=(a,b)=>a&&(!b||a.count>b.count||a.count===b.count&&(a.questions?.length||0)<(b.questions?.length||0));
   if(apart&&shard===1)v20=go(apart,share);
+  // third worker: only one piece taken apart (the first that can be)
+  else if(vars.length>2&&shard===2)v20=go(vars[1],share);
   else{
    v20=go(vars[0],apart&&shards<2?share*.5:share);
    if(apart&&shards<2&&(!v20||v20.count<pieces.length)){const ms=Math.max(300,share-(Date.now()-t0)),w=go(apart,ms);if(better20(w,v20))v20=w}
