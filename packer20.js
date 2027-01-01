@@ -400,6 +400,12 @@ function run(order,fixed,env,styleIdx,skip,pilot=null,until=0){
   c.missed.push(item);
   if(!skip)break
  }
+ // what did not fit in its turn gets one more try at the end: the pieces
+ // loaded since may have made a platform for it (armchair on a box stack)
+ if(skip&&c.missed.length&&!(c.until&&Date.now()>c.until)){
+  const again=c.missed;c.missed=[];
+  for(const it of again)if(!step(c,it,style))c.missed.push(it)
+ }
  repair(c,fixed,style);
  tieRepair(c,fixed,style);
  balanceRepair(c,fixed,style);
