@@ -14,7 +14,9 @@ export function orientations(i){
  switch(i.def){
   case 'fridge':case 'washer':case 'tv':case 'microwave':return up;
   case 'rug':return [0,1];
-  case 'bike':case 'mattress':case 'wardrobe':return back;
+  // A wardrobe may also lie on its side (the strong side panel), as movers do.
+  case 'wardrobe':return all;
+  case 'bike':case 'mattress':return back;
   case 'sofa':case 'boxS':case 'boxM':case 'boxL':return all;
   default:return i.up?up:all
  }
@@ -30,7 +32,8 @@ export function permission(it,supports=[]){
  if(it.inside&&it.closedInside)ask('cabinetInside',supports.find(x=>x.id===it.inside)||{id:it.inside});
  if(it.askOrientations?.[it.o])ask('position-'+it.def+'-'+it.o);
  if(it.def==='sofa'&&it.o>=4)ask('sofaEnd');
- if(it.def==='wardrobe'&&it.o>=2)ask('wardrobeBack');
+ if(it.def==='wardrobe'&&it.o>=4)ask('wardrobeSide');
+ else if(it.def==='wardrobe'&&it.o>=2)ask('wardrobeBack');
  if(it.def==='bike'&&it.o>=2)ask('bikeFlat');
  if(it.def==='fridge'&&it.tiltDeg>0)ask('fridgeTilt');
  const sofa=supports.find(b=>b.def==='sofa');
@@ -69,7 +72,29 @@ function measure(rects){
  }
  return {shares,area}
 }
+// The support of a piece depends only on its own pose and on the pieces
+// directly under it. Cache the result per piece for that exact set, since
+// the stack-load check asks again for every piece on every new placement.
+const shapeCache=new WeakMap();
 export function supportShape(it,prior,dims){
+ if(it.w<.01||it.flip||typeof it!=='object')return supportShapeRaw(it,prior,dims);
+ const d=dims(it);let key=it.u+'|'+it.v+'|'+it.w+'|'+it.o+'|'+(it.bedding18||0)+'|'+(it.trip||1)+'|'+d.du+'|'+d.dv;
+ for(const b of prior){
+  if(b===it||it.id!=null&&it.id===b.id||b.in===false||(it.trip||1)!==(b.trip||1)||b.w>=it.w-.001)continue;
+  const q=dims(b);
+  if(b.w+q.dw<it.w-LEVEL-eps||it.u+d.du<=b.u||it.v+d.dv<=b.v||it.u>=b.u+q.du||it.v>=b.v+q.dv)continue;
+  key+='|'+b.id+':'+b.u+':'+b.v+':'+b.w+':'+b.o
+ }
+ let m=shapeCache.get(it);
+ if(!m){m=new Map();shapeCache.set(it,m)}
+ const hit=m.get(key);
+ if(hit&&[...hit.shares.keys()].every(b=>prior.includes(b)))return hit;
+ const r=supportShapeRaw(it,prior,dims);
+ if(m.size>64)m.clear();
+ m.set(key,r);
+ return r
+}
+function supportShapeRaw(it,prior,dims){
  const d=dims(it),bottom=parts(it,dims).filter(p=>Math.abs(p.w-it.w)<.001);
  let base=0;
  for(const p of bottom)base+=p.du*p.dv;

@@ -1,0 +1,366 @@
+// Укладчик v20 «как грузчик». Ряды от перегородки к дверям: каждую вещь
+// ставим как можно ближе к перегородке, вплотную к бортам и соседям,
+// тяжёлое вниз, высокое к бортам, лёгкое сверху (гравитация: вещь
+// опускается на то, что под ней). Все проверки — те же, что у solver18:
+// размеры, опора, проход, вопросы, оси, ремни (validate18).
+// Единицы: см, кг. Время ограничено дедлайном; поиск детерминирован.
+import {dims} from './space11.js?v=20';
+import {topLimit,supportShape} from './rules11.js?v=20';
+import {profile,seatProfile} from './shape11.js?v=20';
+import {furnitureVoids} from './forms11.js?v=20';
+import {body18,gap18,pad18,inset18,mass18,reserve18,consent18,limits18,EPS,wall} from './limits18.js';
+import {route18} from './access18.js?v=20';
+import {fill18} from './filler18.js';
+import {candidates,offer,confirm,validate18} from './solver18.js';
+
+const volume=i=>i.volumeCm3??i.L*i.W*i.H;
+const source=i=>i.parentId??i.id;
+const round=n=>Math.round(n*1e4)/1e4;
+const overlap=(a,l,b,m)=>Math.max(0,Math.min(a+l,b+m)-Math.max(a,b));
+
+// Класс вещи для порядка погрузки, как у грузчика.
+function stage(i){
+ const d=Math.max(i.L,i.W,i.H);
+ if(i.kind==='pallet')return 0;
+ if(['fridge','washer','wardrobe'].includes(i.def))return 1;
+ if(i.kind==='sheet'||i.kind==='long')return 1;
+ if(i.kind==='sack'||i.kind==='block'||i.kind==='liquid')return 2;
+ if(['sofa','bed','table','dresser','mattress'].includes(i.def)||i.kind==='panel')return 2;
+ if(i.kind==='filler')return 9;
+ if(i.def==='rug')return 7;
+ if(i.fragile||i.def==='tv'||i.def==='microwave')return 6;
+ if(i.kind==='box'||['suitcase'].includes(i.def))return 5;
+ if(d>=150)return 3;
+ return 4
+}
+const ORDERS=[
+ (a,b)=>stage(a)-stage(b)||volume(b)-volume(a),
+ (a,b)=>volume(b)-volume(a),
+ (a,b)=>stage(a)-stage(b)||b.kg-a.kg||volume(b)-volume(a),
+ (a,b)=>Math.max(b.L,b.W,b.H)-Math.max(a.L,a.W,a.H)||volume(b)-volume(a),
+ (a,b)=>stage(a)-stage(b)||b.L*b.W-a.L*a.W,
+ (a,b)=>b.kg-a.kg||volume(b)-volume(a)
+];
+// Веса оценки места: [хвост, высота·вес, касание, высокое у борта, баланс, площадь пола]
+const STYLES=[
+ [1,1,1,1,1,1],[1,.3,1.6,1,1,1.5],[1,1,.5,2,1,.6],[.6,1,1.2,1,1.5,2],[1.4,1.6,.8,1,.7,0],[1,2.5,1,.5,1,.3],
+ [1,.5,1,1.5,1,3],[.8,.8,2,1,1,1]
+];
+
+function contact(c,d,u,v,w){
+ const {V}=c,{L,W,H}=V.hold;let s=0;
+ const side=inset18(V,u,w,d);
+ if(Math.abs(u-wall)<.6)s+=d.dv*d.dw;
+ if(Math.abs(v-side)<.6||Math.abs(v+d.dv-(W-side))<.6)s+=d.du*d.dw;
+ if(w<EPS)s+=d.du*d.dv*.5;
+ if(Math.abs(w+d.dw-(H-wall))<.6)s+=d.du*d.dv*.3;
+ for(const b of c.bodies){
+  const ou=overlap(u,d.du,b.u,b.du),ov=overlap(v,d.dv,b.v,b.dv),ow=overlap(w,d.dw,b.w,b.dw);
+  if(ou>0&&ov>0&&(Math.abs(b.w+b.dw-w)<4||Math.abs(w+d.dw-b.w)<4))s+=ou*ov*.5;
+  else if(ou>0&&ow>0&&(Math.abs(b.v+b.dv-v)<4.5||Math.abs(v+d.dv-b.v)<4.5))s+=ou*ow;
+  else if(ov>0&&ow>0&&(Math.abs(b.u+b.du-u)<4.5||Math.abs(u+d.du-b.u)<4.5))s+=ov*ow
+ }
+ return s
+}
+// Высота, на которую вещь опустится в этом месте.
+function rest(c,i,d,u,v){
+ let w=0,pad=0;
+ for(const b of c.bodies){
+  if(overlap(u,d.du,b.u,b.du)<=EPS||overlap(v,d.dv,b.v,b.dv)<=EPS)continue;
+  for(const f of b.faces){
+   if(overlap(u,d.du,f.u,f.du)<=EPS||overlap(v,d.dv,f.v,f.dv)<=EPS)continue;
+   const top=f.w+f.dw;
+   if(top>w-EPS){const p=pad18(i,b.i);if(top+p>w+pad){w=top;pad=p}}
+  }
+ }
+ // quick support estimate: share of the footprint resting on load-bearing faces at this level
+ let area=0,bad=false;const per=new Map();
+ let u0=Infinity,u1=-Infinity,v0=Infinity,v1=-Infinity;
+ if(w>EPS)for(const b of c.bodies){
+  if(overlap(u,d.du,b.u,b.du)<=EPS||overlap(v,d.dv,b.v,b.dv)<=EPS)continue;
+  for(const f of b.faces){
+   const top=f.w+f.dw;
+   if(top<w-3-EPS||top>w+EPS)continue;
+   const a=overlap(u,d.du,f.u,f.du)*overlap(v,d.dv,f.v,f.dv);
+   if(a<=EPS)continue;
+   if(topLimit(b.i)<=0||b.i.fragile)bad=true;
+   area+=a;per.set(b.i,(per.get(b.i)||0)+a);
+   u0=Math.min(u0,Math.max(u,f.u));u1=Math.max(u1,Math.min(u+d.du,f.u+f.du));
+   v0=Math.min(v0,Math.max(v,f.v));v1=Math.max(v1,Math.min(v+d.dv,f.v+f.dv))
+  }
+ }
+ if(w>EPS&&!bad&&area>EPS){
+  // each support must carry its share; the centre must lie over the supports
+  for(const [b,a] of per){const load=i.kg*a/area;if(b.kg+EPS<load||topLimit(b)+EPS<load||!press(c,b.id,load,false))bad=true}
+  const cu=u+d.du/2,cv=v+d.dv/2;
+  if(cu<u0-EPS||cu>u1+EPS||cv<v0-EPS||cv>v1+EPS)bad=true
+ }
+ return {w:w+pad,pad,support:w>EPS?(bad?0:area/(d.du*d.dv)):1}
+}
+function place(c,item,style,K=1){
+ const {V}=c,{L,W,H}=V.hold;
+ const [kT,kH,kC,kS,kB,kF,kL=0,kE=0]=style;
+ const poses=candidates(item,V);
+ const us=new Set([wall]),vs=new Set();
+ for(const b of c.bodies){
+  const g=gap18(item,b.i);
+  us.add(round(b.u+b.du+g));us.add(round(b.u));
+  vs.add(round(b.v+b.dv+g));vs.add(round(b.v));
+  vs.add(round(b.v+b.dv));
+ }
+ if(V.arch)us.add(V.arch.u1+wall);
+ const remain=c.total-c.m.kg-item.kg;
+ const heavy=item.kg>=40||item.kind==='sack'||item.kind==='block';
+ const target=(V.scene.x0-V.scene.xr)*100;
+ const P=[];
+ for(const d of poses){
+  const {i,o,du,dv,dw}=d;
+  const tall=dw>=100;
+  const vlist=new Set(vs);
+  // stand off the wall so a piece stacked later clears the tapered roof
+  for(const [,delta] of V.taper||[]){vlist.add(wall+delta);vlist.add(round(W-wall-delta-dv))}
+  for(const b of c.bodies)vlist.add(round(b.v-dv-gap18(i,b.i)));
+  for(const u of us){
+   if(u+du>L-wall+EPS)continue;
+   // only neighbours in this slab of the van give useful side positions
+   const near=new Set();
+   for(const v of vlist)near.add(v);
+   if(c.bodies.length>8){
+    near.clear();
+    for(const [,delta] of V.taper||[]){near.add(wall+delta);near.add(round(W-wall-delta-dv))}
+    for(const b of c.bodies){
+     if(b.u>u+du+EPS||b.u+b.du<u-EPS)continue;
+     const g=gap18(i,b.i);
+     near.add(round(b.v+b.dv+g));near.add(round(b.v));near.add(round(b.v-dv-g))
+    }
+   }
+   const tryV=v0=>{
+    const sides=[];
+    if(v0==='L'||v0==='R'||v0==='C'){
+     // the wall inset depends on height: settle once, then re-inset
+     for(let k=0;k<2;k++){
+      const m=inset18(V,u,sides.length?sides[0].w:0,d);
+      const v=v0==='L'?m:v0==='R'?W-m-dv:(W-dv)/2;
+      const r=rest(c,i,d,u,v);
+      sides[0]={v,w:r.w,pad:r.pad,support:r.support}
+     }
+    }else{const r=rest(c,i,d,u,v0);sides[0]={v:v0,w:r.w,pad:r.pad,support:r.support}}
+    for(const {v,w,pad,support} of sides){
+     if(support<(i.flexibleFlat?.5:.7)-EPS)continue;
+     if(w+dw>H-wall+EPS||v<wall-EPS||v+dv>W-wall+EPS)continue;
+     if(w>EPS&&(i.floorOnly))continue;
+     const x=u+du/2,mid=v+dv/2;
+     const moment=c.m.moment+i.kg*(mid*2/W-1);
+     const allow=Math.max(50,.15*(c.m.kg+i.kg))+.8*remain;
+     const side=Math.min(v-inset18(V,u,w,d),W-inset18(V,u,w,d)-v-dv);
+     let s=kT*(u+du)*1.0
+      +kH*(w+dw/2)*(.15+Math.min(i.kg,80)/40)
+      +kS*(tall?Math.max(0,side)*.8:0)
+      +kB*Math.max(0,Math.abs(moment)-allow)*4
+      // floor is the scarce resource: big pieces stand on edge (on the floor only)
+      +(w<EPS?kF*du*dv/100*(i.kind==='box'||i.kind==='sack'||i.kind==='block'?.2:1):0)
+      // light things go on top of the load, not on the floor
+      -(i.kg<=20&&!i.floorOnly?kL*Math.min(w,120)/10:0)
+      // keep the middle of the floor free: floor pieces hug a side
+      +(w<EPS?kE*Math.max(0,side)/10:0);
+     // Front axle: heavy dense loads go over the rear axle, not at the bulkhead.
+     const F=c.m.F+i.kg*(1-((V.scene.xf-V.scene.x0)+x/100)/(V.scene.xf-V.scene.xr));
+     const over=F+reserve18(V)-V.axle.maxF;
+     if(over>0)s+=over*40;
+     if(heavy&&c.total>650)s+=Math.abs(x-target)*.35;
+     if(i.fragile&&w<EPS&&!i.wallOnly)s+=25;
+     if(!limits18({...i,o,u,v,w},d,V))continue;
+     P.push({s,i,o,d,u,v,w,pad,kc:kC/Math.max(400,Math.sqrt(du*dv*dw)*25)})
+    }
+   };
+   tryV('L');tryV('R');
+   if(i.wallOnly&&!c.bodies.length){}
+   for(const v of near)if(v>=wall-EPS&&v+dv<=W-wall+EPS)tryV(v);
+   if(c.style%2===1||i.kg>100)tryV('C')
+  }
+  // Mover tricks kept from v18: a sofa upside down on a sofa (seat to seat),
+  // small things inside furniture voids and on seats.
+  const special=(u,v,w,bonus,pad=0,other=null)=>{
+   if(u<wall-EPS||v<wall-EPS||u+du>L-wall+EPS||v+dv>W-wall+EPS||w+dw>H-wall+EPS)return;
+   P.push({s:kT*(u+du)+bonus,i,o,d,u,v,w,pad,other})
+  };
+  for(const b of c.bodies){
+   const g=gap18(i,b.i),pad=pad18(i,b.i);
+   if(o===0&&seatProfile(i)&&seatProfile(b.i)&&b.i.o===0&&!b.i.flip&&topLimit(b.i)>0)
+    special(b.u,b.v,b.w+profile(b.i).arm+pad,-400,pad,{flip:true,nestedOn:b.i.id,mirror:!b.i.mirror});
+   if(i.kg<=20&&!i.fragile&&!i.floorOnly&&!i.lowFlat){
+    if(b.i.form&&b.i.o<4)for(const p of furnitureVoids(b.i)){
+     if(du+2*g>p.du+EPS||dv+2*g>p.dv+EPS||dw+g>p.dw+EPS)continue;
+     special(p.u+g,p.v+g,p.w,-300);special(p.u+p.du-g-du,p.v+g,p.w,-280)
+    }
+    if(seatProfile(b.i)&&b.i.o===0&&!b.i.flip){
+     const {seat,back,width}=profile(b.i);
+     special(b.u+width+g,b.v+back+g,b.w+seat,-250);
+     special(b.u+b.du-width-du-g,b.v+back+g,b.w+seat,-240)
+    }
+   }
+  }
+ }
+ P.sort((a,b)=>a.s-b.s);
+ // exact contact (touching walls and neighbours) only for the best rough candidates
+ const top=P.slice(0,220);
+ for(const p of top)if(p.kc)p.s-=p.kc*contact(c,p.d,p.u,p.v,p.w);
+ top.sort((a,b)=>a.s-b.s);
+ P.splice(0,top.length,...top);
+ let n=0,fails=0;const found=[];
+ for(const p of P){
+  if(++n>400)break;
+  // alternatives for look-ahead must really differ
+  if(found.some(f=>f.it.o===p.o&&Math.abs(f.it.u-p.u)<12&&Math.abs(f.it.v-p.v)<12&&Math.abs(f.it.w-p.w)<10))continue;
+  const it={...p.i,o:p.o,u:round(p.u),v:round(p.v),w:round(p.w),bedding18:p.pad,...p.other};
+  if(it.lean18)it.lean18*=it.v<(W-p.d.dv)/2?-1:1;
+  const r=offer(c,it,p.d,[],p.s);
+  if(!r){if(globalThis.__WHY20)globalThis.__WHY20(c,it,p,P);continue}
+  // contents of an open frame are loaded before the frame itself (order18)
+  const obstacle=r.it.underFrame?c.prior.filter(x=>x.id!==r.it.underFrame):c.prior;
+  if(c.route){const ok=route18(r.it,obstacle,V,{fast:!c.fullRoute});if(!ok)fails++;if(globalThis.__RC20){globalThis.__RC20[ok?1:0]++;if(!ok&&globalThis.__RCL)globalThis.__RCL(r.it,obstacle,route18(r.it,obstacle,V,{fast:true}))}if(!ok)continue}
+  found.push(r);
+  if(found.length>=K)break
+ }
+ if(globalThis.__ST20){const h=globalThis.__ST20;h.push([n,found.length,P.length])}
+ return K===1?found[0]||null:found
+}
+
+function state(fixed,env,styleIdx){
+ const prior=fixed.slice();
+ return {...env,mode:styleIdx,style:styleIdx,prior,bodies:prior.map(body18),ask:new Map(),fixed:new Set(fixed.map(i=>i.id)),
+  m:mass18(prior,env.V),route:true,fullRoute:false,missed:[],carried:new Map(),under:new Map(),limit:new Map(prior.map(i=>[i.id,topLimit(i)]))}
+}
+const clone=c=>({...c,prior:c.prior.slice(),bodies:c.bodies.slice(),ask:new Map(c.ask),missed:c.missed.slice(),carried:new Map(c.carried),under:new Map(c.under),limit:new Map(c.limit)});
+// Stack loads add up down the column (rules11 supportCheck). Keep a running
+// tally so that hopeless places are skipped before the exact check.
+function shares(c,it){
+ if(it.w<=EPS)return [];
+ const s=supportShape(it,c.prior,dims);
+ return s.area>EPS?[...s.shares].map(([b,a])=>[b.id,a/s.area]):[]
+}
+function press(c,id,kg,apply){
+ const lim=c.limit.get(id);
+ const now=(c.carried.get(id)||0)+kg;
+ if(!apply&&lim!=null&&now>lim+1e-6)return false;
+ if(apply)c.carried.set(id,now);
+ for(const [b,f] of c.under.get(id)||[])if(!press(c,b,kg*f,apply)&&!apply)return false;
+ return true
+}
+function append(c,it,req){
+ confirm(c,it,req||consent18(it,c.prior));
+ const sh=shares(c,it);
+ c.bodies.push(body18(it));c.prior.push(it);c.m=mass18(c.prior,c.V);
+ c.limit.set(it.id,topLimit(it));c.under.set(it.id,sh);
+ for(const [b,f] of sh)press(c,b,it.kg*f,true)
+}
+function step(c,item,style){
+ if(item.kind==='filler'){
+  const ps=fill18(item,c.prior,c.V,(it,earlier)=>offer(c,it,dims(it),earlier,0));
+  if(!ps)return false;
+  for(const p of ps)append(c,p);return true
+ }
+ const r=place(c,item,style);
+ if(!r)return false;
+ append(c,r.it,r.req);return true
+}
+const big=i=>volume(i)>=250000||Math.max(i.L,i.W,i.H)>=150;
+// Look-ahead value: loaded volume (litres) plus 40 l per piece. Big pieces
+// matter most: they are why a van is rented; a few boxes fit in a car.
+const gain=c=>{const load=c.prior.filter(i=>!c.fixed.has(i.id));
+ return new Set(load.map(source)).size*40+load.reduce((s,i)=>s+volume(i),0)/1000-(c.m.ok?0:1e6)};
+// Placement used the quick aisle test. Now carry every piece in, in placement
+// order, with the full route (the one the robots animate). Pieces that cannot
+// be carried in, and anything resting on them, are taken out and placed again
+// with the full test.
+import {supportItems} from './rules11.js?v=20';
+function repair(c,fixed,style){
+ const placed=c.prior.slice(fixed.length);
+ const bad=new Set(),done=fixed.slice();
+ for(const it of placed){
+  const obstacle=it.underFrame?done.filter(x=>x.id!==it.underFrame):done;
+  if(bad.size&&supportItems(it,done.concat(placed.filter(x=>bad.has(x.id))),dims).some(b=>bad.has(b.id))){bad.add(it.id);continue}
+  if(!route18(it,obstacle,c.V))bad.add(it.id);else done.push(it)
+ }
+ if(!bad.size)return;
+ const again=placed.filter(x=>bad.has(x.id)).map(x=>({...x,u:0,v:0,w:0,o:0,inside:null,underFrame:null,nestedOn:null,flip:false,mirror:false,bedding18:0,consents:[]}));
+ const keep=done.slice(fixed.length);
+ c.prior=fixed.slice();c.bodies=c.prior.map(body18);c.m=mass18(c.prior,c.V);c.ask=new Map();
+ c.carried=new Map();c.under=new Map();c.limit=new Map(c.prior.map(i=>[i.id,topLimit(i)]));
+ for(const it of keep)append(c,it);
+ c.fullRoute=true;
+ for(const it of again)if(!step(c,it,style))c.missed.push(it);
+ c.fullRoute=false
+}
+function run(order,fixed,env,styleIdx,skip,pilot=null,until=0){
+ const c=state(fixed,env,styleIdx);c.until=until;
+ const style=STYLES[styleIdx%STYLES.length];
+ let looked=0;
+ for(let k=0;k<order.length;k++){
+  const item=order[k];
+  if(c.until&&Date.now()>c.until){c.missed.push(...order.slice(k));break}
+  if(pilot&&looked<pilot.depth&&big(item)&&item.kind!=='filler'&&Date.now()<pilot.until){
+   looked++;
+   const options=place(c,item,style,looked===1?pilot.K*2:pilot.K);
+   if(globalThis.__PIL20)globalThis.__PIL20(item,options);
+   let pick=null,score=-Infinity;
+   for(const r of options){
+    // the look-ahead estimate uses the quick aisle test; the chosen plan is fully checked
+    const t=clone(c);t.fullRoute=false;append(t,r.it,r.req);
+    for(const rest of order.slice(k+1)){if(Date.now()>pilot.until)break;if(!step(t,rest,style)&&!skip)break}
+    const g=gain(t);
+    if(g>score){score=g;pick=r}
+   }
+   if(pick){append(c,pick.it,pick.req);continue}
+  }else if(step(c,item,style))continue;
+  c.missed.push(item);
+  if(!skip)break
+ }
+ repair(c,fixed,style);
+ const load=c.prior.slice(fixed.length),missed=c.missed;
+ const count=new Set(load.map(source)).size;
+ const vol=load.reduce((s,i)=>s+volume(i),0);
+ if(!load.length)return {count:0,vol:0,load,missed};
+ const merit=count*1e6;
+ if(!c.m.ok)return {count,vol,load,missed,valid:false};
+ const v=validate18(load,fixed,c,merit);
+ if(globalThis.__DBG20&&!v.valid)globalThis.__DBG20.push({count,why:v.merit-merit,missed:missed.map(i=>i.name)});
+ return {...v,count,vol,missed}
+}
+
+// Лучший план за отведённое время: сначала «всё влезло», потом больше вещей, потом объём.
+export function setStyles20(list){STYLES.length=0;STYLES.push(...list)}
+export function runOnce20(pieces,fixed,env,styleIdx,ordIdx,skip=true){return run(pieces.slice().sort((a,b)=>ORDERS[ordIdx](a,b)||a.id-b.id),fixed,env,styleIdx,skip)}
+export function pack20(pieces,fixed,env,{until=Date.now()+2500,maxRuns=400}={}){
+ let best=null,runs=0;
+ const better=r=>r.valid&&(!best||r.count>best.count||r.count===best.count&&(r.vol>best.vol+1||Math.abs(r.vol-best.vol)<=1&&r.merit>best.merit));
+ const total=pieces.length;
+ const tryRun=(order,style,skip)=>{
+  if(runs>=maxRuns||Date.now()>until)return false;
+  runs++;
+  const r=run(order,fixed,env,style,skip,null,until+400);
+  if(better(r))best=r;
+  return best&&best.count>=total
+ };
+ const sorted=ord=>pieces.slice().sort((a,b)=>ord(a,b)||a.id-b.id);
+ // 1) strict runs (stop at the first piece that does not fit): cheap, often enough
+ outer:for(const s of [0,6,1])for(const ord of ORDERS)if(tryRun(sorted(ord),s,false))break outer;
+ // 2) look-ahead: for the big pieces try a few places each and keep the one that lets the rest in
+ if(!best||best.count<total)for(const [s,o] of [[0,0],[6,0],[0,2],[1,1],[3,0],[6,3]]){
+  if(runs>=maxRuns||Date.now()>until)break;
+  runs++;
+  const r=run(sorted(ORDERS[o]),fixed,env,s,true,{depth:6,K:5,until},until+400);
+  if(better(r))best=r;
+  if(best&&best.count>=total)break
+ }
+ // 3) skip mode: load what fits, leave the rest (partial loading)
+ if(!best||best.count<total)outer2:for(const s of STYLES.keys())for(const ord of ORDERS)if(tryRun(sorted(ord),s,true))break outer2;
+ // 4) deterministic perturbations of the best order
+ let x=0x9e3779b9;const rnd=n=>{x=(Math.imul(1664525,x)+1013904223)>>>0;return Math.floor(x*n/4294967296)};
+ for(let k=0;k<1000&&(!best||best.count<total)&&Date.now()<until&&runs<maxRuns;k++){
+  const base=pieces.slice().sort((a,b)=>ORDERS[k%ORDERS.length](a,b)||a.id-b.id);
+  for(let j=0;j<1+rnd(3);j++){const a=rnd(base.length),b=rnd(base.length);[base[a],base[b]]=[base[b],base[a]]}
+  tryRun(base,rnd(STYLES.length),true)
+ }
+ return {best,runs}
+}

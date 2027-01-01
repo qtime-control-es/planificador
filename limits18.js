@@ -30,7 +30,8 @@ export function limits18(i,d,V){
  if((d.dw>120||i.wallOnly&&!(i.def==='bike'&&edge)||i.def==='mattress'&&edge)&&!atWall)return false;
  if(i.floorOnly&&w>EPS||i.maxStackCm&&w+d.dw>i.maxStackCm+EPS)return false;
  if((i.kind==='sack'||i.kind==='block')&&w>EPS&&w+d.dw>(i.maxStackCm??d.dw*i.maxLayers)+EPS)return false;
- if(i.kind==='long'&&(![0,2].includes(i.o)||!w&&!lateral))return false;
+ // A loose length leans on a side wall. A strapped pack may lie anywhere on the floor.
+ if(i.kind==='long'&&(![0,2].includes(i.o)||!w&&!lateral&&!(i.pack19>1||i.pieces>1)))return false;
  if(i.kind==='panel'&&(edge&&(!lateral||w>EPS)))return false;
  if(i.kind==='sheet'&&(w>EPS||edge&&!lateral))return false;
  if(i.kind==='liquid'&&(edge||!atWall))return false;
@@ -95,7 +96,9 @@ export function mass18(cargo,V){
  const reserve=reserve18(V);
  const axes=F+reserve<=V.axle.maxF+EPS&&R+reserve<=V.axle.maxR+EPS&&kg<=V.payload+EPS&&kg+V.mass.kerb<=V.mass.gvw+EPS;
  return {kg,F,R,reserve,gross:kg+V.mass.kerb,moment,left:(kg-moment)/2,right:(kg+moment)/2,
-  balance,axes,ok:axes&&balance<=.15+1e-9,tail,cgZ:z/(kg||1),cgX:long/(kg||1)}
+  // Lateral balance: 15 % of the load, but never stricter than 50 kg of
+ // difference between the sides (one passenger weighs more than that).
+ balance,axes,ok:axes&&(balance<=.15+1e-9||Math.abs(moment)<=50+1e-9),tail,cgZ:z/(kg||1),cgX:long/(kg||1)}
 }
 export function tilt18(i,prior,V){
  if(i.def!=='fridge'||dims(i).dw<=V.doorRear.h)return true;

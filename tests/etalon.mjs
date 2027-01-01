@@ -4,9 +4,11 @@
 // уверенность: 1 — уверенно, 2 — впритык (проверить в 3D), 3 — решение владельца.
 import fs from 'fs';
 import {order19,cargo19,stock19} from '../catalogunits19.js';
+import {properties} from '../rules11.js';
 const all=JSON.parse(JSON.parse(fs.readFileSync(new URL('./data/cap_all.json',import.meta.url)))[0]);
 export const V=all.V;
-const home=Object.fromEntries(all.added.map(t=>[t.def,t]));
+// Свойства (повороты, нагрузка сверху) пересчитываются по текущим правилам.
+const home=Object.fromEntries(all.added.map(t=>[t.def,{...t,...properties({...t,allowed:undefined,topKg:undefined,form:undefined,wallOnly:undefined,interlock:undefined,askOrientations:undefined,fragile:undefined})}]));
 export const SETS=[
  // ——— быт ———
  ['Студент: комната',{mattress:1,boxM:6,suitcase:2,bike:1,chair:1,microwave:1,tv:1},'all',1,'24 % объёма, всё на пол'],

@@ -43,6 +43,7 @@ export function askPosition(q,all,config){
    '¿Podemos poner «'+item.name+'» sobre el sofá con una manta en medio?',
    'May we put the '+item.name.toLowerCase()+' on the sofa with a blanket in between?'),
   sofaEnd:word('Можно поставить диван на торец?','¿Podemos colocar el sofá de pie sobre un extremo?','May we stand the sofa on one end?'),
+  wardrobeSide:word('Можно положить шкаф на бок?','¿Podemos tumbar el armario de lado?','May we lay the wardrobe on its side?'),
   wardrobeBack:word('Можно положить шкаф на заднюю стенку?','¿Podemos tumbar el armario sobre la parte trasera?','May we lay the wardrobe on its back?'),
   bikeFlat:word('Можно положить велосипед на бок?','¿Podemos tumbar la bicicleta?','May we lay the bicycle on its side?'),
   fridgeTilt:word('Можно наклонить холодильник до '+degree+' при погрузке?','¿Podemos inclinar la nevera hasta '+degree+' al cargarla?','May we tilt the fridge up to '+degree+' to pass the door?')

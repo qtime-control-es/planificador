@@ -13,7 +13,8 @@ export function search19(d,query){
  const text=normalized19(words.join(' '));
  return text.includes(q)||q.split(' ').every(s=>text.includes(s))
 }
-const combined=d=>(d.kind==='sheet'&&d.id!=='insulation'||d.id==='profile300')&&!d.fragile;
+// Sheets and long stock travel as one strapped pack (a mover tapes planks and pipes together).
+const combined=d=>(d.kind==='sheet'&&d.id!=='insulation'||d.group==='long')&&!d.fragile;
 export function unit19(it){
  const saved=it.unit19;
  return saved||{...stock19.get(it.def),id:it.def,m:it.m,name:it.name,n:it.names,L:it.L,W:it.W,H:it.H,kg:it.kg,fragile:it.fragile,up:it.up}

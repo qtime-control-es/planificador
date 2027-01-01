@@ -10,6 +10,7 @@ import {route18,order18} from './access18.js?v=20';
 import {strapPlan} from './strapplan17.js?v=20';
 import {rowPlan18} from './rows18.js';
 import {fill18} from './filler18.js';
+import {pack20} from './packer20.js';
 
 const round=n=>Math.round(n*1e5)/1e5;
 const sum=(list,f)=>list.reduce((s,i)=>s+f(i),0);
@@ -24,7 +25,7 @@ function seed18(items){
   for(let k=0;k<s.length;k++)x=Math.imul(x^s.charCodeAt(k),16777619);
  return n=>{x=(Math.imul(1664525,x)+1013904223)>>>0;return Math.floor(x*n/4294967296)}
 }
-function permissions(c,req,extra=c.ask){
+export function permissions(c,req,extra=c.ask){
  let n=extra.size;
  for(const q of req){
   if(c.ban.has(q.key))return false;
@@ -32,11 +33,11 @@ function permissions(c,req,extra=c.ask){
  }
  return n<=c.maxAsk
 }
-function confirm(c,i,req){
+export function confirm(c,i,req){
  i.consents=req.map(q=>q.key);
  for(const q of req)if(!c.yes.has(q.key)&&!c.ask.has(q.key))c.ask.set(q.key,q)
 }
-function candidates(i,V){
+export function candidates(i,V){
  const {L,W,H}=V.hold,seen=new Set(),out=[];
  for(const o of orientations(i)){
   let article=i;
@@ -85,7 +86,7 @@ function score(c,i,d,u,v,w){
   (w&&!stack&&i.kind!=='filler'?15:0)+Math.min(40,side)*(mode%3===0?.17:.75)+
   (stack?0:Math.min(T.sideCap??80,side)*(T.side??1))
 }
-function offer(c,it,d,earlier=[],base=0){
+export function offer(c,it,d,earlier=[],base=0){
  const bodies=earlier.length?c.bodies.concat(earlier.map(body18)):c.bodies;
  const prior=earlier.length?c.prior.concat(earlier):c.prior;
  if(!limits18(it,d,c.V)||!clear18(body18(it),bodies)||!tilt18(it,prior,c.V)||!stable18(it,prior))return null;
@@ -239,6 +240,12 @@ function trial(order,fixed,env,mode,move){
  const full=load.length>=order.length&&order.every(i=>load.some(j=>j.id===i.id));
  const merit=count*1000000+load.length*1000-(c.ask.size*4500+m.cgX+m.cgZ*2+m.tail+200*m.balance);
  if(!full||!m.ok)return {merit:merit-(!m.ok?180000+100000*m.balance:0),load};
+ return validate18(load,fixed,c,merit)
+}
+// Final acceptance of a complete load: loading order, every placement
+// re-checked in that order, questions within the limit, straps.
+export function validate18(load,fixed,c,merit){
+ const m=c.m,ask=c.ask;
  const sorted=order18(load,fixed,c.V);
  if(!sorted)return {merit:merit+50000,load};
  const check=fixed.slice(),bs=fixed.map(body18);
@@ -405,7 +412,7 @@ function grow19once(pieces,before,env,sorter){
  for(const i of load)i.tie18=ties.info(i.id).numbers;
  return {best:{ordered:load,questions:[...asked.values()],m:mass18(cur,env.V),unbound:ties.unsecured||[]},dropped}
 }
-function prep18(added,V){
+export function prep18(added,V){
  const list=[];let id=Math.max(0,...added.map(i=>i.id||0))+1;
  for(const x of added){
   if(x.areaM2!=null||x.quantity!=null||x.qty!=null||x.count!=null){
@@ -512,7 +519,14 @@ export function calculate({fixed=[],added=[],V,options={},pendingIds=[]}){
  // The browser worker has a separate hard deadline. Deterministic
  // candidate budgets keep acceptance independent of device throughput.
  const budget=Math.min(options.maxTrials||2000,n>95?2:n>65?4:n>50?10:n>30?40:n>20?120:n>10?220:n>5?260:120);
- const attempt=rows?{best:rows,trials:1}:search(pieces,before,env,budget);
+ // v20 first: the mover-style packer. The v18 search remains the fallback.
+ let v20=null;
+ if(options.engine!=='v18'&&!before.length){
+  const share=options.singleTripOnly?1500:Math.max(800,(deadline19-Date.now())*.55);
+  v20=pack20(variations(pieces,env)[0],before,env,{until:Date.now()+share}).best;trials+=1
+ }
+ const done20=v20&&(v20.count>=pieces.length||options.only20);
+ const attempt=done20?{best:v20,trials:0}:rows?{best:rows,trials:1}:search(pieces,before,env,budget);
  let best=attempt.best;trials+=attempt.trials;
  // Ask only when needed: if the plan needs a question, try once without it.
  if(best&&best.questions?.length&&!rows&&!late19()){
@@ -540,9 +554,18 @@ export function calculate({fixed=[],added=[],V,options={},pendingIds=[]}){
  }
  if(!best){
   if(!pieces.length&&before.length)return {unsafe:true};
-  const part=!options.singleTripOnly&&!options.noPartial&&partial19(pieces,before,env,budget);
+  let part=!options.singleTripOnly&&!options.noPartial&&partial19(pieces,before,env,budget);
+  // Keep whichever partial plan carries more of the customer's things.
+  if(v20&&!options.singleTripOnly&&!options.noPartial){
+   const n=p=>p?new Set(p.best.ordered.map(source)).size:-1;
+   const ids=new Set(v20.ordered.map(source));
+   const mine={best:v20,dropped:pieces.filter(i=>!ids.has(i.id))};
+   if(n(mine)>n(part))part=mine
+  }
   if(!part)return fail('no-safe-layout');
   best=part.best;extras.dropped19=part.dropped
+ }else if(done20&&v20.count<pieces.length){
+  const ids=new Set(v20.ordered.map(source));extras.dropped19=pieces.filter(i=>!ids.has(i.id))
  }
  const {questions,m,unbound}=best;
  const ordered=best.ordered.concat((extras.dropped19||[]).map(i=>({...i,in:false,reason:'space19'})));
