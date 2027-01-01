@@ -98,7 +98,9 @@ export function stable18(i,prior,V){
   let level=0;
   for(const [base,area] of s.shares){
    const ownLoad=i.kg*area/s.area;
-   if(base.kg+EPS<ownLoad||topLimit(base)+EPS<ownLoad||fragile(base))return false;
+   // a length or sheet lying flat passes the load down to the floor: it may be lighter than its load
+   const flat=(base.kind==='long'||base.kind==='sheet')&&base.o===0;
+   if(!flat&&base.kg+EPS<ownLoad||topLimit(base)+EPS<ownLoad||fragile(base))return false;
    // sheets lying flat on the floor take more sheets and lengths lying flat on them;
    // a sheet itself lies only on the floor or on other sheets
    if(i.kind==='sheet'&&base.kind!=='sheet')return false;

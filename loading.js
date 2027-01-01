@@ -22,7 +22,7 @@ export function nextCycle(queue,items,V,dims,toWorld){
  if(!supportCheck(it,settled,dims))return null;
  const obstacles=settled.flatMap(i=>parts(i,dims).map(p=>bounds(p,p,V)));
  const dim=dims(it),solo=oneWorker(it,dim);
- const small=(i,d)=>oneWorker(i,d)&&Math.max(d.du,d.dv,d.dw)<=65&&Math.min(d.du,d.dv,d.dw)>=14;
+ const small=(i,d)=>oneWorker(i,d)&&Math.max(d.du,d.dv,d.dw)<=65&&Math.min(d.du,d.dv,d.dw)>=8;
  const options={...first.ent,solo,onlyDoor:'rear'};
  if(first.staging)options.lane=it.v;
  if(it.def==='washer'){

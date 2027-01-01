@@ -482,14 +482,18 @@ function separate18(pieces,V,options,reason,capacity){
 // 1st (its back hangs in front), the 3rd upright on the legs of the 2nd, the
 // 4th upside down again. Heights for a 90 cm chair: 2 → 90, 3–4 → 146 cm.
 const STACK_BACK=13;
-function stackable18(i){return i.def==='chair'&&i.stackOf==null&&!i.stack18&&i.areaM2==null&&i.quantity==null&&i.qty==null&&i.count==null}
-function stackPoses18(n,H){
+// Things that nest: chairs (every second one upside down), wheelbarrows
+// (tub in tub, each one 18 cm higher). Poses: [rise cm, shifted back, upside down].
+const nestKind18=i=>i.def==='chair'?'chair':(i.def==='barrow'||i.m==='barrow')?'barrow':null;
+function stackable18(i){return !!nestKind18(i)&&i.stackOf==null&&!i.stack18&&i.areaM2==null&&i.quantity==null&&i.qty==null&&i.count==null}
+function stackPoses18(n,H,kind='chair'){
+ if(kind==='barrow')return Array.from({length:n},(_,k)=>[k*18,0,false]);
  const seat=H*43/90,legs=H*34/90;
  return [[0,0,false],[0,1,true],[H-legs,0,false],[H-legs+seat-(H-seat),1,true]].slice(0,n)
 }
 export function stackShape18(i,n){
- const poses=stackPoses18(n,i.H);
- return {n,H:n<2?i.H:Math.max(...poses.map(p=>p[0]+i.H)),W:n<2?i.W:i.W+STACK_BACK}
+ const kind=nestKind18(i)||'chair',poses=stackPoses18(n,i.H,kind);
+ return {n,kind,H:n<2?i.H:Math.max(...poses.map(p=>p[0]+i.H)),W:n<2||kind!=='chair'?i.W:i.W+STACK_BACK}
 }
 function stackUp18(list,N){
  const out=[],groups=new Map();
@@ -499,10 +503,10 @@ function stackUp18(list,N){
   if(!groups.has(k))groups.set(k,[]);
   groups.get(k).push(i)
  }
- for(const g of groups.values())for(let a=0;a<g.length;a+=N){
-  const part=g.slice(a,a+N),base=part[0];
+ for(const g of groups.values())for(let a=0,n=nestKind18(g[0])==='barrow'?4:N;a<g.length;a+=n){
+  const part=g.slice(a,a+n),base=part[0];
   if(part.length<2){out.push(base);continue}
-  out.push({...base,kg:part.reduce((s,i)=>s+i.kg,0),topKg:0,maxTopKg:0,form:null,interlock:false,allowed:[0,1],up:true,allowed:[0,1],
+  out.push({...base,kg:part.reduce((s,i)=>s+i.kg,0),topKg:0,maxTopKg:0,form:null,interlock:false,up:true,allowed:nestKind18(base)==='barrow'?[0]:[0,1],
    stack18:{...stackShape18(base,part.length),ids:part.map(i=>i.id),own:base.kg,members:part.slice(1)}})
  }
  return out
@@ -515,7 +519,7 @@ function foldStacks18(fixed){
   const m=byBase.get(i.id);
   if(!m?.length)return i.stack18?{...i,stack18:undefined}:i;
   const n=m.length+1;
-  return {...i,kg:i.kg+m.reduce((s,x)=>s+x.kg,0),topKg:0,maxTopKg:0,form:null,interlock:false,allowed:[0,1],up:true,allowed:[0,1],
+  return {...i,kg:i.kg+m.reduce((s,x)=>s+x.kg,0),topKg:0,maxTopKg:0,form:null,interlock:false,up:true,allowed:nestKind18(i)==='barrow'?[0]:[0,1],
    stack18:{...stackShape18(i,n),ids:[i.id,...m.map(x=>x.id)],own:i.kg,members:m}}
  })
 }
@@ -523,7 +527,7 @@ function expand18(list){
  const out=[];
  for(const i of list){
   if(!i.stack18){out.push(i);continue}
-  const st=i.stack18,poses=stackPoses18(st.n,i.H),alongV=i.o===0||i.o===2||i.o===4;
+  const st=i.stack18,poses=stackPoses18(st.n,i.H,nestKind18(i)||'chair'),alongV=i.o===0||i.o===2||i.o===4;
   out.push({...i,kg:st.own,stack18:{n:st.n,H:st.H,W:st.W,ids:st.ids},flip:false});
   st.members.forEach((m,k)=>{
    const [dw,shift,flip]=poses[k+1],off=shift?STACK_BACK:0;

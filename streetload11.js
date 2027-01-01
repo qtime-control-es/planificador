@@ -92,7 +92,7 @@ export function streetLoad({view,scene,makeInner,keyOf,dims,robots,look,shadow,a
    // owner: everything chosen waits in a heap by the van until its turn
    const heap=heapSpot(it,d,ref.key);
    const side=it.port==='side',solo=oneWorker(it,d);
-   const relay=solo&&!side&&Math.max(d.du,d.dv,d.dw)<=65&&Math.min(d.du,d.dv,d.dw)>=14;
+   const relay=solo&&!side&&Math.max(d.du,d.dv,d.dw)<=65&&Math.min(d.du,d.dv,d.dw)>=8;
    mesh.visible=false;
    const slot=relay?'parcel':side?'side':solo?'solo':'team';
    const q=basis(it);

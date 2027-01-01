@@ -212,5 +212,3 @@
 #app #tools #compass #needle{transform-origin:24px 24px;transition:transform .45s cubic-bezier(.3,1.4,.5,1)}
 @media (prefers-reduced-motion:reduce){#app #tools #compass #needle{transition:none}}
 #app #tools #compass span{display:inline}
-#app.talk17 #gTip,#app.talk17 #gHello{display:none}
-#app.talk17 #carryTime,#app.talk17 #demoText,#app.talk17 .crewSpeech{visibility:hidden}

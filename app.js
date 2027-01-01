@@ -317,12 +317,9 @@ const narration=createNarrator({$,language:()=>lang,translate:t,notify:txt=>{
  const e=$('gAudioError');e.textContent=txt;e.hidden=false
 },disable:()=>{sound=false;syncSound()}});
 function say(text,cue=null){if(sound&&!guide?.recording())narration.speak(text,false,cue)}
-addEventListener('crewline',e=>{if(lang==='ru')say(e.detail)});
 function syncSound(){
  $('bSound').disabled=!narration.supported();
  $('bSound').setAttribute('aria-pressed',String(sound));
- // with sound on the robots say it: the long hint line is not shown
- $('app').classList.toggle('talk17',sound&&narration.supported()&&lang==='ru');
  $('sndTxt').textContent=sound?word11('Звук: вкл','Sonido: sí','Sound: on'):word11('Звук: выкл','Sonido: no','Sound: off');
 }
 function toast(text){

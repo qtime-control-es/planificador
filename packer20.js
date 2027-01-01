@@ -99,7 +99,7 @@ function rest(c,i,d,u,v){
  }
  if(w>EPS&&!bad&&area>EPS){
   // each support must carry its share; the centre must lie over the supports
-  for(const [b,a] of per){const load=i.kg*a/area;if(b.kg+EPS<load||topLimit(b)+EPS<load||!press(c,b.id,load,false))bad=true}
+  for(const [b,a] of per){const load=i.kg*a/area,flat=(b.kind==='long'||b.kind==='sheet')&&b.o===0;if(!flat&&b.kg+EPS<load||topLimit(b)+EPS<load||!press(c,b.id,load,false))bad=true}
   const cu=u+d.du/2,cv=v+d.dv/2;
   if(cu<u0-EPS||cu>u1+EPS||cv<v0-EPS||cv>v1+EPS)bad=true
  }

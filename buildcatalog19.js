@@ -19,7 +19,7 @@ function entry(id,group,dimensions,n,v,extra={}){
  // An unrecognised ID otherwise receives the default top load of zero.
  // Final limits, layer counts and support checks belong to the solver.
  // Long pieces lie in bundles: planks, beams and pipes carry a few of their own.
- const topKg=kind==='sack'||kind==='long'?5*kg:kind==='sheet'?200:
+ const topKg=kind==='long'?Math.max(5*kg,100):kind==='sack'?5*kg:kind==='sheet'?200:
   kind==='block'?Math.max(0,Math.floor(80/H)-1)*kg:0;
  return {id,m:id,group,kind,L,W,H,kg,n,v,allowed,up,topKg,...extra}
 }
