@@ -316,6 +316,7 @@ const narration=createNarrator({$,language:()=>lang,translate:t,notify:txt=>{
  if(!$('guide')?.open)return toast(txt);
  const e=$('gAudioError');e.textContent=txt;e.hidden=false
 },disable:()=>{sound=false;syncSound()}});
+addEventListener('crewline',e=>{if(e.detail?.cue&&!narration.playing())say(e.detail.line,e.detail.cue)});
 function say(text,cue=null){if(sound&&!guide?.recording())narration.speak(text,false,cue)}
 function syncSound(){
  $('bSound').disabled=!narration.supported();
@@ -376,14 +377,14 @@ $('loadTab').onclick=()=>list().length?guide.mine():guide.choose();
 function depart(){
  if(playing||planning||driving||departed||underDialog()||blocked()||!view?.depart)return;
  closeSheets();
- say(word11('Всё загрузили! Садимся в машину и едем.','¡Todo cargado! Subimos y nos vamos.','All loaded! Getting in and off we go.'));
- if(view.depart(()=>{departed=true;paint();say(redraw())}))driving=false
+ say(word11('Всё загрузили! Садимся в машину и едем.','¡Todo cargado! Subimos y nos vamos.','All loaded! Getting in and off we go.'),'leave');
+ if(view.depart(()=>{departed=true;paint();say(redraw(),display.cue())}))driving=false
 }
-function comeBack(){if(!departed&&!view?.isGone?.())return;departed=false;view.comeBack?.();update()}
+function comeBack(){if(!departed&&!view?.isGone?.())return;departed=false;view.comeBack?.();update();say(word11('Машина вернулась. Можно поменять список.','La furgoneta ha vuelto. Puedes cambiar la lista.','The van is back. You can change the list.'),'back')}
 $('gPick').onclick=()=>departed||view?.isGone?.()?comeBack():blocked()?guide.mine():guide.choose();
 $('bSound').onclick=()=>{
  sound=!sound;syncSound();
- if(!sound){narration.stop();stopSong()}else if(!list().length)narration.greet();else say(redraw())
+ if(!sound){narration.stop();stopSong()}else if(!list().length)narration.greet();else say(redraw(),display.cue())
 };
 $('bClear').onclick=()=>openSheet('shConfirm');
 $('cfYes').onclick=clearAll;
@@ -481,13 +482,16 @@ function renderCarry(z){
  if(key===lastFrame)return;
  lastFrame=key;
  if(z.success)progressIds=null;else if(z.loadedIds)progressIds=new Set(z.loadedIds);
- redraw()
+ const said=redraw(),c=display.cue();
+ // the robots talk while loading: a new kind of step, not more often than every 3.5 s
+ if(c&&c!==carryCue&&performance.now()-carryAt>3500&&!narration.playing()){carryCue=c;carryAt=performance.now();say(said,c)}
 }
+let carryCue='',carryAt=0;
 function finishShow(){
- stopSong();
+ stopSong();carryCue='';
  current=null;playing=false;lastFrame='';progressIds=null;expected=null;
  view.pauseLoad?.(false);update();
- if(announcing&&!planning&&!underDialog()&&list().length)say(redraw());
+ if(announcing&&!planning&&!underDialog()&&list().length)say(redraw(),display.cue());
  // All loaded and it all fits: close the doors and drive off, so the client
  // sees the van is ready. Only after a watched loading show, once.
  clearTimeout(driveAfter);
@@ -507,7 +511,7 @@ function instant(){
  if(playing&&webglReady)view.finishCarry?.();
  if(playing)finishShow();
 }
-$('skipRest').onclick=()=>{instant();if(list().length)say(redraw())};
+$('skipRest').onclick=()=>{instant();if(list().length)say(redraw(),display.cue())};
 $('watch').onclick=()=>{
  if(!webglReady||planning||driving||!stepList().length||refusal)return;
  closeSheets();narration.stop();expected=null;
@@ -621,7 +625,7 @@ async function transaction(task,defs=[]){
   if(!accepted&&show)view.stageDraft?.([]);
   planning=false;resume();update();
   if(!accepted&&!playing)view.review?.();
-  if(accepted&&!playing&&list().length)say(redraw())
+  if(accepted&&!playing&&list().length)say(redraw(),display.cue())
  }
 }
 // Rejected contents stay in the editor only. Nothing outside the selected

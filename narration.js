@@ -3,7 +3,7 @@ const words={
  ru:{
   label:'Голос подсказок',sample:'Послушать',stop:'Остановить',
   warm:'Мягкий',low:'Пониже',normal:'Обычный',device:'Голоса устройства',
-  welcome:'Привет! Давай посмотрим, какая машина тебе подойдёт. Расскажи, что нужно перевезти.',
+  welcome:'Привет! Давай посмотрим, какая машина тебе подойдёт. Расскажи, что будем перевозить.',
   preview:'Здравствуйте! Я помогу подобрать фургон для ваших вещей.',
   check:'Давай ещё раз проверим список. Я отметил на экране, что нужно уточнить.',
   multi:'Для этих вещей нужно несколько рейсов на Рено Мастер.',
@@ -83,6 +83,7 @@ const clips=new Map([
  [guidance('ru',{valid:true,mini:false,trips:2,rate:90}),'multi'],
  [guidance('ru',{valid:false}),'check']
 ]);
+export const VOICE=new Set(['hello','think-many','think-wow','think-hmm','think-measure','think-here','think-sofa','think-sec','think-got','plan','carry-boxes','carry-duo','carry-relay','carry-heavy','carry-fragile','carry-flip','carry-inside','carry-support','carry-door','unload','putback','done','fit-master','fit-trafic','leave','gone','outside','overload','axle','toobig','trips','back']);
 const fixedTips={
  tooTall:'tootall',check:'check',review:'review',tipSofa:'sofa',tipFridge:'fridge',tipWasher:'washer',
  tipMattress:'mattress',tipHeavy:'heavy',tipStrap:'strap',stepLast:'strap',
@@ -113,8 +114,8 @@ function narrator(config){
  const synth=window.speechSynthesis;
  const panel=$('narration'),picker=$('voiceChoice'),sample=$('voiceSample'),status=$('voiceStatus');
  // The v6 settings referred exclusively to device speech.
- const key=()=>language()==='ru'?'qt_narrator_ru_7':'qt_narrator_'+language();
- const hasRobot=()=>language()==='ru'&&typeof window.Audio==='function';
+ const key=()=>'qt_narrator_'+language()+'_8';
+ const hasRobot=()=>typeof window.Audio==='function';
  const supported=()=>hasRobot()||!!synth;
  const robot=()=>hasRobot()&&picker.value==='robot';
  let active=null,recording=null,sampling=false,pending=null,timer,serial=0,voices=[],playing=false;
@@ -165,7 +166,7 @@ function narrator(config){
  }
  function unavailable(){
   if(!robot())config.disable?.();
-  const message=robot()?'Не удалось включить запись. Подсказка есть на экране.':strings().unavailable;
+  const message=strings().unavailable;
   if($('shMore').classList.contains('open'))status.textContent=message;
   else config.notify?.(message)
  }
@@ -182,7 +183,7 @@ function narrator(config){
   const fallback=hasRobot()?'robot':'warm';
   let saved=fallback;try{saved=localStorage.getItem(key())||fallback}catch{}
   picker.replaceChildren();
-  if(hasRobot())picker.add(new Option('Робот QTime','robot'));
+  if(hasRobot())picker.add(new Option(language()==='ru'?'Робот QTime':'Robot QTime','robot'));
   if(synth&&(!hasRobot()||voices.length)){
    for(const id of ['warm','low','normal'])picker.add(new Option(w[id],id));
   }
@@ -206,7 +207,7 @@ function narrator(config){
    };
    a.onended=()=>finish(false);a.onerror=()=>finish(true);
    a.preload=opening?'auto':'none';
-   const path='m/voice-'+name+'.mp4?v=21';
+   const path=name.includes('/')?'m/'+name+'.mp4?v=22':'m/voice-'+name+'.mp4?v=21';
    // Keep buffered welcome audio after a policy denial. Never reset src
    // or reload the element between an autoplay denial and a real touch.
    if(source!==path||a.error){a.src=path;source=path}
@@ -220,7 +221,10 @@ function narrator(config){
   stop();status.textContent='';
   const selectedRobot=robot();
   if(selectedRobot){
-   let clip=preview?'hello':clips.get(raw);
+   // robots' recorded phrases, ru/es/en: m/voice/<cue>-<lang>.mp4
+   if(preview||cue==='greet'){playClip('voice/hello-'+lang,preview,cue==='greet');return}
+   if(cue&&VOICE.has(cue)){playClip('voice/'+cue+'-'+lang,preview,false);return}
+   let clip=clips.get(raw);
    if(cue&&Object.hasOwn(fixedTips,cue))clip=fixedTips[cue];
    if(!clip&&translate){
     const key=['tipSofa','tipFridge','tipWasher','tipMattress','tipHeavy','tipStrap','stepLast'].find(k=>translate(k)===raw);
@@ -228,7 +232,7 @@ function narrator(config){
    }
    // Match the result screens to the robot's own recordings.
    if(!clip&&lang==='ru'){
-    if(/^Привет/.test(text))clip='hello';
+    if(/^Привет/.test(text)){playClip('voice/hello-ru',false,false);return}
     else if(/^Всё влез/.test(text))clip=/Trafic/.test(document.getElementById('vehicleTitle')?.textContent||'')?'trafic':'master';
     else if(/Не влезло|не влезает|Перегруз|рейс/.test(text))clip='check'
    }

@@ -5,6 +5,8 @@ const phrases={
  es:['¡No esperábamos tantas cosas!','¡Uf, cuántas cosas!','Déjame pensar…','Vamos a medir…','Aquí… no, mejor allí…','¡Lo tengo!','Un momento…','Saltar','El sofá aquí… no, mejor allí…'],
  en:["We didn't expect so many things!","Wow, that's a lot!",'Let me think…','Let’s measure…','Here… no, there…','Got it!','One moment…','Skip','Sofa here… no, there…']
 };
+// recorded clips m/voice/<cue>-<lang>.mp4, same order as the phrases
+const CUES=['think-many','think-wow','think-hmm','think-measure','think-here','think-got','think-sec',null,'think-sofa'];
 export function phrasesFor(lang,list,short,rand=Math.random){
  const p=phrases[lang]||phrases.es;
  const mixed=[p[2],p[3],p[list.some(i=>i.def==='sofa')?8:4]];
@@ -32,7 +34,7 @@ export function skit(view,lang,list,short,motion){
   const now=performance.now(),elapsed=(now-start)/1000,t=(now-phaseAt)/1000;
   if(elapsed>=max){end();return}
   const line=phase==='finish'?copy.finish:copy.lines[Math.floor(elapsed/2.36)%copy.lines.length];
-  if(line!==last){bubble.textContent=last=line;if(line)dispatchEvent(new CustomEvent('crewline',{detail:line}))}
+  if(line!==last){bubble.textContent=last=line;if(line)dispatchEvent(new CustomEvent('crewline',{detail:{line,cue:CUES[(phrases[lang]||phrases.es).indexOf(line)]||null}}))}
   bubble.hidden=skip.hidden=phase==='ask';
   view.think?.({phase,t,duration,short});
   if(wait)wait();

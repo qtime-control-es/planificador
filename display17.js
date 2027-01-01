@@ -40,9 +40,9 @@ export function meters({list,V,dims,stats,trip,ids,problem,draft=[]}){
 const names={bed:'кровать',boxS:'маленькую коробку',boxM:'коробку',boxL:'большую коробку',washer:'стиральную машину',microwave:'микроволновку',rug:'ковёр',bike:'велосипед',chair:'стул',pallet:'палету'};
 function action(item,z,lang){
  const w=(...args)=>choose(lang,...args);
- if(z.success)return [w('Готово!','¡Listo!','All done!'),w('Показываем укладку','Así queda la carga','Here’s how it fits')];
- if(z.unload||z.reverse)return [w('Выносим из кузова','Descargamos','Unloading'),z.name||''];
- if(z.putBack)return [w('Возвращаем на место','Volvemos a colocarlo','Putting it back'),z.name||''];
+ if(z.success)return [w('Готово!','¡Listo!','All done!'),w('Показываем укладку','Así queda la carga','Here’s how it fits'),'done'];
+ if(z.unload||z.reverse)return [w('Выносим из кузова','Descargamos','Unloading'),z.name||'','unload'];
+ if(z.putBack)return [w('Возвращаем на место','Volvemos a colocarlo','Putting it back'),z.name||'','putback'];
  const duo=!!z.tandem,name=(item?.names?.[lang]||item?.name||z.name||'').toLocaleLowerCase(lang);
  const ru=names[item?.def]||name;
  const n=z.bundle||1;
@@ -55,7 +55,9 @@ function action(item,z,lang){
  item?.kg>40?w('Тяжёлое — к кабине и вниз','El peso, abajo y cerca de la cabina','Heavy items low and near the cab'):
  z.relay?w('Передаём из рук в руки','Pasamos de mano en mano','Passing it hand to hand'):
  w('Оставляем проход у дверей','Dejamos libre la entrada','Keeping the doorway clear');
- return [head,tip]
+ // spoken clip: m/voice/<key>-<lang>.mp4
+ const key=n>1?'carry-boxes':duo?'carry-duo':item?.flip?'carry-flip':item?.inside?'carry-inside':item?.fragile?'carry-fragile':item?.w>1?'carry-support':item?.kg>40?'carry-heavy':z.relay?'carry-relay':'carry-door';
+ return [head,tip,key]
 }
 export function details(it,{list,V,dims,lang,t,tie}){
  const w=(...args)=>choose(lang,...args);
@@ -101,6 +103,7 @@ export function createDisplay(){
    root.setAttribute('aria-label',[label,value,warning].filter(Boolean).join(' · '))
   }
  });
+ let cue=null;
  function draw(o){
   let {lang,t,list,V,N,trip,z,ready,failed,tie,problem,planning,draft=[],outside=[],departed=false}=o;
   const w=(...args)=>choose(lang,...args),g=k=>guideText(lang,k);
@@ -123,26 +126,27 @@ export function createDisplay(){
   $('gaugeVol').hidden=$('gaugeKg').hidden=!visible;
   $('qty').textContent=list.length;
   $('loadTab').setAttribute('aria-label',t('myLoad')+' '+list.length);
-  let title=g('hello'),tip=g('help');
+  let title=g('hello'),tip=g('help');cue=null;
   const item=list.find(i=>i.id===z?.id);
   if(carrying){
    const count=z.totalJobs||list.filter(i=>i.in&&i.trip===trip).length;
    const index=z.success?count:Math.max(1,count-(z.waiting||0));
    set($('carryTime'),w(z.unload?'Выгружаем':'Грузим',z.unload?'Descargando':'Cargando',z.unload?'Unloading':'Loading')+' · '+t('progressCount',{n:index,m:count}));
-   [title,tip]=action(item,z,lang)
+   [title,tip,cue]=action(item,z,lang)
   }else if(planning){
    title=w('Подбираем место для вещей','Buscamos sitio para todo','Finding space for your items');
-   tip=w('Крупные вещи — первыми','Primero lo más grande','Large items first')
+   tip=w('Крупные вещи — первыми','Primero lo más grande','Large items first');cue='plan'
   }else if(outside.length&&!extra&&!axle){
    const names=[...new Set(outside.map(i=>i.name))];
    const shown=names.slice(0,2).join(', ')+(names.length>2?w(' и ещё '+(names.length-2),' y '+(names.length-2)+' más',' and '+(names.length-2)+' more'):'');
    title=w('Не влезло: ','No cabe: ','Didn’t fit: ')+shown;
-   tip=w('Стоит у машины (красным). Уберите часть вещей или '+qtyTrips(lang,2),'Está junto a la furgoneta (en rojo). Quita algo o haz '+qtyTrips(lang,2),'It’s next to the van (in red). Remove something or take '+qtyTrips(lang,2))
+   tip=w('Стоит у машины (красным). Уберите часть вещей или '+qtyTrips(lang,2),'Está junto a la furgoneta (en rojo). Quita algo o haz '+qtyTrips(lang,2),'It’s next to the van (in red). Remove something or take '+qtyTrips(lang,2));cue='outside'
   }else if(problem){
    const blocked=list.find(i=>!i.in);
    title=extra?w('Перегруз на '+extra+' кг','Sobrecarga de '+extra+' kg',extra+' kg overweight'):
     axle?w('Перегруз оси','Eje sobrecargado','Axle overloaded'):
     blocked?blocked.name+' — '+g('cannotLoad').toLowerCase():w('Всё за один рейс не влезает','No cabe todo en un viaje','It won’t fit in one trip');
+   cue=extra?'overload':axle?'axle':blocked?'toobig':'trips';
    tip=blocked?w('Проверьте размеры и вес в «Мой груз»','Revisa las medidas y el peso en «Mi carga»','Check size and weight in My cargo'):
     w((extra?'Уберите что-то тяжёлое':'Уберите часть вещей')+' или '+qtyTrips(lang,N),'Reduce la carga o haz '+qtyTrips(lang,N),'Remove some items or take '+qtyTrips(lang,N))
   }else if(readyState){
@@ -151,11 +155,12 @@ export function createDisplay(){
    title=w('Всё влезло — '+van+' подходит!','¡Todo cabe! La '+van+' te sirve','Everything fits — the '+van+' is right');
    const n=0; // owner: no straps shown, customers secure the load themselves
    tip=n?w('Советуем закрепить '+(n===1?'одним ремнём':n+' ремнями')+', как показано. Можно бронировать','Sujeta con '+n+(n===1?' correa':' correas')+' (puntos marcados). Ya puedes reservar','Tie with '+n+(n===1?' strap':' straps')+' (points shown). Ready to book'):
-    w('Можно бронировать','Ya puedes reservar','Ready to book')
+    w('Можно бронировать','Ya puedes reservar','Ready to book');
+   cue=V.id==='trafic'?'fit-trafic':'fit-master'
   }
   if(departed&&readyState){
    title=w('Готово! Машина уехала с вашими вещами','¡Listo! La furgoneta se va con tus cosas','Done! The van is on its way with your things');
-   tip=w('Бронируйте, или верните машину, чтобы что-то поменять','Reserva, o haz volver la furgoneta para cambiar algo','Book it, or bring the van back to change something')
+   tip=w('Бронируйте, или верните машину, чтобы что-то поменять','Reserva, o haz volver la furgoneta para cambiar algo','Book it, or bring the van back to change something');cue='gone'
   }
   set($('gHello'),title);set($('gTip'),tip);
   pick.hidden=carrying||planning;
@@ -170,5 +175,5 @@ export function createDisplay(){
   $('goFilm').hidden=!readyState||failed;
   return [title,tip].join(' ')
  }
- return {draw}
+ return {draw,cue:()=>cue}
 }
