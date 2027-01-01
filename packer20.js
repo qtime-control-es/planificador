@@ -184,6 +184,8 @@ function placeRaw(c,item,style,K=1){
       // keep the middle of the floor free: floor pieces hug a side
       +(w<EPS?kE*Math.max(0,side)/10:0);
      // owner: plasterboard stands on edge against the side and is strapped to it
+     // other styles: lengths lie flat, a platform for the rest
+     if(i.kind==='long'&&o===0&&c.style%2===1)s-=300;
      if(i.kind==='sheet'&&o>=2&&c.style%2===0){s-=600;
       // all the sheets in one pack at one wall: the other side stays free
       const pack=c.prior.find(b=>b.kind==='sheet'&&b.o>=2);

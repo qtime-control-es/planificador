@@ -81,7 +81,11 @@ const clips=new Map([
  [guidance('ru',{valid:true,mini:true,trips:1,rate:70}),'trafic'],
  [guidance('ru',{valid:true,mini:false,trips:1,rate:90}),'master'],
  [guidance('ru',{valid:true,mini:false,trips:2,rate:90}),'multi'],
- [guidance('ru',{valid:false}),'check']
+ [guidance('ru',{valid:false}),'check'],
+ // the crew's lines while they think (skit11)
+ ['Мы не ожидали столько вещей!','sk0'],['Ого, сколько вещей!','sk1'],['Так, дай подумать…','sk2'],
+ ['Сначала измерим…','sk3'],['Сюда… нет, лучше туда…','sk4'],['Придумал!','sk5'],['Секунду…','sk6'],
+ ['Диван сюда… нет, лучше туда…','sk8']
 ]);
 const fixedTips={
  tooTall:'tootall',check:'check',review:'review',tipSofa:'sofa',tipFridge:'fridge',tipWasher:'washer',
@@ -228,14 +232,23 @@ function narrator(config){
    }
    // Match the result screens to the robot's own recordings.
    if(!clip&&lang==='ru'){
+    const van=/Trafic/.test(document.getElementById('vehicleTitle')?.textContent||'')?'trafic':'master';
     if(/^Привет/.test(text))clip='hello';
+    else if(/^Подбираем место/.test(text))clip='plan';
+    else if(/^Всё влезло/.test(text))clip='fit'+van;
+    else if(/^Готово! Машина уехала/.test(text))clip='gone';
+    else if(/^Всё загрузили/.test(text))clip='leave';
+    else if(/^Не влезло/.test(text))clip='outside';
+    else if(/^Перегруз на/.test(text))clip='overload';
+    else if(/^Перегруз оси/.test(text))clip='axle';
+    else if(/^Всё за один рейс/.test(text))clip='trips';
+    else if(/ — не /.test(text))clip='toobig';
     else if(/^Всё влезает/.test(text))clip=/Trafic/.test(document.getElementById('vehicleTitle')?.textContent||'')?'trafic':'master';
     else if(/Не влезло|не влезает|Перегруз|рейс/.test(text))clip='check'
    }
    if(clip){playClip(clip,preview,cue==='greet');return}
-   // No recording for this phrase: the robot says it with the device voice
-   // (owner: everything on screen must be spoken).
-   if(!synth)return
+   // owner: only the robots' own voice, never the device voice
+   return
   }
   if(!synth){unavailable();return}
   const id=serial;

@@ -32,7 +32,7 @@ export function skit(view,lang,list,short,motion){
   const now=performance.now(),elapsed=(now-start)/1000,t=(now-phaseAt)/1000;
   if(elapsed>=max){end();return}
   const line=phase==='finish'?copy.finish:copy.lines[Math.floor(elapsed/2.36)%copy.lines.length];
-  if(line!==last){bubble.textContent=last=line}
+  if(line!==last){bubble.textContent=last=line;if(line)dispatchEvent(new CustomEvent('crewline',{detail:line}))}
   bubble.hidden=skip.hidden=phase==='ask';
   view.think?.({phase,t,duration,short});
   if(wait)wait();

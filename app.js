@@ -317,11 +317,12 @@ const narration=createNarrator({$,language:()=>lang,translate:t,notify:txt=>{
  const e=$('gAudioError');e.textContent=txt;e.hidden=false
 },disable:()=>{sound=false;syncSound()}});
 function say(text,cue=null){if(sound&&!guide?.recording())narration.speak(text,false,cue)}
+addEventListener('crewline',e=>{if(lang==='ru')say(e.detail)});
 function syncSound(){
  $('bSound').disabled=!narration.supported();
  $('bSound').setAttribute('aria-pressed',String(sound));
  // with sound on the robots say it: the long hint line is not shown
- $('app').classList.toggle('talk17',sound&&narration.supported());
+ $('app').classList.toggle('talk17',sound&&narration.supported()&&lang==='ru');
  $('sndTxt').textContent=sound?word11('Звук: вкл','Sonido: sí','Sound: on'):word11('Звук: выкл','Sonido: no','Sound: off');
 }
 function toast(text){
@@ -378,6 +379,7 @@ $('loadTab').onclick=()=>list().length?guide.mine():guide.choose();
 function depart(){
  if(playing||planning||driving||departed||underDialog()||blocked()||!view?.depart)return;
  closeSheets();
+ say(word11('Всё загрузили! Садимся в машину и едем.','¡Todo cargado! Subimos y nos vamos.','All loaded! Getting in and off we go.'));
  if(view.depart(()=>{departed=true;paint();say(redraw())}))driving=false
 }
 function comeBack(){if(!departed&&!view?.isGone?.())return;departed=false;view.comeBack?.();update()}

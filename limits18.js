@@ -43,6 +43,8 @@ export function limits18(i,d,V){
  // A loose length leans on a side wall. A strapped pack may lie anywhere on the floor.
  // A wide flat length (a ladder, a plank lying flat) cannot roll: it may lie anywhere.
  const flatLong=i.o===0&&d.dw*3<=Math.min(d.du,d.dv);
+ // a single length on its edge (a ladder on its side) stands only on the floor
+ if(i.kind==='long'&&i.o===2&&w>EPS&&!(i.pack19>1||i.pieces>1)&&d.dw>d.dv*2)return false;
  if(i.kind==='long'&&(![0,2].includes(i.o)||!w&&!lateral&&!flatLong&&i.o!==2&&!(i.pack19>1||i.pieces>1)))return false;
  // a panel on edge stands on the floor at a side wall, or leans on such panels (stable18)
  if(i.kind==='panel'&&edge&&w>EPS)return false;

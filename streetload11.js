@@ -65,14 +65,32 @@ export function streetLoad({view,scene,makeInner,keyOf,dims,robots,look,shadow,a
  // the right for a two-ended lift. Never put a reserve on the van floor.
  // A visible unit is withdrawn once, at the exact same transform as the
  // carrier's first frame. The next pickup waits until the bay is clear.
+ // The heap stands along the van's left flank (the crew works on the right
+ // and behind): rows along the van, boxes of one kind in stacks of up to 3.
+ let heapRows=[];
+ function heapSpot(it,d,key){
+  const lx=d.du/100,lz=d.dv/100,h=d.dw/100;
+  let col=heapRows.find(c=>c.key===key&&it.m==='box'&&!it.fragile&&c.n<3&&c.top+h<=1.3);
+  if(!col){
+   let row=heapRows.rows||(heapRows.rows=[{z:-1.42,x:-2.45,depth:0}]);
+   let r=row.at(-1);
+   if(r.x+lx>1.55){row.push(r={z:r.z-r.depth-.12,x:-2.45,depth:0})}
+   col={key,x:r.x+lx/2,z:r.z-lz/2,top:0,n:0};r.x+=lx+.1;r.depth=Math.max(r.depth,lz);
+   heapRows.push(col)
+  }
+  const p=new T.Vector3(col.x,col.top+h/2,col.z);col.top+=h;col.n++;
+  return {p,q:new T.Quaternion()}
+ }
  view.queueDraft=(queue,basis)=>{
   const list=queue.filter(q=>!q.reverse&&!q.staging&&!q.park&&q.it?.in).map(q=>q.it);
   if(!list.length){arrange([]);return}
-  arrange(list);
+  arrange(list);heapRows=[];
   const positions=new Map(),bins=[];
   for(const [i,it] of list.entries()){
    const d=dims(it),a=d.du/200,b=d.dv/200,h=d.dw/200;
    const ref=pile[i],mesh=ref.mesh;
+   // owner: everything chosen waits in a heap by the van until its turn
+   const heap=heapSpot(it,d,ref.key);
    const side=it.port==='side',solo=oneWorker(it,d);
    const relay=solo&&!side&&Math.max(d.du,d.dv,d.dw)<=65&&Math.min(d.du,d.dv,d.dw)>=14;
    mesh.visible=false;
@@ -97,20 +115,26 @@ export function streetLoad({view,scene,makeInner,keyOf,dims,robots,look,shadow,a
    }else if(solo)mesh.position.set(-5.17-a,h,1.59+b);
    else mesh.position.set(-4.99-a,h,1.59+b);
    const key=relay?slot+'/'+mesh.position.x:side?'side':'wide';
-   const entry={mesh,slot,key,it,index:i,bin:relay?bins.at(-1):null};
+   const entry={mesh,slot,key,it,index:i,bin:relay?bins.at(-1):null,heap,pick:null};
    dispatch.set(it.id,entry);
    if(!positions.has(key))positions.set(key,[]);
    positions.get(key).push(entry)
   }
   feed=[...positions.values()];
+  // park every unit on the heap; display() moves the next one to its pickup spot
+  for(const line of feed)for(const e of line){
+   e.pick={p:e.mesh.position.clone(),q:e.mesh.quaternion.clone()};
+   if(!e.bin){e.mesh.position.copy(e.heap.p);e.mesh.quaternion.copy(e.heap.q);e.mesh.visible=true}
+  }
   display(0)
  };
+ function toPick(e){if(e.pick){e.mesh.position.copy(e.pick.p);e.mesh.quaternion.copy(e.pick.q)}}
  let cursor=0;
  function display(limit){
   for(const line of feed){
    const next=line[0];
    if(!next||!next.bin&&next.index>limit)continue;
-   next.mesh.visible=true;
+   toPick(next);next.mesh.visible=true;
    if(next.bin)for(const ref of line){
     if(ref.bin!==next.bin)break;
     ref.mesh.visible=true
@@ -125,7 +149,7 @@ export function streetLoad({view,scene,makeInner,keyOf,dims,robots,look,shadow,a
  view.takeDraft=(it,route)=>{
   const ref=nextItem(it);
   if(!ref)return null;
-  ref.mesh.visible=false;const pos=ref.mesh.position.clone();
+  toPick(ref);ref.mesh.visible=false;const pos=ref.mesh.position.clone();
   cursor=ref.index;dispatch.delete(it.id);
   for(const line of feed){
    const index=line.indexOf(ref);
