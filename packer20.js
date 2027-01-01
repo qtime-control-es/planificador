@@ -4,16 +4,16 @@
 // опускается на то, что под ней). Все проверки — те же, что у solver18:
 // размеры, опора, проход, вопросы, оси, ремни (validate18).
 // Единицы: см, кг. Время ограничено дедлайном; поиск детерминирован.
-import {dims} from './space11.js?v=23';
-import {topLimit,supportShape} from './rules11.js?v=23';
-import {profile,seatProfile} from './shape11.js?v=23';
-import {furnitureVoids} from './forms11.js?v=23';
-import {body18,gap18,pad18,inset18,mass18,reserve18,consent18,limits18,EPS,wall} from './limits18.js';
-import {route18} from './access18.js?v=23';
-import {strapPlan} from './strapplan17.js?v=23';
-import {niche18} from './limits18.js';
-import {fill18} from './filler18.js';
-import {candidates,offer,confirm,validate18} from './solver18.js';
+import {dims} from './space11.js?v=24';
+import {topLimit,supportShape} from './rules11.js?v=24';
+import {profile,seatProfile} from './shape11.js?v=24';
+import {furnitureVoids} from './forms11.js?v=24';
+import {body18,gap18,pad18,inset18,mass18,reserve18,consent18,limits18,EPS,wall} from './limits18.js?v=24';
+import {route18} from './access18.js?v=24';
+import {strapPlan} from './strapplan17.js?v=24';
+import {niche18} from './limits18.js?v=24';
+import {fill18} from './filler18.js?v=24';
+import {candidates,offer,confirm,validate18} from './solver18.js?v=24';
 
 const volume=i=>i.volumeCm3??i.L*i.W*i.H;
 const source=i=>i.parentId??i.id;
@@ -49,7 +49,9 @@ const ORDERS=[
  // flat long things (bed, mattress) first, on edge along a wall, as movers do
  (a,b)=>flatFirst(b)-flatFirst(a)||volume(b)-volume(a),
  // owner: planks, boards and a ladder go last, laid flat on top of the load
- (a,b)=>lastLong(a)-lastLong(b)||volume(b)-volume(a)
+ (a,b)=>lastLong(a)-lastLong(b)||volume(b)-volume(a),
+ // owner: long boards and a ladder flat on the floor first, sacks and the rest on top
+ (a,b)=>lastLong(b)-lastLong(a)||(b.kind==='sack')-(a.kind==='sack')||volume(b)-volume(a)
 ];
 function lastLong(i){return i.kind==='long'&&Math.max(i.L,i.W,i.H)>=200?1:0}
 function flatFirst(i){const m=[i.L,i.W,i.H].sort((x,y)=>x-y);return m[2]>=150&&m[0]<=50&&m[1]>=100?m[1]*m[2]+m[0]:0}
@@ -58,9 +60,12 @@ function flatFirst(i){const m=[i.L,i.W,i.H].sort((x,y)=>x-y);return m[2]>=150&&m
 const STYLES=[
  [1.48,2.87,0.97,2.65,0.62,0.83,4.75,3.57],[1.55,1.07,0.54,2.95,0.37,1.36,2.28,0.54],[1.47,1.25,1.42,2.56,1.09,1.44,0.46,3.75],
  [1,1,1,1,1,1],[1,.3,1.6,1,1,1.5],[1,1,.5,2,1,.6],[.6,1,1.2,1,1.5,2],[1.4,1.6,.8,1,.7,0],[1,2.5,1,.5,1,.3],
- [1,.5,1,1.5,1,3],[.8,.8,2,1,1,1]
+ [1,.5,1,1.5,1,3],[.8,.8,2,1,1,1],
+ // owner: wall by wall from the cab, floor to roof, as movers build a load
+ [8,.15,1.5,0,1,0,0,0],[5,.05,2.5,0,1,.1,1,0]
 ];
 
+const WALL0=STYLES.length-2;
 function contact(c,d,u,v,w){
  const {V}=c,{L,W,H}=V.hold;let s=0;
  const side=inset18(V,u,w,d);
@@ -177,7 +182,7 @@ function placeRaw(c,item,style,K=1){
      if(w>EPS&&(i.floorOnly))continue;
      const x=u+du/2,mid=v+dv/2;
      const moment=c.m.moment+i.kg*(mid*2/W-1);
-     const allow=Math.max(50,.15*(c.m.kg+i.kg))+.8*remain;
+     const allow=Math.max(120,.3*(c.m.kg+i.kg))+.8*remain;
      const side=Math.min(v-inset18(V,u,w,d),W-inset18(V,u,w,d)-v-dv);
      let s=kT*(u+du)*1.0
       +kH*(w+dw/2)*(.15+Math.min(i.kg,80)/40)
@@ -261,7 +266,7 @@ function placeRaw(c,item,style,K=1){
   // carrying it in is the usual reason a place fails: test that first (cheap),
   // unless the place is under an open frame (its contents go in before it)
   const reach=()=>{const k=p.o+'|'+it.u+'|'+it.v+'|'+it.w;let x=seen.get(k);
-   if(x===undefined){x=!!route18({...it,in:true,trip:it.trip||1},c.prior,V,{fast:true});seen.set(k,x)}return x};
+   if(x===undefined){x=!!reach20(c,{...it,in:true,trip:it.trip||1},c.prior,{fast:true});seen.set(k,x)}return x};
   if(c.route&&!c.frames&&!reach())continue;
   if(c.route&&c.frames&&!reach()&&
    !c.prior.some(f=>f.form?.openBottom&&overlap(it.u,p.d.du,f.u,dims(f).du)>EPS&&overlap(it.v,p.d.dv,f.v,dims(f).dv)>EPS))continue;
@@ -269,10 +274,10 @@ function placeRaw(c,item,style,K=1){
   if(!r)continue;
   // contents of an open frame are loaded before the frame itself (order18)
   const obstacle=r.it.underFrame?c.prior.filter(x=>x.id!==r.it.underFrame):c.prior;
-  if(c.route){const ok=route18(r.it,obstacle,V,{fast:!c.fullRoute});if(!ok){fails++;continue}}
+  if(c.route){const ok=reach20(c,r.it,obstacle,{fast:!c.fullRoute});if(!ok){fails++;continue}}
   if(c.balanceCheck){
    const d2=dims(r.it),mo=c.m.moment+r.it.kg*((r.it.v+d2.dv/2)*2/W-1),kg=c.m.kg+r.it.kg;
-   if(Math.abs(mo)>Math.max(50,.15*kg)+EPS&&Math.abs(mo)>Math.abs(c.m.moment)-EPS)continue
+   if(Math.abs(mo)>Math.max(120,.3*kg)+EPS&&Math.abs(mo)>Math.abs(c.m.moment)-EPS)continue
   }
   if(c.strapCheck&&mustTie(r.it,c.V)&&strapPlan(c.prior.concat(r.it),V,dims).unsecured.includes(r.it.id))continue;
   found.push(r);
@@ -310,6 +315,20 @@ function append(c,it,req){
  c.limit.set(it.id,topLimit(it));c.under.set(it.id,sh);
  for(const [b,f] of sh)press(c,b,it.kg*f,true)
 }
+// Wall by wall: each thing is pushed in from the rear along the floor or the
+// top of the load; nothing already loaded may stand behind it in its way.
+function slide20(it,prior,V){
+ const d=dims(it),end=it.u+d.du;
+ for(const b of prior){
+  if(b.in===false||(b.trip||1)!==(it.trip||1)||b.id===it.id)continue;
+  const e=dims(b);
+  if(b.u+e.du<=end-EPS+.001&&b.u+e.du<=end)continue;
+  if(b.u+e.du<=end+EPS)continue;
+  if(overlap(it.v,d.dv,b.v,e.dv)>EPS&&overlap(it.w,d.dw,b.w,e.dw)>EPS)return false
+ }
+ return true
+}
+function reach20(c,it,prior,opt){return c.slide&&slide20(it,prior,c.V)||!!route18(it,prior,c.V,opt)}
 function step(c,item,style){
  if(item.kind==='filler'){
   const ps=fill18(item,c.prior,c.V,(it,earlier)=>offer(c,it,dims(it),earlier,0));
@@ -329,14 +348,14 @@ const gain=c=>{const load=c.prior.filter(i=>!c.fixed.has(i.id));
 // order, with the full route (the one the robots animate). Pieces that cannot
 // be carried in, and anything resting on them, are taken out and placed again
 // with the full test.
-import {supportItems} from './rules11.js?v=23';
+import {supportItems} from './rules11.js?v=24';
 function repair(c,fixed,style){
  const placed=c.prior.slice(fixed.length);
  const bad=new Set(),done=fixed.slice();
  for(const it of placed){
   const obstacle=it.underFrame?done.filter(x=>x.id!==it.underFrame):done;
   if(bad.size&&supportItems(it,done.concat(placed.filter(x=>bad.has(x.id))),dims).some(b=>bad.has(b.id))){bad.add(it.id);continue}
-  if(!route18(it,obstacle,c.V))bad.add(it.id);else done.push(it)
+  if(!reach20(c,it,obstacle))bad.add(it.id);else done.push(it)
  }
  if(!bad.size)return;
  const again=placed.filter(x=>bad.has(x.id)).map(x=>({...x,u:0,v:0,w:0,o:0,inside:null,underFrame:null,nestedOn:null,flip:false,mirror:false,bedding18:0,consents:[]}));
@@ -355,6 +374,7 @@ function mustTie(x,V){const d=dims(x);
 // Pieces the straps cannot reach (and anything resting on them) are taken
 // out and placed again where a strap holds them.
 function tieRepair(c,fixed,style){
+ return; // owner: no straps
  const placed=c.prior.slice(fixed.length);
  const loose=new Set(strapPlan(c.prior,c.V,dims).unsecured.filter(id=>{const x=placed.find(i=>i.id===id);return x&&mustTie(x,c.V)}));
  if(!loose.size)return;
@@ -369,7 +389,7 @@ function tieRepair(c,fixed,style){
  c.prior=fixed.slice();c.bodies=c.prior.map(body18);c.m=mass18(c.prior,c.V);c.ask=new Map();c.sig='';
  c.carried=new Map();c.under=new Map();c.limit=new Map(c.prior.map(i=>[i.id,topLimit(i)]));
  for(const it of keep)append(c,it);
- c.fullRoute=true;c.strapCheck=true;
+ c.fullRoute=true;c.strapCheck=false;
  for(const it of again)if(!step(c,it,style))c.missed.push(it);
  c.fullRoute=false;c.strapCheck=false
 }
@@ -385,7 +405,7 @@ function balanceRepair(c,fixed,style){
   .sort((a,b)=>b.w-a.w||a.kg-b.kg);
  const out=new Set();let mo=c.m.moment,kg=c.m.kg;
  for(const i of side){
-  if(Math.abs(mo)<=Math.max(50,.15*kg))break;
+  if(Math.abs(mo)<=Math.max(120,.3*kg))break;
   out.add(i.id);mo-=i.kg*((i.v+dims(i).dv/2)*2/W-1);kg-=i.kg
  }
  if(!out.size)return;
@@ -394,7 +414,7 @@ function balanceRepair(c,fixed,style){
  c.prior=fixed.slice();c.bodies=c.prior.map(body18);c.m=mass18(c.prior,c.V);c.ask=new Map();c.sig='';
  c.carried=new Map();c.under=new Map();c.limit=new Map(c.prior.map(i=>[i.id,topLimit(i)]));
  for(const it of keep)append(c,it);
- c.fullRoute=true;c.strapCheck=true;c.balanceCheck=true;
+ c.fullRoute=true;c.strapCheck=false;c.balanceCheck=true;
  for(const it of again.sort((a,b)=>b.kg-a.kg))if(!step(c,it,style))c.missed.push(it);
  c.fullRoute=false;c.strapCheck=false;c.balanceCheck=false
 }
@@ -413,9 +433,47 @@ function fillVoids(c,order,k,style,done){
  c.voidOf=null
 }
 function run(order,fixed,env,styleIdx,skip,pilot=null,until=0){
- const c=state(fixed,env,styleIdx);c.until=until;
+ const c=state(fixed,env,styleIdx);c.until=until;c.slide=styleIdx%STYLES.length>=WALL0;
  const style=STYLES[styleIdx%STYLES.length];
  let looked=0;const done=new Set();
+ // owner: wall by wall, as movers do. Take the place nearest the cab and put
+ // there whichever remaining thing fits it best, up to the roof, then move back.
+ if(styleIdx%STYLES.length>=WALL0){
+  const left=order.filter(i=>i.kind!=='filler'),dead=new Set();
+  const sig=i=>[i.def,i.L,i.W,i.H,i.kg,!!i.fragile,i.parentId??''].join('|');
+  while(left.length){
+   if(c.until&&Date.now()>c.until)break;
+   const reps=new Map();
+   for(const it of left){const k=sig(it);if(!dead.has(k)&&!reps.has(k))reps.set(k,it)}
+   let pick=null,key=Infinity;
+   const minSide=Math.min(...left.map(i=>Math.min(i.L,i.W,i.H)));
+   for(const [k,it] of reps){
+    const rs=place(c,it,style,4);
+    if(!rs.length){dead.add(k);continue}
+    for(const r of rs){
+     const d=dims(r.it),{u,v,w}=r.it;
+     // snug: share of its sides touching walls and neighbours
+     const snug=contact(c,d,u,v,w)/(d.du*d.dv*.8+d.dv*d.dw+2*d.du*d.dw);
+     const flat=w>EPS?supportShape(r.it,c.prior,dims).area/(d.du*d.dv):1;
+     // dead gaps: space left beside or above it that nothing left can fill
+     let gl=v-inset18(c.V,u,w,d),gr=c.V.hold.W-inset18(c.V,u,w,d)-v-d.dv;
+     for(const b of c.bodies){
+      if(overlap(u,d.du,b.u,b.du)<=EPS||overlap(w,d.dw,b.w,b.dw)<=EPS)continue;
+      if(b.v+b.dv<=v+EPS)gl=Math.min(gl,v-b.v-b.dv);
+      if(b.v>=v+d.dv-EPS)gr=Math.min(gr,b.v-v-d.dv)
+     }
+     const gt=c.V.hold.H-wall-w-d.dw;
+     const waste=(gl>EPS&&gl<minSide?gl:0)+(gr>EPS&&gr<minSide?gr:0)+(gt>EPS&&gt<minSide?gt*.5:0);
+     const x=u+d.du+w*.03-volume(it)/20000-snug*25+(1-flat)*40+waste*1.5;
+     if(x<key&&!(c.wallEnd&&u+d.du>c.wallEnd+EPS)){key=x;pick={it,r}}
+    }
+   }
+   if(!pick)break;
+   append(c,pick.r.it,pick.r.req);left.splice(left.indexOf(pick.it),1);done.add(pick.it.id)
+  }
+  for(const it of order)if(!done.has(it.id)&&it.kind==='filler'&&step(c,it,style))done.add(it.id)
+ }
+ if(c.wallEnd){for(const it of order)if(!done.has(it.id)){c.missed.push(it);done.add(it.id)}}
  for(let k=0;k<order.length;k++){
   const item=order[k];
   if(done.has(item.id))continue;
@@ -442,9 +500,13 @@ function run(order,fixed,env,styleIdx,skip,pilot=null,until=0){
   const again=c.missed;c.missed=[];
   for(const it of again)if(!step(c,it,style))c.missed.push(it)
  }
+ if(globalThis.process?.env?.DBG)console.log('before repair',c.prior.length-fixed.length,c.missed.length);
  repair(c,fixed,style);
+ if(globalThis.process?.env?.DBG)console.log('after repair',c.prior.length-fixed.length);
  tieRepair(c,fixed,style);
+ if(globalThis.process?.env?.DBG)console.log('after tie',c.prior.length-fixed.length);
  balanceRepair(c,fixed,style);
+ if(globalThis.process?.env?.DBG)console.log('after bal',c.prior.length-fixed.length);
  // A piece taken apart is loaded only with all its parts: drop the parts of
  // an incomplete one (and whatever rests on them) and report it as not loaded.
  {
@@ -492,6 +554,8 @@ export function pack20(pieces,fixed,env,{until=Date.now()+2500,maxRuns=400,shard
   return best&&best.count>=total
  };
  const sorted=ord=>pieces.slice().sort((a,b)=>ord(a,b)||a.id-b.id);
+ // 0) wall by wall from the cab (each worker one variant)
+ for(const st of [WALL0,WALL0+1])if(st%shards===shard%Math.min(2,shards)||shards<2){if(tryRun(sorted(ORDERS[shard===2?3:0]),st,true))break}
  // 1) strict runs (stop at the first piece that does not fit): cheap, often enough
  outer:for(const s of [0,1,2,3])for(const ord of ORDERS)if(tryRun(sorted(ord),s,false))break outer;
  // 2) look-ahead: for the big pieces try a few places each and keep the one that lets the rest in

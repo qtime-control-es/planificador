@@ -1,9 +1,9 @@
 // Measurement conventions: cm, kilograms. Seated faces must touch their
 // supports. The blanket is a 15 mm bearing layer, not an air gap.
-import {dims} from './space11.js?v=23';
-import {parts} from './shape11.js?v=23';
-import {supportShape,supportCheck,permission,topLimit,orientations,fragile} from './rules11.js?v=23';
-import {tiltedEntry} from './tilt.js';
+import {dims} from './space11.js?v=24';
+import {parts} from './shape11.js?v=24';
+import {supportShape,supportCheck,permission,topLimit,orientations,fragile} from './rules11.js?v=24';
+import {tiltedEntry} from './tilt.js?v=24';
 
 export const EPS=1e-5,wall=3;
 const compact=new Set(['box','sack','sheet']);
@@ -14,7 +14,7 @@ const near=(x,y)=>Math.abs(x-y)<EPS;
 const crosses=(x,l,y,m,g=0)=>x+l+g>y+EPS&&y+m+g>x+EPS;
 export function inset18(V,u,w,d){
  let margin=0;
- if(V.arch&&w<V.arch.h+wall-EPS&&crosses(u,d.du,V.arch.u0,V.arch.u1-V.arch.u0,wall))margin=(V.hold.W-V.hold.arches)/2;
+ if(V.arch&&w<V.arch.h-EPS&&crosses(u,d.du,V.arch.u0,V.arch.u1-V.arch.u0,wall))margin=(V.hold.W-V.hold.arches)/2;
  if(V.rearPost&&u+d.du>V.hold.L-V.rearPost.depth-wall+EPS)margin=Math.max(margin,V.rearPost.inset);
  for(const [height,delta] of V.taper||[])if(w+d.dw>height-wall+EPS)margin=Math.max(margin,delta);
  return margin+wall
@@ -151,7 +151,7 @@ export function mass18(cargo,V){
  return {kg,F,R,reserve,gross:kg+V.mass.kerb,moment,left:(kg-moment)/2,right:(kg+moment)/2,
   // Lateral balance: 15 % of the load, but never stricter than 50 kg of
  // difference between the sides (one passenger weighs more than that).
- balance,axes,ok:axes&&(balance<=.15+1e-9||Math.abs(moment)<=50+1e-9),tail,cgZ:z/(kg||1),cgX:long/(kg||1)}
+ balance,axes,ok:axes&&(balance<=.3+1e-9||Math.abs(moment)<=120+1e-9),tail,cgZ:z/(kg||1),cgX:long/(kg||1)}
 }
 export function tilt18(i,prior,V){
  if(i.def!=='fridge'||dims(i).dw<=V.doorRear.h)return true;

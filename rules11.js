@@ -1,5 +1,5 @@
-import {forms,furnitureVoids} from './forms11.js?v=23';
-import {contactArea,nestValid,parts} from './shape11.js?v=23';
+import {forms,furnitureVoids} from './forms11.js?v=24';
+import {contactArea,nestValid,parts} from './shape11.js?v=24';
 // Dimensions in cm, rated load in kg. The numeric ratings are planning
 // defaults, not manufacturer ratings. All support limits apply cumulatively.
 const all=[0,1,2,3,4,5],up=[0,1],back=[0,1,2,3];
@@ -57,6 +57,12 @@ export function overlapArea(a,b,dims){
 // neighbouring faces up to 3 cm lower. Never sink into a taller support.
 export const soft=i=>!fragile(i)&&(i.flexibleFlat??(i.soft===true||['mattress','rug','blanket','duvet'].includes(i.def)));
 export const LEVEL=3;
+// the van whose wheel arches can carry load (set by the solver for its vehicle)
+let HOLD18=null;
+// owner: things stand on the wheel arches, up to 100 kg on each
+export function hold18(V){HOLD18=V?.arch?V:null}
+export const ARCH18=Object.freeze({id:-918,def:'arch',kind:'fixture',kg:1e6,topKg:100,o:0,u:0,v:0,w:0,L:1,W:1,H:1,in:true});
+export const ARCH18R=Object.freeze({...ARCH18,id:-919});
 const eps=.0001;
 function measure(rects){
  // A projection can cover the same area twice, e.g. a cabinet door
@@ -139,6 +145,18 @@ function supportShapeRaw(it,prior,dims){
    }
   }
  }
+ // owner: the tops of the wheel arches carry boxes like any shelf
+ const A=HOLD18?.arch;
+ if(A&&Math.abs(it.w-A.h)<=LEVEL+eps){
+  const band=(HOLD18.hold.W-HOLD18.hold.arches)/2,W=HOLD18.hold.W;
+  for(const [y0a,y1a] of [[0,band],[W-band,W]])for(const p of bottom){
+   const x0=Math.max(p.u,A.u0),x1=Math.min(p.u+p.du,A.u1),y0=Math.max(p.v,y0a),y1=Math.min(p.v+p.dv,y1a);
+   if(x1-x0<=eps||y1-y0<=eps)continue;
+   grounded=true;back=Math.min(back,x0-it.u);front=Math.min(front,it.u+d.du-x1);
+   left=Math.min(left,y0-it.v);right=Math.min(right,it.v+d.dv-y1);
+   rects.push({x0,x1,y0,y1,z:A.h,owner:y0a?ARCH18R:ARCH18})
+  }
+ }
  const {area,shares}=measure(rects),overhang=[back,front,left,right].map(n=>Math.max(0,n));
  const flexible=soft(it),maxOverhang=Math.max(...overhang);
  // An irregular item supported only at one end can meet the numeric
@@ -218,4 +236,4 @@ export function supportCheck(it,prior,dims){
  }
  return true
 }
-export {parts,sofaVolume} from './shape11.js?v=23';
+export {parts,sofaVolume} from './shape11.js?v=24';

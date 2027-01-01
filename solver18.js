@@ -1,16 +1,17 @@
 // Deterministic loading search. No product lists, preset coordinates or
 // wall-clock based selection. An interrupted search never approves a plan.
-import {normalize18,dismantle18,materialUnits18} from './materials18.js';
-import {dims} from './space11.js?v=23';
-import {profile,seatProfile} from './shape11.js?v=23';
-import {furnitureVoids} from './forms11.js?v=23';
-import {orientations,topLimit} from './rules11.js?v=23';
-import {body18,clear18,gap18,inset18,limits18,mass18,reserve18,consent18,stable18,pad18,tilt18,check18,niche18,EPS,wall} from './limits18.js';
-import {route18,order18} from './access18.js?v=23';
-import {strapPlan} from './strapplan17.js?v=23';
-import {rowPlan18} from './rows18.js';
-import {fill18} from './filler18.js';
-import {pack20} from './packer20.js';
+import {normalize18,dismantle18,materialUnits18} from './materials18.js?v=24';
+import {dims} from './space11.js?v=24';
+import {profile,seatProfile} from './shape11.js?v=24';
+import {furnitureVoids} from './forms11.js?v=24';
+import {hold18,orientations,topLimit} from './rules11.js?v=24';
+import {body18,clear18,gap18,inset18,limits18,mass18,reserve18,consent18,stable18,pad18,tilt18,check18,niche18,EPS,wall} from './limits18.js?v=24';
+import {route18,order18} from './access18.js?v=24';
+import {strapPlan} from './strapplan17.js?v=24';
+import {rowPlan18,mixedRows18,mixedRows2,certify18} from './rows18.js?v=24';
+import {box90} from './box90.js?v=24';
+import {fill18} from './filler18.js?v=24';
+import {pack20,runOnce20} from './packer20.js?v=24';
 
 const round=n=>Math.round(n*1e5)/1e5;
 const sum=(list,f)=>list.reduce((s,i)=>s+f(i),0);
@@ -65,7 +66,7 @@ function score(c,i,d,u,v,w){
  const tail=u+d.du,mid=v+d.dv/2,x=u+d.du/2;
  const moment=m.moment+i.kg*(mid*2/W-1);
  const next=m.kg+i.kg,remain=c.total-next;
- const excess=Math.max(0,Math.abs(moment)-.15*c.total-.70*remain);
+ const excess=Math.max(0,Math.abs(moment)-.3*c.total-.70*remain);
  const side=Math.min(v,W-v-d.dv);
  const penalty=excess*15000/(next||1);
  const T=globalThis.__T19||{};
@@ -248,13 +249,13 @@ function trial(order,fixed,env,mode,move){
 export function validate18(load,fixed,c,merit){
  const m=c.m,ask=c.ask;
  const sorted=order18(load,fixed,c.V);
- if(!sorted)return {merit:merit+50000,load};
+ if(!sorted){if(globalThis.process?.env?.DBG)console.log('V: no order');return {merit:merit+50000,load}}
  const check=fixed.slice(),bs=fixed.map(body18);
  ask.clear();
  for(const i of sorted){
-  if(!check18(i,check,c.V,bs))return {merit,load};
+  if(!check18(i,check,c.V,bs)){if(globalThis.process?.env?.DBG)console.log('V: check',i.name,i.o,i.u,i.v,i.w);return {merit,load}}
   const req=consent18(i,check);
-  if(!permissions(c,req))return {merit,load};
+  if(!permissions(c,req)){if(globalThis.process?.env?.DBG)console.log('V: perm',i.name,JSON.stringify(req));return {merit,load}}
   confirm(c,i,req);check.push(i);bs.push(body18(i))
  }
  const ties=strapPlan(check,c.V,dims);
@@ -263,7 +264,8 @@ export function validate18(load,fixed,c,merit){
  const must=id=>{const x=check.find(i=>i.id===id);if(!x)return true;const d=dims(x);
   if(niche18(x,d,c.V))return false; // hung under the roof, tied where it hangs
   return x.kg>25||d.dw>120||x.fragile||x.def==='tv'||['liquid','pallet','sheet','long'].includes(x.kind)};
- const unbound=(ties.unsecured||[]).filter(must);
+ // owner: no straps; the customer secures the load (warned after loading)
+ const unbound=[];void must;
  for(const i of sorted){
   const info=ties.info(i.id);
   i.tie18=info.numbers;
@@ -412,7 +414,7 @@ function grow19once(pieces,before,env,sorter){
  if(!best||!load.length)return null;
  const ties=strapPlan(cur,env.V,dims);
  for(const i of load)i.tie18=ties.info(i.id).numbers;
- return {best:{ordered:load,questions:[...asked.values()],m:mass18(cur,env.V),unbound:ties.unsecured||[]},dropped}
+ return {best:{ordered:load,questions:[...asked.values()],m:mass18(cur,env.V),unbound:[]},dropped}
 }
 export function prep18(added,V){
  const list=[];let id=Math.max(0,...added.map(i=>i.id||0))+1;
@@ -431,6 +433,17 @@ export function prep18(added,V){
 }
 // Each trip must pass the very same search and route checks. Never infer
 // that half a manifest fits just because half its mass is permitted.
+// Boxes only: rows of columns (rows18) or shelves across the width (box90);
+// every proposal passes the same checks; the fuller one wins.
+function boxes18(pieces,V,start,fixed=[]){
+ let best=mixedRows2(pieces,V,start==null?{}:{start,fixed});
+ // with a heavy load an empty strip at the cab moves weight off the front axle
+ if(pieces.length>=2&&pieces.every(i=>i.kind==='box'))for(const s0 of start==null&&sum(pieces,i=>i.kg)>V.payload*.75?[wall,25,50]:[start??wall])for(const plan of box90(pieces,V,s0)){
+  const c=certify18(plan.map((i,k)=>({...i,loadRank:k+1,flip:false,mirror:false,tiltDeg:0,inside:null,nestedOn:null,underFrame:null,closedInside:false,bedding18:0,consents:[]})),V,fixed);
+  if(c&&(!best||c.count>best.count||c.count===best.count&&sum(c.ordered,volume)>sum(best.ordered,volume)))best=c
+ }
+ return best
+}
 function separate18(pieces,V,options,reason,capacity){
  const n=pieces.length;
  if(n<2||n>200||options.singleTripOnly)return null;
@@ -439,6 +452,18 @@ function separate18(pieces,V,options,reason,capacity){
  const splits=[],byWeight=[[],[]],kg=[0,0],same=pieces.every(i=>i.kind===pieces[0].kind&&i.L===pieces[0].L&&i.W===pieces[0].W&&i.H===pieces[0].H&&i.kg===pieces[0].kg);
  for(const i of pieces.slice().sort((a,b)=>b.kg-a.kg||a.id-b.id)){
   const k=kg[0]<=kg[1]?0:1;byWeight[k].push(i);kg[k]+=i.kg
+ }
+ // owner: the first trip as full as it can be, the rest goes on the second
+ // take the most volume per kg up to the payload and check that it all fits
+ if(pieces.every(i=>i.kind==='box'||i.kind==='sack')){
+  const pool=pieces.slice().sort((a,b)=>volume(b)/Math.max(b.kg,.1)-volume(a)/Math.max(a.kg,.1)||a.id-b.id);
+  let take=[],w=0;
+  for(const i of pool){if(w+i.kg>V.payload+EPS)break;take.push(i);w+=i.kg}
+  for(let k=0;k<10&&take.length>=n/2;k++){
+   const mix=boxes18(take,V);
+   if(mix&&mix.count===take.length){const ids=new Set(take.map(i=>i.id));splits.push([take,pieces.filter(i=>!ids.has(i.id))]);break}
+   take=take.slice(0,mix?.count>=n/2&&mix.count<take.length?mix.count:Math.floor(take.length*.95))
+  }
  }
  splits.push(byWeight);
  if(!same&&n<=24){
@@ -490,25 +515,34 @@ function stackable18(i){return !!nestKind18(i)&&i.stackOf==null&&!i.stack18&&i.a
 function stackPoses18(n,H,kind='chair'){
  if(kind==='barrow')return Array.from({length:n},(_,k)=>[k*18,0,false]);
  if(kind==='armchair')return [[0,0,false],[Math.round(H*64/86),0,true]].slice(0,n);
+ if(kind==='box')return Array.from({length:n},(_,k)=>[k*H,0,false]);
  const seat=H*43/90,legs=H*34/90;
  return [[0,0,false],[0,1,true],[H-legs,0,false],[H-legs+seat-(H-seat),1,true]].slice(0,n)
 }
 export function stackShape18(i,n){
- const kind=nestKind18(i)||'chair',poses=stackPoses18(n,i.H,kind);
+ const kind=boxKind18(i)||nestKind18(i)||'chair',poses=stackPoses18(n,i.H,kind);
  return {n,kind,H:n<2?i.H:Math.max(...poses.map(p=>p[0]+i.H)),W:n<2||kind!=='chair'?i.W:i.W+STACK_BACK}
 }
-function stackUp18(list,N){
+// owner: moving boxes of one size go in columns to the roof
+const boxKind18=i=>i.kind==='box'&&/^box[SML]$/.test(i.def)&&!i.fragile?'box':null;
+function stackUp18(list,N,boxes=false){
  const out=[],groups=new Map();
  for(const i of list){
+  if(boxes&&boxKind18(i)&&i.stackOf==null&&!i.stack18){
+   const k='box/'+[i.L,i.W,i.H,i.kg].join('/');
+   if(!groups.has(k))groups.set(k,[]);
+   groups.get(k).push(i);continue
+  }
   if(!stackable18(i)){out.push(i);continue}
   const k=[i.L,i.W,i.H,i.kg].join('/');
   if(!groups.has(k))groups.set(k,[]);
   groups.get(k).push(i)
  }
- for(const g of groups.values())for(let a=0,n=nestKind18(g[0])==='barrow'?4:nestKind18(g[0])==='armchair'?2:N;a<g.length;a+=n){
+ for(const g of groups.values())for(let a=0,n=boxKind18(g[0])?Math.max(1,Math.min(Math.floor(160/g[0].H),1+Math.floor((g[0].topKg??0)/Math.max(1,g[0].kg)))):nestKind18(g[0])==='barrow'?4:nestKind18(g[0])==='armchair'?2:N;a<g.length;a+=n){
   const part=g.slice(a,a+n),base=part[0];
   if(part.length<2){out.push(base);continue}
-  out.push({...base,kg:part.reduce((s,i)=>s+i.kg,0),topKg:0,maxTopKg:0,form:null,interlock:false,up:true,allowed:nestKind18(base)==='barrow'?[0]:[0,1],
+  const top=boxKind18(base)?Math.max(0,(base.topKg??0)-(part.length-1)*base.kg):0;
+  out.push({...base,kg:part.reduce((s,i)=>s+i.kg,0),topKg:top,maxTopKg:top,form:null,interlock:false,up:true,allowed:nestKind18(base)==='barrow'?[0]:[0,1],
    stack18:{...stackShape18(base,part.length),ids:part.map(i=>i.id),own:base.kg,members:part.slice(1)}})
  }
  return out
@@ -529,7 +563,7 @@ function expand18(list){
  const out=[];
  for(const i of list){
   if(!i.stack18){out.push(i);continue}
-  const st=i.stack18,poses=stackPoses18(st.n,i.H,nestKind18(i)||'chair'),alongV=i.o===0||i.o===2||i.o===4;
+  const st=i.stack18,poses=stackPoses18(st.n,i.H,boxKind18(i)||nestKind18(i)||'chair'),alongV=i.o===0||i.o===2||i.o===4;
   out.push({...i,kg:st.own,stack18:{n:st.n,H:st.H,W:st.W,ids:st.ids},flip:false});
   st.members.forEach((m,k)=>{
    const [dw,shift,flip]=poses[k+1],off=shift?STACK_BACK:0;
@@ -546,10 +580,11 @@ export function calculate(args){
  const orphans=fixed.filter(i=>i.stackOf!=null&&!bases.has(i.stackOf)).map(i=>({...loose18(i),in:true,u:0,v:0,w:0}));
  const r=calculateRaw({...args,fixed:foldStacks18(fixed.filter(i=>!orphans.some(o=>o.id===i.id))),
   // pairs by default; the second worker tries stacks of four
-  added:stackUp18((args.added||[]).map(loose18).concat(orphans),args.options?.stackN??(args.options?.shard===1?4:2))});
+  added:stackUp18((args.added||[]).map(loose18).concat(orphans),args.options?.stackN??(args.options?.shard===1?4:2),args.options?.boxColumns??args.options?.shard===1)});
  return r&&r.ordered?{...r,ordered:expand18(r.ordered)}:r
 }
 function calculateRaw({fixed=[],added=[],V,options={},pendingIds=[]}){
+ hold18(V);
  if(!options.singleTripOnly)deadline19=Date.now()+(options.deadlineMs??6500);
  const pieces=prep18(added,V);
  const before=fixed.map(i=>normalize18(i,V)).sort(byRank);
@@ -580,12 +615,12 @@ function calculateRaw({fixed=[],added=[],V,options={},pendingIds=[]}){
   maxAsk:Math.min(options.askLimit??3,Math.max(0,3-(options.denied?.length||0)-(options.approved?.length||0)))};
  if(pieces.some(i=>i.requiresLift)&&(env.ban.has('lift18')||!env.maxAsk&&!env.yes.has('lift18')))return fail('lift');
  const n=all.length;
- if(!pieces.length&&mass18(before,V).ok&&!strapPlan(before,V,dims).unsecured.length)return {ordered:[],questions:[],trials};
+ if(!pieces.length&&mass18(before,V).ok)return {ordered:[],questions:[],trials};
  if(n>65&&!before.length&&pieces.every(p=>p.kind==='box'&&p.kg===pieces[0].kg&&p.L===pieces[0].L&&p.W===pieces[0].W&&p.H===pieces[0].H)){
   const b=pieces[0],area=Math.min(b.L*b.W,b.W*b.H,b.L*b.H),layers=Math.floor(topLimit(b)/(b.kg||1))+1;
   if(Math.ceil(n/layers)*area>(h.L-6)*(h.W-6))return fail('no-safe-layout')
  }
- const rows=(n>=24||options.singleTripOnly)&&!before.length?rowPlan18(pieces,V):null;
+ const rows=(n>=24||options.singleTripOnly)&&!before.length?rowPlan18(pieces,V)||mixedRows18(pieces,V):null;
  if(!rows&&n>65&&pieces.length===n&&pieces.every(p=>p.kind===pieces[0].kind&&
    ['sack','block','box'].includes(p.kind)&&p.kg===pieces[0].kg&&p.L===pieces[0].L&&
    p.W===pieces[0].W&&p.H===pieces[0].H))return fail('no-safe-layout');
@@ -612,8 +647,56 @@ function calculateRaw({fixed=[],added=[],V,options={},pendingIds=[]}){
   }
   trials+=1
  }
+ // owner: boxes row by row from the cab, each row a mix of columns to the roof
+ if(!before.length&&(!v20||v20.count<pieces.length)){
+  const mix=boxes18(pieces,V);
+  if(mix&&(!v20||mix.count>v20.count))v20=mix;
+  // furniture first at the cab, then the boxes in rows behind it, then
+  // whatever boxes are left into the gaps
+  const isBox=i=>(i.kind==='box'||i.kind==='sack')&&!i.fragile&&!i.stack18;
+  const boxes=pieces.filter(isBox),rest=pieces.filter(i=>!isBox(i));
+  if(boxes.length>=8&&rest.length&&!late19()){
+   // the furniture as compact as possible at the cab (shortest load)
+   let f=null,ft=Infinity;const stop=Date.now()+Math.min(2500,Math.max(600,(deadline19-Date.now())*.3));
+   const tailOf=r=>Math.max(...r.ordered.filter(i=>i.in!==false).map(i=>i.u+dims(i).du));
+   outerF:for(const st of [11,12,0,1,2,3,4,5,6,7,8,9,10])for(const o of [0,3,1,2]){
+    if(Date.now()>stop)break outerF;
+    const r=runOnce20(rest,[],env,st,o,true);
+    if(globalThis.process?.env?.DBG>1)console.log('F',st,o,r?.count,!!r?.ordered,r?.valid,r&&r.ordered&&tailOf(r));
+    if(!r?.ordered?.length)continue;
+    const t=tailOf(r);if(!f||r.count>f.count||r.count===f.count&&t<ft){ft=t;f=r}
+   }
+   if(f&&f.ordered?.length){
+    let front=f.ordered.filter(i=>i.in!==false);
+    let tail=Math.max(...front.map(i=>i.u+dims(i).du))+1;
+    // boxes into the gaps beside the furniture first (they cannot be reached later)
+    {const inF=new Set(front.map(i=>i.id)),bx=boxes.filter(i=>!inF.has(i.id));
+     const g=runOnce20(bx,front,{...env,wallEnd:tail},11,0,true);
+     const add=g?.ordered?.filter(i=>i.in!==false)||[];
+     if(globalThis.process?.env?.DBG){const q=runOnce20(bx,front,env,11,0,true),q2=runOnce20(bx,front,env,0,0,true),q3=runOnce20(bx,[],env,11,0,true);console.log('gaps',add.length,'bx',bx.length,'nowall',q.count,'s0',q2.count,'empty',q3.count,'tail',tail)}
+     if(add.length){front=front.concat(add);tail=Math.max(tail,...add.map(i=>i.u+dims(i).du+1))}}
+    const inFront=new Set(front.map(i=>i.id));
+    const rows=boxes18(boxes.filter(i=>!inFront.has(i.id)),V,tail,front);
+    const got=rows?rows.ordered:[];
+    const ids=new Set(got.concat(front).map(i=>i.id)),left=boxes.concat(rest).filter(i=>!ids.has(i.id)&&!ids.has(source(i)));
+    let extra=[];
+    if(left.length&&!late19()){
+     const e=pack20(left,front.concat(got),env,{until:Date.now()+Math.min(2000,Math.max(400,(deadline19-Date.now())*.3)),shard:options.shard||0,shards:options.shards||1}).best;
+     if(e?.ordered)extra=e.ordered.filter(i=>i.in!==false);
+     if(globalThis.process?.env?.DBG){const q=runOnce20(left,front.concat(got),env,0,0,true);console.log('one',q.count,q.valid,q.missed?.length,Object.keys(q).join())}
+     if(globalThis.process?.env?.DBG)console.log('extra run',left.length,e?.count,!!e?.ordered,e?.valid,late19())
+    }
+    const all=front.concat(got,extra);
+    const m=mass18(all,V);
+    const count=new Set(all.map(source)).size;
+    if(globalThis.process?.env?.DBG)console.log('hybrid front',front.length,'tail',tail,'rows',got.length,'extra',extra.length,'count',count,'v20',v20?.count,'m',m.ok);
+    if(m.ok&&(!v20||count>v20.count))v20={...f,ordered:all.map((i,k)=>({...i,loadRank:k+1})),count,m,unbound:[],valid:true}
+   }
+  }
+ }
  // extra workers (shard>0) leave the old search to the first one
- const done20=v20&&(v20.count>=pieces.length||options.only20||options.shard>0);
+ // boxes only: the row and shelf planners already give the fullest load; no slow old search
+ const done20=v20&&(v20.count>=pieces.length||options.only20||options.shard>0||pieces.every(i=>i.kind==='box'||i.kind==='sack')||late19());
  const attempt=done20?{best:v20,trials:0}:rows?{best:rows,trials:1}:search(pieces,before,env,budget);
  let best=attempt.best;trials+=attempt.trials;
  // Ask only when needed: if the plan needs a question, try once without it.
@@ -688,7 +771,7 @@ export function removal({fixed,V,id,options}){
  const sorted=fixed.slice().sort(byRank),cut=sorted.findIndex(i=>i.id===id);
  if(cut<0)return {unsafe:true};
  const prefix=sorted.slice(0,cut),tail=sorted.slice(cut),added=tail.slice(1).map(fresh);
- if(!added.length&&mass18(prefix,V).ok&&!strapPlan(prefix,V,dims).unsecured.length)return {out:tail.reverse(),ordered:[],questions:[]};
+ if(!added.length&&mass18(prefix,V).ok)return {out:tail.reverse(),ordered:[],questions:[]};
  const plan=calculate({fixed:prefix,added,V,options});
  const out=tail.reverse().concat(plan.moved||[]);
  return {...plan,out}

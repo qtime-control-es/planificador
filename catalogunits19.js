@@ -1,7 +1,7 @@
 // Catalogue adapter. Keep the pack on the load list and recover the
 // customer's original unit, including edits, whenever the pencil is used.
-import {BUILD19,GROUP19} from './buildcatalog19.js';
-import {materialUnits18} from './materials18.js';
+import {BUILD19,GROUP19} from './buildcatalog19.js?v=24';
+import {materialUnits18} from './materials18.js?v=24';
 export const stock19=new Map(BUILD19.map(d=>[d.id,d]));
 export const normalized19=s=>String(s||'').toLowerCase().normalize('NFD')
  .replace(/\p{M}/gu,'').replace(/ё/g,'е').replace(/²/g,'2').replace(/(\d),(\d)/g,'$1.$2')
