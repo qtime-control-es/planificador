@@ -1,10 +1,10 @@
-import {forms,furnitureVoids} from './forms11.js?v=21';
-import {contactArea,nestValid,parts} from './shape11.js?v=21';
+import {forms,furnitureVoids} from './forms11.js?v=23';
+import {contactArea,nestValid,parts} from './shape11.js?v=23';
 // Dimensions in cm, rated load in kg. The numeric ratings are planning
 // defaults, not manufacturer ratings. All support limits apply cumulatively.
 const all=[0,1,2,3,4,5],up=[0,1],back=[0,1,2,3];
 const caps={
- sofa:145,fridge:30,washer:30,wardrobe:40,boxS:15,boxM:25,boxL:30,
+ sofa:145,fridge:30,washer:30,wardrobe:40,boxS:30,boxM:45,boxL:50,
  mattress:10,rug:0,tv:0,bike:0,armchair:20,chair:0,microwave:0,
  table:35,bed:90,dresser:40,suitcase:15,pallet:1000,own:0
 };
@@ -12,7 +12,9 @@ export const fragile=i=>!!i.fragile||i.def==='tv';
 export function orientations(i){
  if(Array.isArray(i.allowed))return i.allowed.filter(o=>all.includes(o));
  switch(i.def){
-  case 'fridge':case 'washer':case 'tv':case 'microwave':return up;
+  case 'fridge':case 'washer':case 'microwave':return up;
+  // a TV stands upright; lying flat on boxes, wrapped in a blanket, only if the owner agrees
+  case 'tv':return back;
   case 'rug':return [0,1];
   // A wardrobe may also lie on its side (the strong side panel), as movers do.
   case 'wardrobe':return all;
@@ -39,6 +41,7 @@ export function permission(it,supports=[]){
  if(it.def==='wardrobe'&&it.o>=4)ask('wardrobeSide');
  else if(it.def==='wardrobe'&&it.o>=2)ask('wardrobeBack');
  if(it.def==='bike'&&it.o>=2)ask('bikeFlat');
+ if(it.def==='tv'&&it.o>=2)ask('tvFlat');
  if(it.def==='fridge'&&it.tiltDeg>0)ask('fridgeTilt');
  const sofa=supports.find(b=>b.def==='sofa');
  if(it.flip)ask('sofaFlip',supports.find(i=>i.id===it.nestedOn));
@@ -148,7 +151,10 @@ function supportShapeRaw(it,prior,dims){
   }
   balanced=cx/m>=back-eps&&cx/m<=d.du-front+eps&&cy/m>=left-eps&&cy/m<=d.dv-right+eps
  }
- const ok=(!feet||feet.size===bottom.length)&&balanced&&grounded&&base>0&&area+eps>=base*(flexible?.5:.7)&&(!flexible||maxOverhang<=30+eps)&&[...shares.keys()].every(i=>topLimit(i)>0);
+ // owner: a plank, a ladder or a board lying flat bridges two supports, as movers lay them
+ const bridge=(it.kind==='long'||it.kind==='sheet'||it.kind==='panel')&&it.o===0&&d.du>=120&&rects.length>0&&
+  Math.min(...rects.map(r=>r.x0))-it.u<=d.du*.3&&it.u+d.du-Math.max(...rects.map(r=>r.x1))<=d.du*.3&&area+eps>=base*.15;
+ const ok=(!feet||feet.size===bottom.length)&&balanced&&grounded&&base>0&&(bridge||area+eps>=base*(flexible?.4:.7))&&(!flexible||maxOverhang<=30+eps)&&[...shares.keys()].every(i=>topLimit(i)>0);
  return {area,base,ok,shares,overhang,maxOverhang}
 }
 // Legacy/manual insertion passes cuboids with no catalogue handles.
@@ -212,4 +218,4 @@ export function supportCheck(it,prior,dims){
  }
  return true
 }
-export {parts,sofaVolume} from './shape11.js?v=21';
+export {parts,sofaVolume} from './shape11.js?v=23';

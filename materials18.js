@@ -1,8 +1,8 @@
 // Worker-only material properties. Never mutate the catalogue, even when
 // makeItem supplied shared forms / allowed arrays. Lengths in cm, mass in kg.
-import {properties,sofaVolume} from './rules11.js?v=21';
+import {properties,sofaVolume} from './rules11.js?v=23';
 
-const boxLimits = {boxS:15,boxM:25,boxL:30};
+const boxLimits = {boxS:30,boxM:45,boxL:50}; // owner: movers stack moving boxes to the roof
 const furniture = new Set(['sofa','armchair','chair','dresser','wardrobe','table','bed']);
 const kinds = new Set(['long','sheet','sack','block','pallet','liquid','filler','panel','furniture','box','ordinary']);
 const flat = [0,1];
@@ -50,7 +50,7 @@ export function normalize18(item,V){
   sack:{allowed:flat,maxLayers:6,topKg:5*kg},
   block:{allowed:flat,maxStackCm:80,topKg:Math.max(0,Math.floor(80/i.H)-1)*kg},
   pallet:{allowed:flat,floorOnly:true,requiresLift:true,topKg:0},
-  liquid:{allowed:flat,floorOnly:true,wallOnly:true,topKg:0},
+  liquid:{allowed:flat,topKg:20}, // owner: a closed bucket goes anywhere upright, a light thing on its lid
   filler:{allowed:[0,1,2,3,4,5],compressible:true,topKg:0},
   panel:{allowed:[0,1,2],lowFlat:true,topKg:i.parent?.kg??kg},
   box:{topKg:boxLimits[def]??15}

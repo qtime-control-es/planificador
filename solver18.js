@@ -1,13 +1,13 @@
 // Deterministic loading search. No product lists, preset coordinates or
 // wall-clock based selection. An interrupted search never approves a plan.
 import {normalize18,dismantle18,materialUnits18} from './materials18.js';
-import {dims} from './space11.js?v=21';
-import {profile,seatProfile} from './shape11.js?v=21';
-import {furnitureVoids} from './forms11.js?v=21';
-import {orientations,topLimit} from './rules11.js?v=21';
+import {dims} from './space11.js?v=23';
+import {profile,seatProfile} from './shape11.js?v=23';
+import {furnitureVoids} from './forms11.js?v=23';
+import {orientations,topLimit} from './rules11.js?v=23';
 import {body18,clear18,gap18,inset18,limits18,mass18,reserve18,consent18,stable18,pad18,tilt18,check18,niche18,EPS,wall} from './limits18.js';
-import {route18,order18} from './access18.js?v=21';
-import {strapPlan} from './strapplan17.js?v=21';
+import {route18,order18} from './access18.js?v=23';
+import {strapPlan} from './strapplan17.js?v=23';
 import {rowPlan18} from './rows18.js';
 import {fill18} from './filler18.js';
 import {pack20} from './packer20.js';
@@ -484,10 +484,12 @@ function separate18(pieces,V,options,reason,capacity){
 const STACK_BACK=13;
 // Things that nest: chairs (every second one upside down), wheelbarrows
 // (tub in tub, each one 18 cm higher). Poses: [rise cm, shifted back, upside down].
-const nestKind18=i=>i.def==='chair'?'chair':(i.def==='barrow'||i.m==='barrow')?'barrow':null;
+// armchairs: two as a pair, the second upside down resting on the armrests (movers' way)
+const nestKind18=i=>i.def==='chair'?'chair':i.def==='armchair'?'armchair':(i.def==='barrow'||i.m==='barrow')?'barrow':null;
 function stackable18(i){return !!nestKind18(i)&&i.stackOf==null&&!i.stack18&&i.areaM2==null&&i.quantity==null&&i.qty==null&&i.count==null}
 function stackPoses18(n,H,kind='chair'){
  if(kind==='barrow')return Array.from({length:n},(_,k)=>[k*18,0,false]);
+ if(kind==='armchair')return [[0,0,false],[Math.round(H*64/86),0,true]].slice(0,n);
  const seat=H*43/90,legs=H*34/90;
  return [[0,0,false],[0,1,true],[H-legs,0,false],[H-legs+seat-(H-seat),1,true]].slice(0,n)
 }
@@ -503,7 +505,7 @@ function stackUp18(list,N){
   if(!groups.has(k))groups.set(k,[]);
   groups.get(k).push(i)
  }
- for(const g of groups.values())for(let a=0,n=nestKind18(g[0])==='barrow'?4:N;a<g.length;a+=n){
+ for(const g of groups.values())for(let a=0,n=nestKind18(g[0])==='barrow'?4:nestKind18(g[0])==='armchair'?2:N;a<g.length;a+=n){
   const part=g.slice(a,a+n),base=part[0];
   if(part.length<2){out.push(base);continue}
   out.push({...base,kg:part.reduce((s,i)=>s+i.kg,0),topKg:0,maxTopKg:0,form:null,interlock:false,up:true,allowed:nestKind18(base)==='barrow'?[0]:[0,1],
@@ -636,6 +638,17 @@ function calculateRaw({fixed=[],added=[],V,options={},pendingIds=[]}){
     best=next.best;extras={pending:tail.filter(i=>pending.has(i.id)).map(i=>i.id),moved,extra:{min:Math.max(1,moved.length),max:Math.max(2,moved.length*2)}};
     break
    }
+  }
+ }
+ // owner: if the new things do not fit around the load, the crew takes it all out
+ // and loads everything again in a better order (the mover-style packer, whole load)
+ if(!best&&before.length&&pieces.length&&options.engine!=='v18'&&!before.some(i=>i.strap)){
+  const again=before.map(fresh).concat(pieces);
+  const ms=Math.max(1500,(deadline19-Date.now())*.9);
+  const w=pack20(again,[],env,{until:Date.now()+ms,shard:options.shard||0,shards:options.shards||1}).best;
+  if(w&&w.count>=again.length){
+   best=w;const moved=before.slice().reverse();
+   extras={pending:[],moved,extra:{min:Math.max(1,moved.length),max:Math.max(2,moved.length*2)}}
   }
  }
  if(!best){

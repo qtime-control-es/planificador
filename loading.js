@@ -1,10 +1,10 @@
 // One door reservation belongs to a single item, including team lifts.
 // Pending cargo cannot be used as a support or as an obstacle yet.
-import {lowerFrame,planEntry} from './entry.js?v=21';
+import {lowerFrame,planEntry} from './entry.js?v=23';
 import {tiltedEntry} from './tilt.js';
-import {yawEntry} from './yaw11.js?v=21';
-import {parts,sofaRoute} from './shape11.js?v=21';
-import {supportCheck} from './rules11.js?v=21';
+import {yawEntry} from './yaw11.js?v=23';
+import {parts,sofaRoute} from './shape11.js?v=23';
+import {supportCheck} from './rules11.js?v=23';
 const team=new Set(['sofa','fridge','washer','wardrobe','bed','mattress']);
 export function oneWorker(it,d) {
  return it.kg>0 && it.kg<=40 && Math.max(d.du,d.dv,d.dw)<=120 &&
@@ -30,7 +30,7 @@ export function nextCycle(queue,items,V,dims,toWorld){
   options.lane=offset?it.v:(V.hold.W-dim.dv)/2
  }
  let route=lowerFrame(it,settled,V,dims,{...options,onlyDoor:null},toWorld)||sofaRoute(it,settled,V,dims,toWorld);
- if(!route&&it.flip)return null;
+ if(!route&&it.flip&&it.def==='sofa')return null;
  route=route||yawEntry(it,settled,V,dims,toWorld)||planEntry(it,settled,V,dims,options,toWorld);
  if(!route&&it.def==='fridge'&&it.tiltDeg>0&&it.tiltDeg<=45.00001){
   route=tiltedEntry(it,settled,V,dims,toWorld);

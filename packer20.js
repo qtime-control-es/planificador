@@ -4,13 +4,13 @@
 // опускается на то, что под ней). Все проверки — те же, что у solver18:
 // размеры, опора, проход, вопросы, оси, ремни (validate18).
 // Единицы: см, кг. Время ограничено дедлайном; поиск детерминирован.
-import {dims} from './space11.js?v=21';
-import {topLimit,supportShape} from './rules11.js?v=21';
-import {profile,seatProfile} from './shape11.js?v=21';
-import {furnitureVoids} from './forms11.js?v=21';
+import {dims} from './space11.js?v=23';
+import {topLimit,supportShape} from './rules11.js?v=23';
+import {profile,seatProfile} from './shape11.js?v=23';
+import {furnitureVoids} from './forms11.js?v=23';
 import {body18,gap18,pad18,inset18,mass18,reserve18,consent18,limits18,EPS,wall} from './limits18.js';
-import {route18} from './access18.js?v=21';
-import {strapPlan} from './strapplan17.js?v=21';
+import {route18} from './access18.js?v=23';
+import {strapPlan} from './strapplan17.js?v=23';
 import {niche18} from './limits18.js';
 import {fill18} from './filler18.js';
 import {candidates,offer,confirm,validate18} from './solver18.js';
@@ -45,8 +45,14 @@ const ORDERS=[
  (a,b)=>stage(a)-stage(b)||b.kg-a.kg||volume(b)-volume(a),
  (a,b)=>Math.max(b.L,b.W,b.H)-Math.max(a.L,a.W,a.H)||volume(b)-volume(a),
  (a,b)=>stage(a)-stage(b)||b.L*b.W-a.L*a.W,
- (a,b)=>b.kg-a.kg||volume(b)-volume(a)
+ (a,b)=>b.kg-a.kg||volume(b)-volume(a),
+ // flat long things (bed, mattress) first, on edge along a wall, as movers do
+ (a,b)=>flatFirst(b)-flatFirst(a)||volume(b)-volume(a),
+ // owner: planks, boards and a ladder go last, laid flat on top of the load
+ (a,b)=>lastLong(a)-lastLong(b)||volume(b)-volume(a)
 ];
+function lastLong(i){return i.kind==='long'&&Math.max(i.L,i.W,i.H)>=200?1:0}
+function flatFirst(i){const m=[i.L,i.W,i.H].sort((x,y)=>x-y);return m[2]>=150&&m[0]<=50&&m[1]>=100?m[1]*m[2]+m[0]:0}
 // Веса оценки места: [хвост, высота·вес, касание, высокое у борта, баланс, площадь пола]
 // First rows: found by tuning on the reference sets (tests/etalon.mjs).
 const STYLES=[
@@ -190,6 +196,10 @@ function placeRaw(c,item,style,K=1){
       // all the sheets in one pack at one wall: the other side stays free
       const pack=c.prior.find(b=>b.kind==='sheet'&&b.o>=2);
       if(pack&&(pack.v<W/2)!==(mid<W/2))s+=400}
+     // a bed and a mattress on edge stand together at one wall, face to face
+     if((i.def==='bed'||i.def==='mattress')&&o>=2&&w<EPS){
+      const pair=c.prior.find(b=>(b.def==='bed'||b.def==='mattress')&&b.o>=2&&b.w<EPS);
+      if(pair)s+=(pair.v<W/2)!==(mid<W/2)?400:-200}
      // Front axle: heavy dense loads go over the rear axle, not at the bulkhead.
      const F=c.m.F+i.kg*(1-((V.scene.xf-V.scene.x0)+x/100)/(V.scene.xf-V.scene.xr));
      const over=F+reserve18(V)-V.axle.maxF;
@@ -319,7 +329,7 @@ const gain=c=>{const load=c.prior.filter(i=>!c.fixed.has(i.id));
 // order, with the full route (the one the robots animate). Pieces that cannot
 // be carried in, and anything resting on them, are taken out and placed again
 // with the full test.
-import {supportItems} from './rules11.js?v=21';
+import {supportItems} from './rules11.js?v=23';
 function repair(c,fixed,style){
  const placed=c.prior.slice(fixed.length);
  const bad=new Set(),done=fixed.slice();
@@ -497,6 +507,23 @@ export function pack20(pieces,fixed,env,{until=Date.now()+2500,maxRuns=400,shard
  // 3) skip mode: load what fits, leave the rest (partial loading)
  let k3=0;
  if(!best||best.count<total)outer2:for(const s of STYLES.keys())for(const ord of ORDERS)if(mine(k3++)&&tryRun(sorted(ord),s,true))break outer2;
+ // 3b) re-pack, as movers do: whatever was left out goes in earlier, the rest
+ // keeps the order that worked; repeat with what is still left out
+ const byId=new Map(pieces.map(p=>[p.id,p]));
+ const src=i=>byId.get(i.id)??byId.get(i.parentId)??byId.get(i.stackOf);
+ for(let round=0;round<8&&best&&best.count<total&&Date.now()<until&&runs<maxRuns;round++){
+  const inside=[...new Set(best.ordered.filter(i=>i.in!==false).map(src).filter(Boolean))];
+  const seen=new Set(inside);const out=pieces.filter(p=>!seen.has(p));
+  if(!out.length)break;
+  const lead=out.slice().sort((a,b)=>Math.max(b.L,b.W,b.H)-Math.max(a.L,a.W,a.H)||volume(b)-volume(a));
+  const orders=[lead.concat(inside),inside.slice(0,Math.ceil(inside.length/3)).concat(lead,inside.slice(Math.ceil(inside.length/3)))];
+  let improved=false;
+  for(const order of orders)for(const st of [round%STYLES.length,(round+3)%STYLES.length]){
+   const before=best;tryRun(order,st,true);if(best!==before)improved=true;
+   if(best.count>=total)break
+  }
+  if(!improved&&round>2)break
+ }
  // 4) deterministic perturbations of the best order
  let x=(0x9e3779b9+shard*0x85ebca6b)>>>0;const rnd=n=>{x=(Math.imul(1664525,x)+1013904223)>>>0;return Math.floor(x*n/4294967296)};
  for(let k=0;k<1000&&(!best||best.count<total)&&Date.now()<until&&runs<maxRuns;k++){

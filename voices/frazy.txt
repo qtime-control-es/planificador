@@ -171,3 +171,8 @@
    ru: Машина вернулась. Можно поменять список.
    es: La furgoneta ha vuelto. Puedes cambiar la lista.
    en: The van is back. You can change the list.
+
+secure
+RU: Перед поездкой обязательно закрепите груз.
+ES: Antes de salir, sujeta bien la carga.
+EN: Before you drive, make sure the load is secured.

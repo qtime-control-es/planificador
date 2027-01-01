@@ -83,7 +83,7 @@ const clips=new Map([
  [guidance('ru',{valid:true,mini:false,trips:2,rate:90}),'multi'],
  [guidance('ru',{valid:false}),'check']
 ]);
-export const VOICE=new Set(['hello','think-many','think-wow','think-hmm','think-measure','think-here','think-sofa','think-sec','think-got','plan','carry-boxes','carry-duo','carry-relay','carry-heavy','carry-fragile','carry-flip','carry-inside','carry-support','carry-door','unload','putback','done','fit-master','fit-trafic','leave','gone','outside','overload','axle','toobig','trips','back']);
+export const VOICE=new Set(['hello','secure','think-many','think-wow','think-hmm','think-measure','think-here','think-sofa','think-sec','think-got','plan','carry-boxes','carry-duo','carry-relay','carry-heavy','carry-fragile','carry-flip','carry-inside','carry-support','carry-door','unload','putback','done','fit-master','fit-trafic','leave','gone','outside','overload','axle','toobig','trips','back']);
 const fixedTips={
  tooTall:'tootall',check:'check',review:'review',tipSofa:'sofa',tipFridge:'fridge',tipWasher:'washer',
  tipMattress:'mattress',tipHeavy:'heavy',tipStrap:'strap',stepLast:'strap',
@@ -207,7 +207,7 @@ function narrator(config){
    };
    a.onended=()=>finish(false);a.onerror=()=>finish(true);
    a.preload=opening?'auto':'none';
-   const path=name.includes('/')?'m/'+name+'.mp4?v=22':'m/voice-'+name+'.mp4?v=21';
+   const path=name.includes('/')?'m/'+name+'.mp4?v=22':'m/voice-'+name+'.mp4?v=23';
    // Keep buffered welcome audio after a policy denial. Never reset src
    // or reload the element between an autoplay denial and a real touch.
    if(source!==path||a.error){a.src=path;source=path}

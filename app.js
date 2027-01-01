@@ -1,22 +1,22 @@
 import {originals18,question18,shown18,grouped18,input18,read18} from './manifest18.js';
-import {skit} from './skit11.js?v=21';
-import {startSong,stopSong} from './song.js?v=21';
-import {compute} from './compute11.js?v=21';
-import {askPosition,choice} from './choice11.js?v=21';
-import {loadOrder} from './packing.js?v=21';
-import * as rules11 from './rules11.js?v=21';
-import {reviewExtra} from './checkload.js?v=21';
-import {installGuide} from './guide.js?v=21';
+import {skit} from './skit11.js?v=23';
+import {startSong,stopSong} from './song.js?v=23';
+import {compute} from './compute11.js?v=23';
+import {askPosition,choice} from './choice11.js?v=23';
+import {loadOrder} from './packing.js?v=23';
+import * as rules11 from './rules11.js?v=23';
+import {reviewExtra} from './checkload.js?v=23';
+import {installGuide} from './guide.js?v=23';
 import {BUILD19} from './buildcatalog19.js';
 import {stock19,cargo19,save19,restore19} from './catalogunits19.js';
-import {createNarrator,initialLanguage} from './narration.js?v=21';
-import {createDisplay,details,estimate19} from './display17.js?v=21';
+import {createNarrator,initialLanguage} from './narration.js?v=23';
+import {createDisplay,details,estimate19} from './display17.js?v=23';
 let guide;
-import {drawFloor} from './floor.js?v=21';
-import {strapPlan} from './strapplan17.js?v=21';
-import {symbol,setupIcons,locales} from './design.js?v=21';
+import {drawFloor} from './floor.js?v=23';
+import {strapPlan} from './strapplan17.js?v=23';
+import {symbol,setupIcons,locales} from './design.js?v=23';
 // Planificador de carga (QTime). Todo en el navegador: no se envía ni se guarda nada en servidores.
-import {VEHICLES,DEFAULT_VEHICLE} from './vehicles.js?v=21';
+import {VEHICLES,DEFAULT_VEHICLE} from './vehicles.js?v=23';
 const $=id=>document.getElementById(id);
 
 // ===== Furgoneta: todo sale de vehicles.js =====
@@ -377,7 +377,7 @@ $('loadTab').onclick=()=>list().length?guide.mine():guide.choose();
 function depart(){
  if(playing||planning||driving||departed||underDialog()||blocked()||!view?.depart)return;
  closeSheets();
- say(word11('Всё загрузили! Садимся в машину и едем.','¡Todo cargado! Subimos y nos vamos.','All loaded! Getting in and off we go.'),'leave');
+ say(word11('Всё загрузили! Перед поездкой обязательно закрепите груз.','¡Todo cargado! Antes de salir, sujeta bien la carga.','All loaded! Before you drive, make sure the load is secured.'),'secure');
  if(view.depart(()=>{departed=true;paint();say(redraw(),display.cue())}))driving=false
 }
 function comeBack(){if(!departed&&!view?.isGone?.())return;departed=false;view.comeBack?.();update();say(word11('Машина вернулась. Можно поменять список.','La furgoneta ha vuelto. Puedes cambiar la lista.','The van is back. You can change the list.'),'back')}
@@ -487,6 +487,30 @@ function renderCarry(z){
  if(c&&c!==carryCue&&performance.now()-carryAt>3500&&!narration.playing()){carryCue=c;carryAt=performance.now();say(said,c)}
 }
 let carryCue='',carryAt=0;
+// owner: while the crew loads, keep looking for a way to take everything.
+// If one is found, they take things out and load again in the better order.
+let deep=null;
+function deeper(){
+ if(deep||!leftover.length||refusal||!items.length)return;
+ const key=JSON.stringify([V.id,items.map(i=>[i.id,i.u,i.v,i.w,i.o]),leftover.map(i=>i.id)]);
+ const fixed=items.slice(),added=originals18(leftover).map(i=>makeItem(asDef(i),i.id));
+ const job={key,plan:null};deep=job;
+ compute({fixed,added,V,options:{...askOptions(),askLimit:0,deadlineMs:30000}}).then(r=>{
+  if(deep!==job)return;
+  if(r&&Array.isArray(r.ordered)&&r.ordered.length&&r.ordered.every(i=>i.in!==false&&(i.trip||1)===1)&&!r.questions?.length)job.plan=r;
+  else deep=null;
+  useDeeper()
+ }).catch(()=>{if(deep===job)deep=null})
+}
+function useDeeper(){
+ const job=deep;
+ if(!job?.plan||playing||planning||driving||underDialog())return;
+ const key=JSON.stringify([V.id,items.map(i=>[i.id,i.u,i.v,i.w,i.o]),leftover.map(i=>i.id)]);
+ deep=null;
+ if(key!==job.key)return deeper();
+ say(word11('Нашли, как уложить всё! Перекладываем.','¡Encontramos cómo meterlo todo! Lo recolocamos.','Found a way to fit it all! Re-packing.'));
+ commitItems([],true,job.plan)
+}
 function finishShow(){
  stopSong();carryCue='';
  current=null;playing=false;lastFrame='';progressIds=null;expected=null;
@@ -498,6 +522,7 @@ function finishShow(){
  if(showed&&webglReady&&items.length&&!blocked())
   showed=false,driveAfter=setTimeout(depart,5500);
  announcing=false
+ if(leftover.length){deeper();setTimeout(useDeeper,0)}
 }
 function startShow(ids){
  clearTimeout(driveAfter);showed=true;if(departed)comeBack();
@@ -522,7 +547,8 @@ $('chooseTrip').onchange=()=>{
  curTrip=+$('chooseTrip').value;selId=null;update();view.review?.()
 };
 function motionError(){
- announcing=false;finishShow();
+ // the show broke off: some things may still stand outside, so the van never drives off
+ announcing=false;showed=false;finishShow();
  toast(word11('Не удалось показать весь путь. Проверьте расположение на виде сверху.','No se pudo mostrar el recorrido completo. Revisa la vista superior.','Could not show the entire route. Check the top view.'))
 }
 $('goFilm').onclick=()=>{
@@ -646,14 +672,14 @@ function playBatch(batch,moved=[],append=false){
  if(!view.addBatch(pairs,moved,append)){motionError();return false}
  return true
 }
-function commitItems(defs,retry=true){
- if(!defs.length||originals18(items).length+defs.length>200){toast(t('maxItems'));return}
+function commitItems(defs,retry=true,pre=null){
+ if(!defs.length&&!pre||originals18(items).length+defs.length>200){toast(t('maxItems'));return}
  return transaction(async unchanged=>{
   const fixed=items.slice();
   const again=retry?originals18(leftover).map(i=>makeItem(asDef(i),i.id)):[];
   const added=defs.map((d,k)=>makeItem(d,uid+k)).concat(again);
   const pending=view.waitingTail?.()||[];
-  const plan=await reviewed({fixed,added,pendingIds:pending.map(i=>i.id)},unchanged);
+  const plan=pre||await reviewed({fixed,added,pendingIds:pending.map(i=>i.id)},unchanged);
   if(!plan||!unchanged())return false;
   const batch=plan.ordered.filter(i=>i.in);
   let changed=uniqueCargo(items,plan.ordered).sort((a,b)=>a.id-b.id);
@@ -664,12 +690,15 @@ function commitItems(defs,retry=true){
   if(!unchanged())return false;
   if(failed)return refusePlan(changed.concat(outside));
   const moved=plan.moved||[];
-  if(moved.length&&!await new Promise(resolve=>reviewExtra({...reviewConfig(),item:added[0],plan,
+  // owner: no question, the crew just takes things out and loads again
+  if(moved.length)say(word11('Переложим груз, чтобы всё влезло.','Recolocamos la carga para que quepa todo.','Re-packing so everything fits.'));
+  if(false&&moved.length&&!pre&&!await new Promise(resolve=>reviewExtra({...reviewConfig(),item:added[0],plan,
    done:()=>queueMicrotask(()=>resolve(false)),accept:()=>resolve(true)})))return false;
   if(!unchanged())return false;
   const previous=items.length;
   if(plan.pending?.length)view.replaceTail(pending,moved);
   items=changed;leftover=outside;uid+=defs.length;selId=null;refusal=null;
+  if(outside.length)queueMicrotask(deeper);
   if(!batch.length){view.stageDraft?.([]);view.sync();view.review?.();return true}
   curTrip=previous&&batch.some(i=>i.trip===curTrip)?curTrip:batch[0].trip;
   if(!webglFailed&&motionAllowed())playBatch(batch,moved,!!previous&&(!moved.length||!!plan.pending?.length));
@@ -742,6 +771,7 @@ function editList(rows){
   const play=animate&&view.prepareExit?.(out,loadPairs(back));
   if(animate&&!play)throw Error('Unverified return route');
   items=next.sort((a,b)=>a.id-b.id);leftover=outside;uid+=added.length;refusal=null;curTrip=1;selId=null;
+  if(outside.length)queueMicrotask(deeper);
   if(!items.length)resetPermissions();
   if(play){startShow(previous.map(i=>i.id));update();play()}
   else{view.stageDraft?.([]);view.sync();view.review?.()}
@@ -794,7 +824,7 @@ if(!gl)fail();else{
  };
  const timer=setTimeout(()=>{if(!webglReady&&!webglFailed&&!planning)load.hidden=false},1500);
  $('c').addEventListener('webglcontextlost',e=>{e.preventDefault();if(driving)view.endDrive?.();fail()});
- import('./scene.js?v=21').then(m=>m.start(view,{V:()=>V,dims,items:()=>items,outside:()=>leftover,trip:()=>curTrip,t,sel:()=>selId,pick:openItem,
+ import('./scene.js?v=23').then(m=>m.start(view,{V:()=>V,dims,items:()=>items,outside:()=>leftover,trip:()=>curTrip,t,sel:()=>selId,pick:openItem,
   canCelebrate:()=>!blocked()&&items.length>0,onCarry:renderCarry,onGesture:renderCarry,onReview,
   onNoRoute:()=>setTimeout(motionError,0),okDoor:it=>!!entry(it)&&it.in,onReady:()=>{clearTimeout(timer);onReady()},fail,
   onAngle:k=>{angle=k;paint()},phase:key=>{$('demoText').textContent=t(key)},onItemError:()=>{fail();toast(t('itemMissing'))}

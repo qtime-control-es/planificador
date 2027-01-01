@@ -1,15 +1,15 @@
 // Measurement conventions: cm, kilograms. Seated faces must touch their
 // supports. The blanket is a 15 mm bearing layer, not an air gap.
-import {dims} from './space11.js?v=21';
-import {parts} from './shape11.js?v=21';
-import {supportShape,supportCheck,permission,topLimit,orientations,fragile} from './rules11.js?v=21';
+import {dims} from './space11.js?v=23';
+import {parts} from './shape11.js?v=23';
+import {supportShape,supportCheck,permission,topLimit,orientations,fragile} from './rules11.js?v=23';
 import {tiltedEntry} from './tilt.js';
 
 export const EPS=1e-5,wall=3;
 const compact=new Set(['box','sack','sheet']);
-export const gap18=(a,b)=>compact.has(a.kind)&&compact.has(b.kind)?1:
- a.kind==='furniture'&&b.kind==='furniture'?3.5:2;
-export const pad18=(a,b)=>a.kind==='furniture'&&b.kind==='furniture'?1.5:0;
+// owner: movers put things flush, no gaps; soft things are pressed in
+export const gap18=()=>0;
+export const pad18=()=>0;
 const near=(x,y)=>Math.abs(x-y)<EPS;
 const crosses=(x,l,y,m,g=0)=>x+l+g>y+EPS&&y+m+g>x+EPS;
 export function inset18(V,u,w,d){
@@ -37,7 +37,8 @@ export function limits18(i,d,V){
  if(v<side-EPS||v+d.dv>W-side+EPS)return false;
  const lateral=near(v,side)||near(v+d.dv,W-side);
  const atWall=lateral||near(u,wall),edge=i.o>=2;
- if((d.dw>120||i.wallOnly&&!(i.def==='bike'&&edge)||i.def==='mattress'&&edge)&&!atWall)return false;
+ // a bed or mattress on edge, a TV or a bike may also lean on a firm upright neighbour (stable18)
+ if((d.dw>120||i.wallOnly&&!((i.def==='bike'||i.def==='tv')&&edge)||i.def==='mattress'&&edge)&&!atWall&&!leanable18(i,d))return false;
  if(i.floorOnly&&w>EPS||i.maxStackCm&&w+d.dw>i.maxStackCm+EPS)return false;
  if((i.kind==='sack'||i.kind==='block')&&w>EPS&&w+d.dw>(i.maxStackCm??d.dw*i.maxLayers)+EPS)return false;
  // A loose length leans on a side wall. A strapped pack may lie anywhere on the floor.
@@ -50,7 +51,7 @@ export function limits18(i,d,V){
  if(i.kind==='panel'&&edge&&w>EPS)return false;
  // sheets stand on edge at a side wall, or lean on sheets already there (stable18)
  if(i.kind==='sheet'&&w>EPS&&i.o>=2)return false;
- if(i.kind==='liquid'&&(edge||!atWall))return false;
+ if(i.kind==='liquid'&&edge)return false; // owner: a closed bucket stands anywhere upright
  return true
 }
 export function body18(i){return {i,...dims(i),u:i.u,v:i.v,w:i.w,faces:parts(i,dims)}}
@@ -73,13 +74,21 @@ export function clear18(a,bs){
 }
 // A panel on edge away from the wall leans, face to face, on a panel on edge
 // standing between it and the nearer side wall (a stack of panels at the wall).
+const flatEdge18=b=>(b.kind==='panel'||b.kind==='sheet'||b.def==='bed'||b.def==='mattress'||b.def==='table')&&b.o>=2;
+const firm18=b=>flatEdge18(b)||['wardrobe','fridge','dresser','washer'].includes(b.def)&&!b.flexibleFlat;
+function leanable18(i,d){return i.w<=EPS&&(i.o>=2&&(i.def==='bed'||i.def==='mattress'||i.def==='table')||!!i.wallOnly&&!((i.def==='bike'||i.def==='tv')&&i.o>=2))}
 function leans18(i,prior,V){
  const d=dims(i),side=inset18(V,i.u,i.w,d),W=V.hold.W;
  if(near(i.v,side)||near(i.v+d.dv,W-side))return true;
+ if(leanable18(i,d)&&near(i.u,wall))return true;
  const left=i.v+d.dv/2<W/2;
  return prior.some(b=>{
-  if(b.in===false||!(b.kind==='panel'||b.kind==='sheet')||b.o<2||b.w>EPS)return false;
-  const e=dims(b),g=gap18(i,b)+1;
+  if(b.in===false||b.w>EPS)return false;
+  const e=dims(b);
+  // owner: boards, a ladder, long lengths on edge stand one against another at the wall
+  const upright=(b.kind==='panel'||b.kind==='sheet')&&b.o>=2||(b.kind==='long'||b.kind==='tool')&&e.du>=150&&e.dw>e.dv*2;
+  if(!(leanable18(i,d)?firm18(b):upright))return false;
+  const g=gap18(i,b)+1;
   const touch=left?b.v+e.dv<=i.v+EPS&&b.v+e.dv>=i.v-g:b.v>=i.v+d.dv-EPS&&b.v<=i.v+d.dv+g;
   const along=Math.min(i.u+d.du,b.u+e.du)-Math.max(i.u,b.u);
   return touch&&along>=.6*d.du&&e.dw>=.5*d.dw
@@ -90,6 +99,7 @@ export function stable18(i,prior,V){
  if(V&&(i.kind==='panel'||i.kind==='sheet')&&i.o>=2&&!leans18(i,prior,V))return false;
  // a length on edge on the floor stands at the wall or leans on sheets/panels on edge
  if(V&&i.kind==='long'&&i.o===2&&i.w<=EPS&&!(i.pack19>1||i.pieces>1)&&!leans18(i,prior,V))return false;
+ if(V&&leanable18(i,dims(i))&&!leans18(i,prior,V))return false;
  // hung under the roof and pushed into the niche: no support below needed
  if(V&&niche18(i,dims(i),V))return true;
  if(i.w>EPS){
@@ -108,8 +118,10 @@ export function stable18(i,prior,V){
    // a flat panel may lie on any firm flat top; nothing goes on a panel on edge
    if(i.kind==='panel'&&(i.o>=2||base.flexibleFlat)&&base.kind!=='panel'||base.kind==='panel'&&base.o>=2)return false;
    if(i.kind==='sack'||i.kind==='block'){
-    if(base.kind!==i.kind)return false;
-    level=Math.max(level,base.layer18||1)
+    // owner: sacks and blocks also go on boards, a ladder or sheets lying flat
+    if(flat){}
+    else if(base.kind!==i.kind)return false;
+    else level=Math.max(level,base.layer18||1)
    }
   }
   if(level+1>(i.maxLayers||Infinity))return false;

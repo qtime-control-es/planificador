@@ -1,4 +1,4 @@
-import {sofaVolume} from './shape11.js?v=21';
+import {sofaVolume} from './shape11.js?v=23';
 // All new questions use the existing, keyboard-accessible load review.
 const pick=(lang,ru,es,en)=>({ru,es,en})[lang]||es;
 const round=(num,lang)=>Number(num.toFixed(2)).toLocaleString(lang);
@@ -46,6 +46,7 @@ export function askPosition(q,all,config){
   wardrobeSide:word('Можно положить шкаф на бок?','¿Podemos tumbar el armario de lado?','May we lay the wardrobe on its side?'),
   wardrobeBack:word('Можно положить шкаф на заднюю стенку?','¿Podemos tumbar el armario sobre la parte trasera?','May we lay the wardrobe on its back?'),
   bikeFlat:word('Можно положить велосипед на бок?','¿Podemos tumbar la bicicleta?','May we lay the bicycle on its side?'),
+  tvFlat:word('Можно положить телевизор плашмя сверху на коробки? Заверните его в одеяло — он хрупкий.','¿Podemos poner la tele tumbada encima de las cajas? Envuélvela en una manta: es frágil.','May we lay the TV flat on top of the boxes? Wrap it in a blanket: it is fragile.'),
   fridgeTilt:word('Можно наклонить холодильник до '+degree+' при погрузке?','¿Podemos inclinar la nevera hasta '+degree+' al cargarla?','May we tilt the fridge up to '+degree+' to pass the door?')
  };
  const text=q.key==='fridgeTilt'?word('В пути холодильник будет стоять вертикально.','Durante el viaje irá de pie.','The fridge will travel upright.'):

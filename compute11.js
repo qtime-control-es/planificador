@@ -2,9 +2,9 @@
 // booking, persistent storage or the scene in this worker.
 function run(data){
  return new Promise((resolve,reject)=>{
-  const thread=new Worker(new URL('./worker11.js?v=21',import.meta.url),{type:'module'});
+  const thread=new Worker(new URL('./worker11.js?v=23',import.meta.url),{type:'module'});
   const end=()=>{clearTimeout(timer);thread.terminate()};
-  const timer=setTimeout(()=>{end();reject(new Error('Search timeout'))},15000);
+  const timer=setTimeout(()=>{end();reject(new Error('Search timeout'))},Math.max(15000,(data.options?.deadlineMs||0)+8000));
   thread.onmessage=e=>{end();if(e.data.ok)resolve(e.data.result);else reject(new Error(e.data.message))};
   thread.onerror=()=>{end();reject(new Error('Unable to start worker'))};
   thread.postMessage(data)

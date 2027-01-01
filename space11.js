@@ -1,5 +1,5 @@
 // Shared dimensions and obstacle tests for the worker. No DOM or WebGL.
-import {supportCheck,patchSupport} from './rules11.js?v=21';
+import {supportCheck,patchSupport} from './rules11.js?v=23';
 export const perms=[[0,1,2],[2,1,0],[0,2,1],[1,2,0],[1,0,2],[2,0,1]];
 export function dims(i,o=i.o){
  // a stack of chairs (stack18) takes its own height and depth

@@ -1,15 +1,15 @@
-import {createTies} from './ties17.js?v=21';
-import {streetLoad} from './streetload11.js?v=21';
+import {createTies} from './ties17.js?v=23';
+import {streetLoad} from './streetload11.js?v=23';
 // 3D-сцена планировщика: машина на улице, двери, отсек, вещи.
 import {street} from './street.js';
 import * as THREE from 'three';
 import {GLTFLoader} from './lib/GLTFLoader.js';
 import {OrbitControls} from './lib/OrbitControls.js';
 import {MeshoptDecoder} from './lib/meshopt_decoder.module.js';
-import {robots} from './robots.js?v=21';
+import {robots} from './robots.js?v=23';
 
-import {fixRearDoors} from './doorfix.js?v=21';
-import {nextCycle,oneWorker} from './loading.js?v=21';
+import {fixRearDoors} from './doorfix.js?v=23';
+import {nextCycle,oneWorker} from './loading.js?v=23';
 import {niche18} from './limits18.js';
 export function start(view,api0){
 // a stack of chairs is drawn chair by chair: the base chair keeps its own size
@@ -296,7 +296,7 @@ function makeInner(it){
   if(it.def==='bed'&&(it.o===0||it.o===2))wrapper.rotateY(Math.PI);
   if((it.def==='wardrobe'||it.def==='dresser')&&it.o===2)wrapper.rotateY(Math.PI);
   // a chair upside down in a stack
-  if(it.def==='chair'&&it.flip)wrapper.rotateX(Math.PI);
+  if((it.def==='chair'||it.def==='armchair')&&it.flip)wrapper.rotateX(Math.PI);
   if(it.def==='sofa'){
    const reverse=!!it.mirror!==[1,2,4].includes(it.o);
    if(reverse)wrapper.rotateY(Math.PI);
@@ -309,7 +309,7 @@ function makeInner(it){
 function targetOf(it,idx){const d=api.dims(it);if(it.in){const p=toWorld(it.u+d.du/2,it.v+d.dv/2,it.w+d.dw/2);return p}
  // не влезло — стоит на земле за машиной
  return new THREE.Vector3(V.scene.x0-V.hold.L/100-2.1-(idx%3)*1.6,d.dw/200,-1.7+Math.floor(idx/3)*1.8)}
-function keyOf(it){return [it.L,it.W,it.H,it.m,...(['bed','wardrobe','dresser','sofa','chair'].includes(it.def)?[it.o,it.flip,it.mirror]:[])].join()}
+function keyOf(it){return [it.L,it.W,it.H,it.m,...(['bed','wardrobe','dresser','sofa','chair','armchair'].includes(it.def)?[it.o,it.flip,it.mirror]:[])].join()}
 let stepF=null;
 // Use a spherical camera move. A straight interpolation from the opposite
 // side could otherwise cut through the van after an orbit gesture.
@@ -488,7 +488,7 @@ function nextLoad(){
   const pair=queue[0],it=pair.it;
   if(pair.stageBefore){
    const moved=pair.stageBefore;delete pair.stageBefore;
-   if(!stage(moved)){queue=[];queueFailed=true;endShot();api.onItemError?.();return false}
+   if(!stage(moved))view.stageDraft?.(moved.map(m=>queue.find(q=>q.it.id===m.id)?.it||m));
    continue
   }
   if(pair.reverse){
@@ -517,12 +517,13 @@ function nextLoad(){
    prior?api.items().filter(x=>!skip.has(x.id)).concat(prior):api.items(),V,api.dims,toWorld,robots.canPair);
   queue.shift();
   if(!run){
-   // No route means no carry. Keep the parcel off the van and do not
-   // animate following loads against an absent physical support.
-   queue=[];stacks=null;queueFailed=true;endShot();
-   const e=G.get(it.id);if(e){e.pending=true;e.grp.visible=!!e.held}
-   api.onNoRoute?.(it);
-   return !!api.onNoRoute
+   // The plan checked that it goes in; only the walk could not be drawn
+   // (too tight for a robot). It takes its place and the show goes on:
+   // the crew never leaves a thing on the ground.
+   view.takeDraft?.(it,{});
+   const e=G.get(it.id);
+   if(e){e.pending=false;e.held=false;if(e.target)e.grp.position.copy(e.target);e.grp.quaternion.copy(basisFor(PERMS[it.o]));e.grp.visible=true}
+   continue
   }
   if(pair.park){
    Object.assign(run.route,{park:pair.park,returningParcel:true,finalQuaternion:basisFor(PERMS[it.o])});
@@ -753,15 +754,17 @@ function stage(moved){
   const {old,spot}=reverse[i],group=G.get(old.id);
   const visible=rest.concat(moved.slice(i));
   const task=nextCycle([{it:old,ent:{door:'rear'},staging:spot}],visible,V,api.dims,toWorld,robots.canPair);
-  if(!task?.route.relay)return false;
+  if(!task?.route.relay||!group||!queue.some(p=>p.it.id===old.id))return false;
   Object.assign(task.route,{reverse:true,staging:spot,relayStart:i===0,relayEnd:i===moved.length-1});
-  operations.push({it:old,reverse:task});
-  const returning=queue.find(p=>p.it.id===old.id);
-  returning.staging=spot;
+  operations.push({it:old,reverse:task,spot,group})
+ }
+ // checked all first: only now change anything
+ for(const {it:old,spot,group} of operations){
+  queue.find(p=>p.it.id===old.id).staging=spot;
   group.outbound=true;group.held=true;group.grp.visible=true;
   group.grp.position.copy(targetOf(old,0));group.grp.quaternion.copy(basisFor(PERMS[old.o]))
  }
- queue.unshift(...operations);return true
+ queue.unshift(...operations.map(({it,reverse})=>({it,reverse})));return true
 }
 function begin(pairs,moved=[],append=false){
  if(drv||c.hidden||!van||!pairs.length)return false;
@@ -787,7 +790,9 @@ function begin(pairs,moved=[],append=false){
  for(const {it} of queue){
   const e=G.get(it.id);e.pending=true;e.grp.visible=false
  }
- if(moved.length&&!stage(moved)){queue=[];queueFailed=true;endShot();api.onItemError?.();return false}
+ // owner: a big re-pack (or a thing two must carry): everything is set out by
+ // the van at once, then the crew loads it all again in the new order
+ if(moved.length&&!stage(moved))view.stageDraft?.(moved.map(m=>queue.find(q=>q.it.id===m.id)?.it||m));
  totalJobs=queue.length;
  return startReel(append||moved.length>0)
 }

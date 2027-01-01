@@ -1,4 +1,4 @@
-import {orientations as permitted,permission,topLimit} from './rules11.js?v=21';
+import {orientations as permitted,permission,topLimit} from './rules11.js?v=23';
 // One-trip Trafic recommendation. All lengths are cm and masses are kg.
 // q-time.es index.html (daily base rates incl. VAT) and cargo.js (L2H1).
 export const RATES = Object.freeze({trafic: 70, master: 90});

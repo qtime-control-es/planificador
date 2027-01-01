@@ -32,7 +32,7 @@ export function shown18(all,lang,z){
  const blocked=all.find(i=>!i.in),reason=blocked.reason;
  const msg=detail?.[lang]||
    (reason==='lift'?{ru:'Поддон без погрузчика или рохли',es:'Palé sin transpaleta ni carretilla',en:'Pallet without a forklift or pallet truck'}:
-   reason==='no-safe-layout'?{ru:'Груз с запасом для прохода и крепления',es:'Carga con espacio de paso y sujeción',en:'Load with handling and restraint clearances'}:null)?.[lang];
+   null)?.[lang]; // owner: always name the thing that does not fit
  return msg?all.map(i=>i===blocked?{...i,name:msg}:i):all
 }
 export function grouped18(pieces,id){

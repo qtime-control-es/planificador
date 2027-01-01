@@ -1,7 +1,7 @@
-import {sofaVolume,supportItems} from './rules11.js?v=21';
-import {RATES} from './estimate.js?v=21';
-import {guideText} from './guidewords.js?v=21';
-import {booking} from './summary.js?v=21';
+import {sofaVolume,supportItems} from './rules11.js?v=23';
+import {RATES} from './estimate.js?v=23';
+import {guideText} from './guidewords.js?v=23';
+import {booking} from './summary.js?v=23';
 
 const $=id=>document.getElementById(id);
 const set=(node,text)=>{if(node.textContent!==text)node.textContent=text};
@@ -155,12 +155,12 @@ export function createDisplay(){
    title=w('Всё влезло — '+van+' подходит!','¡Todo cabe! La '+van+' te sirve','Everything fits — the '+van+' is right');
    const n=0; // owner: no straps shown, customers secure the load themselves
    tip=n?w('Советуем закрепить '+(n===1?'одним ремнём':n+' ремнями')+', как показано. Можно бронировать','Sujeta con '+n+(n===1?' correa':' correas')+' (puntos marcados). Ya puedes reservar','Tie with '+n+(n===1?' strap':' straps')+' (points shown). Ready to book'):
-    w('Можно бронировать','Ya puedes reservar','Ready to book');
+    w('Перед поездкой закрепите груз. Можно бронировать','Antes de salir, sujeta la carga. Ya puedes reservar','Secure the load before you drive. Ready to book');
    cue=V.id==='trafic'?'fit-trafic':'fit-master'
   }
   if(departed&&readyState){
    title=w('Готово! Машина уехала с вашими вещами','¡Listo! La furgoneta se va con tus cosas','Done! The van is on its way with your things');
-   tip=w('Бронируйте, или верните машину, чтобы что-то поменять','Reserva, o haz volver la furgoneta para cambiar algo','Book it, or bring the van back to change something');cue='gone'
+   tip=w('Перед поездкой закрепите груз. Бронируйте или верните машину, чтобы что-то поменять','Antes de salir, sujeta la carga. Reserva o haz volver la furgoneta para cambiar algo','Secure the load before you drive. Book it, or bring the van back to change something');cue='gone'
   }
   set($('gHello'),title);set($('gTip'),tip);
   pick.hidden=carrying||planning;
