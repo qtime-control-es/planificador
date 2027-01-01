@@ -1,0 +1,173 @@
+# Фразы роботов QTime — озвучить тем же голосом, что и старые записи
+
+Образец голоса: https://plan.q-time.es/voices/old-ru.mp4 (старая запись m/voice-hello.mp4).
+
+Требования:
+- тот же голос и тот же эффект «робота», что в старых записях m/voice-*.mp4;
+- скорость как в старых записях, между предложениями короткая пауза;
+- одна фраза — один файл; имя файла: voice-<код>-<язык>.mp4 (язык: ru, es, en), например voice-hello-ru.mp4;
+- формат как у старых: MP4 (AAC), моно, 48 кГц, около 96 кбит/с, одинаковая громкость у всех файлов;
+- «…» в конце фразы — говорить задумчиво, с паузой;
+- названия машин: по-русски «Рено Мастер», «Рено Трафик»; по-испански и по-английски «Renault Master», «Renault Trafic».
+
+Всего 32 фраз × 3 языка = 96 файлов. Пришлите архивом (zip).
+
+1. hello
+   ru: Привет! Давай посмотрим, какая машина тебе подойдёт. Расскажи, что будем перевозить.
+   es: ¡Hola! ¿Qué quieres llevar? Elige todo lo que vas a cargar.
+   en: Hello! What are you moving? Choose everything you’ll load.
+
+2. think-many
+   ru: Мы не ожидали столько вещей!
+   es: ¡No esperábamos tantas cosas!
+   en: We didn’t expect so many things!
+
+3. think-wow
+   ru: Ого, сколько вещей!
+   es: ¡Uf, cuántas cosas!
+   en: Wow, that’s a lot!
+
+4. think-hmm
+   ru: Так, дай подумать…
+   es: Déjame pensar…
+   en: Let me think…
+
+5. think-measure
+   ru: Сначала измерим…
+   es: Vamos a medir…
+   en: Let’s measure…
+
+6. think-here
+   ru: Сюда… нет, лучше туда…
+   es: Aquí… no, mejor allí…
+   en: Here… no, there…
+
+7. think-sofa
+   ru: Диван сюда… нет, лучше туда…
+   es: El sofá aquí… no, mejor allí…
+   en: Sofa here… no, there…
+
+8. think-sec
+   ru: Секунду…
+   es: Un momento…
+   en: One moment…
+
+9. think-got
+   ru: Придумал!
+   es: ¡Lo tengo!
+   en: Got it!
+
+10. plan
+   ru: Подбираем место для вещей. Крупные вещи — первыми.
+   es: Buscamos sitio para todo. Primero lo más grande.
+   en: Finding space for your items. Large items first.
+
+11. carry-boxes
+   ru: Заносим коробки.
+   es: Cargamos las cajas.
+   en: Loading the boxes.
+
+12. carry-duo
+   ru: Это тяжёлое, несём вдвоём.
+   es: Esto pesa, lo llevamos entre dos.
+   en: This one is heavy, we carry it together.
+
+13. carry-relay
+   ru: Передаём из рук в руки.
+   es: Pasamos de mano en mano.
+   en: Passing it hand to hand.
+
+14. carry-heavy
+   ru: Тяжёлое — к кабине и вниз.
+   es: El peso, abajo y cerca de la cabina.
+   en: Heavy items low and near the cab.
+
+15. carry-fragile
+   ru: Хрупкое. Оставляем верх свободным.
+   es: Es frágil. No ponemos nada encima.
+   en: It’s fragile. Keeping the top clear.
+
+16. carry-flip
+   ru: Укладываем валетом.
+   es: Sofás encajados, uno invertido.
+   en: Nesting the sofas head to foot.
+
+17. carry-inside
+   ru: Используем свободное место.
+   es: Aprovechamos el hueco.
+   en: Using the space inside.
+
+18. carry-support
+   ru: Ставим на опору.
+   es: Colocamos sobre una base.
+   en: Placing it on a support.
+
+19. carry-door
+   ru: Оставляем проход у дверей.
+   es: Dejamos libre la entrada.
+   en: Keeping the doorway clear.
+
+20. unload
+   ru: Выносим из кузова.
+   es: Descargamos.
+   en: Unloading.
+
+21. putback
+   ru: Возвращаем на место.
+   es: Volvemos a colocarlo.
+   en: Putting it back.
+
+22. done
+   ru: Готово! Показываем укладку.
+   es: ¡Listo! Así queda la carga.
+   en: All done! Here’s how it fits.
+
+23. fit-master
+   ru: Всё влезло! Рено Мастер подходит. Можно бронировать.
+   es: ¡Todo cabe! La Renault Master te sirve. Ya puedes reservar.
+   en: Everything fits! The Renault Master is right. Ready to book.
+
+24. fit-trafic
+   ru: Всё влезло! Рено Трафик подходит. Можно бронировать.
+   es: ¡Todo cabe! La Renault Trafic te sirve. Ya puedes reservar.
+   en: Everything fits! The Renault Trafic is right. Ready to book.
+
+25. leave
+   ru: Всё загрузили! Садимся в машину и едем.
+   es: ¡Todo cargado! Subimos y nos vamos.
+   en: All loaded! Getting in and off we go.
+
+26. gone
+   ru: Готово! Машина уехала с вашими вещами. Бронируйте, или верните машину, чтобы что-то поменять.
+   es: ¡Listo! La furgoneta se va con tus cosas. Reserva, o haz volver la furgoneta para cambiar algo.
+   en: Done! The van is on its way with your things. Book it, or bring the van back to change something.
+
+27. outside
+   ru: Не всё влезло. Эти вещи стоят у машины, красным. Уберите часть вещей или возьмите два рейса.
+   es: No cabe todo. Esas cosas están junto a la furgoneta, en rojo. Quita algo o haz dos viajes.
+   en: Not everything fits. Those items are next to the van, in red. Remove something or take two trips.
+
+28. overload
+   ru: Перегруз! Уберите что-то тяжёлое или возьмите несколько рейсов.
+   es: ¡Sobrecarga! Quita algo pesado o haz varios viajes.
+   en: Overloaded! Remove something heavy or take several trips.
+
+29. axle
+   ru: Перегружена ось. Уберите часть вещей или возьмите несколько рейсов.
+   es: El eje va sobrecargado. Quita algo o haz varios viajes.
+   en: The axle is overloaded. Remove some items or take several trips.
+
+30. toobig
+   ru: Эта вещь не влезает. Проверьте размеры и вес в «Мой груз».
+   es: Esto no cabe. Revisa las medidas y el peso en «Mi carga».
+   en: This item does not fit. Check its size and weight in My cargo.
+
+31. trips
+   ru: Всё за один рейс не влезает. Уберите часть вещей или возьмите несколько рейсов.
+   es: No cabe todo en un viaje. Quita algo o haz varios viajes.
+   en: It won’t all fit in one trip. Remove some items or take several trips.
+
+32. back
+   ru: Машина вернулась. Можно поменять список.
+   es: La furgoneta ha vuelto. Puedes cambiar la lista.
+   en: The van is back. You can change the list.
