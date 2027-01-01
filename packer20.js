@@ -34,6 +34,8 @@ function stage(i){
  if(i.def==='rug')return 7;
  if(i.fragile||i.def==='tv'||i.def==='microwave')return 6;
  if(i.kind==='box'||['suitcase'].includes(i.def))return 5;
+ // nothing may stand on a chair: it goes up on the boxes and seats, after them
+ if(i.kind==='furniture'&&i.topKg===0&&i.kg<=20)return 5.5;
  if(d>=150)return 3;
  return 4
 }
@@ -108,7 +110,7 @@ function rest(c,i,d,u,v){
 // remember them per exact load.
 function place(c,item,style,K=1){
  if(!c.memo)return placeRaw(c,item,style,K);
- const key=style.join(',')+'|'+K+'|'+(c.fullRoute?1:0)+(c.strapCheck?1:0)+(c.balanceCheck?1:0)+(c.tieFirst?1:0)+'|'+item.id+'|'+c.sig;
+ const key=style.join(',')+'|'+K+'|'+(c.fullRoute?1:0)+(c.strapCheck?1:0)+(c.balanceCheck?1:0)+'|'+(c.voidOf??'')+'|'+item.id+'|'+c.sig;
  let r=c.memo.get(key);
  if(r===undefined){r=placeRaw(c,item,style,K);if(c.memo.size>40000)c.memo.clear();c.memo.set(key,r)}
  const copy=x=>x&&{...x,it:{...x.it}};
@@ -138,7 +140,7 @@ function placeRaw(c,item,style,K=1){
   // stand off the wall so a piece stacked later clears the tapered roof
   for(const [,delta] of V.taper||[]){vlist.add(wall+delta);vlist.add(round(W-wall-delta-dv))}
   for(const b of c.bodies)vlist.add(round(b.v-dv-gap18(i,b.i)));
-  for(const u of us){
+  for(const u of c.voidOf!=null?[]:us){
    if(u+du>L-wall+EPS)continue;
    // only neighbours in this slab of the van give useful side positions
    const near=new Set();
@@ -208,11 +210,13 @@ function placeRaw(c,item,style,K=1){
    for(const v of [v0,(W-dv)/2,v0+n.w-dv])special(wall-n.depth,v,w,-500)
   }
   for(const b of c.bodies){
+   if(c.voidOf!=null&&b.i.id!==c.voidOf)continue;
    const g=gap18(i,b.i),pad=pad18(i,b.i);
    if(o===0&&seatProfile(i)&&seatProfile(b.i)&&b.i.o===0&&!b.i.flip&&topLimit(b.i)>0)
     special(b.u,b.v,b.w+profile(b.i).arm+pad,-400,pad,{flip:true,nestedOn:b.i.id,mirror:!b.i.mirror});
    if(i.kg<=20&&!i.fragile&&!i.floorOnly&&!i.lowFlat){
-    if(b.i.form&&b.i.o<4)for(const p of furnitureVoids(b.i)){
+    // a table lying on its side still has the space between its legs
+    if(b.i.form&&(b.i.o<4||b.i.form.openBottom))for(const p of furnitureVoids(b.i)){
      if(du+2*g>p.du+EPS||dv+2*g>p.dv+EPS||dw+g>p.dw+EPS)continue;
      special(p.u+g,p.v+g,p.w,-300);special(p.u+p.du-g-du,p.v+g,p.w,-280)
     }
@@ -377,12 +381,27 @@ function balanceRepair(c,fixed,style){
  for(const it of again.sort((a,b)=>b.kg-a.kg))if(!step(c,it,style))c.missed.push(it);
  c.fullRoute=false;c.strapCheck=false;c.balanceCheck=false
 }
+// A mover fills a table (between its legs) or a cabinet right after setting
+// it down: once more furniture stands around it, that space is out of reach.
+function fillVoids(c,order,k,style,done){
+ const frame=c.prior.at(-1);
+ if(!frame?.form||!furnitureVoids(frame).length)return;
+ c.voidOf=frame.id;
+ for(let j=k+1;j<order.length;j++){
+  const it=order[j];
+  if(c.until&&Date.now()>c.until)break;
+  if(done.has(it.id)||it.kg>20||it.fragile||it.kind==='filler'||big(it))continue;
+  if(step(c,it,style))done.add(it.id)
+ }
+ c.voidOf=null
+}
 function run(order,fixed,env,styleIdx,skip,pilot=null,until=0){
  const c=state(fixed,env,styleIdx);c.until=until;
  const style=STYLES[styleIdx%STYLES.length];
- let looked=0;
+ let looked=0;const done=new Set();
  for(let k=0;k<order.length;k++){
   const item=order[k];
+  if(done.has(item.id))continue;
   if(c.until&&Date.now()>c.until){c.missed.push(...order.slice(k));break}
   if(pilot&&looked<pilot.depth&&big(item)&&item.kind!=='filler'&&Date.now()<pilot.until){
    looked++;
@@ -391,12 +410,12 @@ function run(order,fixed,env,styleIdx,skip,pilot=null,until=0){
    for(const r of options){
     // the look-ahead estimate uses the quick aisle test; the chosen plan is fully checked
     const t=clone(c);t.fullRoute=false;append(t,r.it,r.req);
-    for(const rest of order.slice(k+1)){if(Date.now()>pilot.until)break;if(!step(t,rest,style)&&!skip)break}
+    for(const rest of order.slice(k+1)){if(done.has(rest.id))continue;if(Date.now()>pilot.until)break;if(!step(t,rest,style)&&!skip)break}
     const g=gain(t);
     if(g>score){score=g;pick=r}
    }
-   if(pick){append(c,pick.it,pick.req);continue}
-  }else if(step(c,item,style))continue;
+   if(pick){append(c,pick.it,pick.req);fillVoids(c,order,k,style,done);continue}
+  }else if(step(c,item,style)){fillVoids(c,order,k,style,done);continue}
   c.missed.push(item);
   if(!skip)break
  }

@@ -29,7 +29,9 @@ export const forms={
   [0,0,62,160,90,13],
   [0,0,0,15,15,62],[145,0,0,15,15,62],
   [0,75,0,15,15,62],[145,75,0,15,15,62]
- ],voids:[[15,15,0,130,60,62]]},
+ ],
+ // legs only at the corners: free under the top between each pair of legs
+ voids:[[15,0,0,130,90,62],[0,15,0,160,60,62]]},
  chair:{size:[45,50,90],feet:true,parts:[
   [0,0,34,45,50,9],[0,0,43,45,13,47],
   // The model includes low braces between each pair of legs.
