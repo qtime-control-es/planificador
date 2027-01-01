@@ -5,7 +5,7 @@ import {contactArea,nestValid,parts} from './shape11.js?v=20';
 const all=[0,1,2,3,4,5],up=[0,1],back=[0,1,2,3];
 const caps={
  sofa:145,fridge:30,washer:30,wardrobe:40,boxS:15,boxM:25,boxL:30,
- mattress:10,rug:0,tv:0,bike:0,armchair:20,chair:0,microwave:0,
+ mattress:10,rug:0,tv:0,bike:0,armchair:20,chair:6,microwave:0,
  table:35,bed:90,dresser:40,suitcase:15,pallet:1000,own:0
 };
 export const fragile=i=>!!i.fragile||i.def==='tv';
@@ -25,7 +25,8 @@ export const topLimit=i=>fragile(i)?0:Math.max(0,Math.min(caps[i.def]??Infinity,
 export function properties(i){
  return {flexibleFlat:soft(i),allowed:orientations(i),topKg:topLimit(i),fragile:fragile(i),
   form:i.form||forms[i.def],wallOnly:i.wallOnly??(i.def==='tv'||i.def==='bike'),
-  interlock:i.interlock??(i.def==='sofa'),askOrientations:i.askOrientations||{}}
+  // chairs stack in pairs: the second upside down, backs crossed (like sofas)
+  interlock:i.interlock??(i.def==='sofa'||(i.def==='chair'?{seatHeight:43,backDepth:13,armHeight:43}:false)),askOrientations:i.askOrientations||{}}
 }
 export function permission(it,supports=[]){
  const out=[],ask=(key,base)=>out.push({key,id:it.id,...(base?{base:base.id}:{})});
@@ -37,7 +38,7 @@ export function permission(it,supports=[]){
  if(it.def==='bike'&&it.o>=2)ask('bikeFlat');
  if(it.def==='fridge'&&it.tiltDeg>0)ask('fridgeTilt');
  const sofa=supports.find(b=>b.def==='sofa');
- if(it.flip)ask('sofaFlip',supports.find(i=>i.id===it.nestedOn));
+ if(it.flip&&it.def==='sofa')ask('sofaFlip',supports.find(i=>i.id===it.nestedOn));
  else if(sofa&&(it.def==='sofa'||it.kg>40))ask(it.def==='sofa'?'sofaStack':'heavySofa',sofa);
  return out
 }
@@ -144,7 +145,7 @@ function supportShapeRaw(it,prior,dims){
   }
   balanced=cx/m>=back-eps&&cx/m<=d.du-front+eps&&cy/m>=left-eps&&cy/m<=d.dv-right+eps
  }
- const ok=(!feet||feet.size===bottom.length)&&balanced&&grounded&&base>0&&area+eps>=base*(flexible?.5:.7)&&(!flexible||maxOverhang<=30+eps)&&[...shares.keys()].every(i=>topLimit(i)>0);
+ const ok=(!feet||feet.size===bottom.length)&&balanced&&grounded&&base>0&&area+eps>=base*(flexible?.5:.7)&&(!flexible||maxOverhang<=30+eps)&&[...shares.keys()].every(i=>topLimit(i)>0&&i.def!=='chair');
  return {area,base,ok,shares,overhang,maxOverhang}
 }
 // Legacy/manual insertion passes cuboids with no catalogue handles.

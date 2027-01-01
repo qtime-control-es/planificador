@@ -289,6 +289,8 @@ function makeInner(it){
   wrapper.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true}});
   if(it.def==='bed'&&(it.o===0||it.o===2))wrapper.rotateY(Math.PI);
   if((it.def==='wardrobe'||it.def==='dresser')&&it.o===2)wrapper.rotateY(Math.PI);
+  // a chair stacked upside down on another one, backs crossed
+  if(it.def==='chair'&&it.flip){if(it.mirror)wrapper.rotateY(Math.PI);wrapper.rotateZ(Math.PI)}
   if(it.def==='sofa'){
    const reverse=!!it.mirror!==[1,2,4].includes(it.o);
    if(reverse)wrapper.rotateY(Math.PI);
@@ -301,7 +303,7 @@ function makeInner(it){
 function targetOf(it,idx){const d=api.dims(it);if(it.in){const p=toWorld(it.u+d.du/2,it.v+d.dv/2,it.w+d.dw/2);return p}
  // не влезло — стоит на земле за машиной
  return new THREE.Vector3(V.scene.x0-V.hold.L/100-2.1-(idx%3)*1.6,d.dw/200,-1.7+Math.floor(idx/3)*1.8)}
-function keyOf(it){return [it.L,it.W,it.H,it.m,...(['bed','wardrobe','dresser','sofa'].includes(it.def)?[it.o,it.flip,it.mirror]:[])].join()}
+function keyOf(it){return [it.L,it.W,it.H,it.m,...(['bed','wardrobe','dresser','sofa','chair'].includes(it.def)?[it.o,it.flip,it.mirror]:[])].join()}
 let stepF=null;
 // Use a spherical camera move. A straight interpolation from the opposite
 // side could otherwise cut through the van after an orbit gesture.
