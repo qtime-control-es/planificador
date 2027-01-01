@@ -2,7 +2,8 @@
 import {supportCheck,patchSupport} from './rules11.js?v=20';
 export const perms=[[0,1,2],[2,1,0],[0,2,1],[1,2,0],[1,0,2],[2,0,1]];
 export function dims(i,o=i.o){
- const b=[i.L,i.H,i.W],p=perms[o];
+ // a stack of chairs (stack18) takes its own height and depth
+ const b=i.stack18?[i.L,i.stack18.H,i.stack18.W]:[i.L,i.H,i.W],p=perms[o];
  return {du:b[p[0]],dw:b[p[1]],dv:b[p[2]]}
 }
 const eps=.00001;

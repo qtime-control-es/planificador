@@ -466,7 +466,7 @@ function separate18(pieces,V,options,reason,capacity){
   if(pair.some(batch=>!batch.length||sum(batch,i=>i.kg)>V.payload+EPS))continue;
   const plans=[],questions=new Map();
   for(const batch of pair){
-   const p=calculate({added:batch,V,options:{...options,singleTripOnly:true,maxTrials:12}});
+   const p=calculateRaw({added:batch,V,options:{...options,singleTripOnly:true,maxTrials:12}});
    trials+=p.trials;
    if(!p.ordered?.length||p.ordered.some(i=>!i.in))break;
    for(const q of p.questions)questions.set(q.key,q);
@@ -478,7 +478,72 @@ function separate18(pieces,V,options,reason,capacity){
  }
  return null
 }
-export function calculate({fixed=[],added=[],V,options={},pendingIds=[]}){
+// Chairs travel in stacks of up to four: the 2nd upside down on the seat of the
+// 1st (its back hangs in front), the 3rd upright on the legs of the 2nd, the
+// 4th upside down again. Heights for a 90 cm chair: 2 → 90, 3–4 → 146 cm.
+const STACK_BACK=13;
+function stackable18(i){return i.def==='chair'&&i.stackOf==null&&!i.stack18&&i.areaM2==null&&i.quantity==null&&i.qty==null&&i.count==null}
+function stackPoses18(n,H){
+ const seat=H*43/90,legs=H*34/90;
+ return [[0,0,false],[0,1,true],[H-legs,0,false],[H-legs+seat-(H-seat),1,true]].slice(0,n)
+}
+export function stackShape18(i,n){
+ const poses=stackPoses18(n,i.H);
+ return {n,H:n<2?i.H:Math.max(...poses.map(p=>p[0]+i.H)),W:n<2?i.W:i.W+STACK_BACK}
+}
+function stackUp18(list,N){
+ const out=[],groups=new Map();
+ for(const i of list){
+  if(!stackable18(i)){out.push(i);continue}
+  const k=[i.L,i.W,i.H,i.kg].join('/');
+  if(!groups.has(k))groups.set(k,[]);
+  groups.get(k).push(i)
+ }
+ for(const g of groups.values())for(let a=0;a<g.length;a+=N){
+  const part=g.slice(a,a+N),base=part[0];
+  if(part.length<2){out.push(base);continue}
+  out.push({...base,kg:part.reduce((s,i)=>s+i.kg,0),topKg:0,maxTopKg:0,form:null,interlock:false,allowed:[0,1],up:true,allowed:[0,1],
+   stack18:{...stackShape18(base,part.length),ids:part.map(i=>i.id),own:base.kg,members:part.slice(1)}})
+ }
+ return out
+}
+// previously expanded stacks come back as fixed items: fold them again
+function foldStacks18(fixed){
+ const byBase=new Map();
+ for(const i of fixed)if(i.stackOf!=null){if(!byBase.has(i.stackOf))byBase.set(i.stackOf,[]);byBase.get(i.stackOf).push(i)}
+ return fixed.filter(i=>i.stackOf==null).map(i=>{
+  const m=byBase.get(i.id);
+  if(!m?.length)return i.stack18?{...i,stack18:undefined}:i;
+  const n=m.length+1;
+  return {...i,kg:i.kg+m.reduce((s,x)=>s+x.kg,0),topKg:0,maxTopKg:0,form:null,interlock:false,allowed:[0,1],up:true,allowed:[0,1],
+   stack18:{...stackShape18(i,n),ids:[i.id,...m.map(x=>x.id)],own:i.kg,members:m}}
+ })
+}
+function expand18(list){
+ const out=[];
+ for(const i of list){
+  if(!i.stack18){out.push(i);continue}
+  const st=i.stack18,poses=stackPoses18(st.n,i.H),alongV=i.o===0||i.o===2||i.o===4;
+  out.push({...i,kg:st.own,stack18:{n:st.n,H:st.H,W:st.W,ids:st.ids},flip:false});
+  st.members.forEach((m,k)=>{
+   const [dw,shift,flip]=poses[k+1],off=shift?STACK_BACK:0;
+   out.push({...m,in:i.in,trip:i.trip,o:i.o,u:i.u+(alongV?0:off),v:i.v+(alongV?off:0),w:i.w+dw,flip,
+    mirror:false,stackOf:i.id,stack18:undefined,reason:i.reason,reason18:null,loadRank:i.loadRank})
+  })
+ }
+ return out
+}
+const loose18=i=>i.stackOf==null&&!i.stack18?i:{...i,stackOf:undefined,stack18:undefined,flip:false};
+export function calculate(args){
+ const fixed=args.fixed||[],bases=new Set(fixed.map(i=>i.id));
+ // a chair whose stack base is gone is loaded again on its own
+ const orphans=fixed.filter(i=>i.stackOf!=null&&!bases.has(i.stackOf)).map(i=>({...loose18(i),in:true,u:0,v:0,w:0}));
+ const r=calculateRaw({...args,fixed:foldStacks18(fixed.filter(i=>!orphans.some(o=>o.id===i.id))),
+  // pairs by default; the second worker tries stacks of four
+  added:stackUp18((args.added||[]).map(loose18).concat(orphans),args.options?.stackN??(args.options?.shard===1?4:2))});
+ return r&&r.ordered?{...r,ordered:expand18(r.ordered)}:r
+}
+function calculateRaw({fixed=[],added=[],V,options={},pendingIds=[]}){
  if(!options.singleTripOnly)deadline19=Date.now()+(options.deadlineMs??6500);
  const pieces=prep18(added,V);
  const before=fixed.map(i=>normalize18(i,V)).sort(byRank);

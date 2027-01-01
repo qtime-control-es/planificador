@@ -22,6 +22,9 @@ export function sofaVolume(i){
  return i.L*(i.W*seat+(i.H-seat)*back)+2*width*(arm-seat)*(i.W-back)
 }
 export function parts(i,dims){
+ // chairs in a stack: the stack is one solid block, the chairs on it have none
+ if(i.stackOf!=null)return [];
+ if(i.stack18)return [{it:i,u:i.u,v:i.v,w:i.w,...dims(i)}];
  const {u,v,w,o}=i;
  if(!seatProfile(i))return furnitureParts(i,dims);
  const {seat:s,back:b,arm,width}=profile(i),{L,W,H}=i;

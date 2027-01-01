@@ -91,7 +91,7 @@ function rest(c,i,d,u,v){
    if(top<w-3-EPS||top>w+EPS)continue;
    const a=overlap(u,d.du,f.u,f.du)*overlap(v,d.dv,f.v,f.dv);
    if(a<=EPS)continue;
-   if(topLimit(b.i)<=0||b.i.fragile||b.i.def==='chair')bad=true; // only a chair upside down goes on a chair (special)
+   if(topLimit(b.i)<=0||b.i.fragile)bad=true;
    area+=a;per.set(b.i,(per.get(b.i)||0)+a);
    u0=Math.min(u0,Math.max(u,f.u));u1=Math.max(u1,Math.min(u+d.du,f.u+f.du));
    v0=Math.min(v0,Math.max(v,f.v));v1=Math.max(v1,Math.min(v+d.dv,f.v+f.dv))

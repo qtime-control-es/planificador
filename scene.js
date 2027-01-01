@@ -11,7 +11,9 @@ import {robots} from './robots.js?v=20';
 import {fixRearDoors} from './doorfix.js?v=20';
 import {nextCycle,oneWorker} from './loading.js?v=20';
 import {niche18} from './limits18.js';
-export function start(view,api){
+export function start(view,api0){
+// a stack of chairs is drawn chair by chair: the base chair keeps its own size
+const api={...api0,dims:it=>it?.stack18?api0.dims({...it,stack18:undefined}):api0.dims(it)};
 const c=document.getElementById('c'),host=document.getElementById('view'),load=document.getElementById('load');
 const phone=matchMedia('(pointer:coarse)').matches||innerWidth<800;
 let r;try{r=new THREE.WebGLRenderer({canvas:c,antialias:true,alpha:true,powerPreference:'high-performance'})}catch(e){api.fail('noGL');return}
@@ -289,8 +291,8 @@ function makeInner(it){
   wrapper.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true}});
   if(it.def==='bed'&&(it.o===0||it.o===2))wrapper.rotateY(Math.PI);
   if((it.def==='wardrobe'||it.def==='dresser')&&it.o===2)wrapper.rotateY(Math.PI);
-  // a chair stacked upside down on another one, backs crossed
-  if(it.def==='chair'&&it.flip){if(it.mirror)wrapper.rotateY(Math.PI);wrapper.rotateZ(Math.PI)}
+  // a chair upside down in a stack
+  if(it.def==='chair'&&it.flip)wrapper.rotateX(Math.PI);
   if(it.def==='sofa'){
    const reverse=!!it.mirror!==[1,2,4].includes(it.o);
    if(reverse)wrapper.rotateY(Math.PI);
