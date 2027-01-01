@@ -493,7 +493,8 @@ function nextLoad(){
   if(!api.items().includes(it)||it.trip!==api.trip()||!it.in){queue.shift();continue}
   // Pushed under the roof into the niche over the cab: the robots cannot lift
   // it that high, so it simply appears in its place.
-  if(niche18(it,api.dims(it),V)){
+  // chairs stacked on a chair come in with it (the stack is carried as one)
+  if(niche18(it,api.dims(it),V)||it.stackOf!=null){
    queue.shift();const e=G.get(it.id);
    if(e){e.pending=false;e.held=false;if(e.target)e.grp.position.copy(e.target);e.grp.quaternion.copy(basisFor(PERMS[it.o]));e.grp.visible=true}
    continue
@@ -598,7 +599,7 @@ function startReel(edit=false){
  const time=84-2.2*(1-dT);
  secondsLeft=edit?Math.min(time,queue.length*5.5):time;
  if(!edit)stackRuns();
- if(!stacks)view.queueDraft?.(queue.filter(q=>!q.it||!niche18(q.it,api.dims(q.it),V)),i=>basisFor(PERMS[i.o]));
+ if(!stacks)view.queueDraft?.(queue.filter(q=>!q.it||!niche18(q.it,api.dims(q.it),V)&&q.it.stackOf==null),i=>basisFor(PERMS[i.o]));
  return nextLoad()
 }
 function playTime(run){
@@ -773,7 +774,7 @@ function begin(pairs,moved=[],append=false){
   }
   if(active)active.totalJobs=totalJobs;
   secondsLeft=Math.max(secondsLeft,Math.min(84,2*queue.length));
-  view.queueDraft?.(queue.filter(q=>!q.it||!niche18(q.it,api.dims(q.it),V)),i=>basisFor(PERMS[i.o]));
+  view.queueDraft?.(queue.filter(q=>!q.it||!niche18(q.it,api.dims(q.it),V)&&q.it.stackOf==null),i=>basisFor(PERMS[i.o]));
   return true
  }
  manualShot=dragging;stopCarry();sync(null);
