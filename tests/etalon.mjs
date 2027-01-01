@@ -23,6 +23,7 @@ export const SETS=[
  ['Однушка без шкафа, много коробок',{sofa:1,bed:1,mattress:1,fridge:1,washer:1,table:1,chair:2,tv:1,boxM:20},'all',1,'64 %, коробки стенкой до потолка'],
  ['Двушка полностью',{sofa:1,armchair:2,bed:2,mattress:2,wardrobe:2,dresser:1,fridge:1,washer:1,table:1,chair:4,tv:1,microwave:1,boxM:20},20,2,'118 % — два рейса; в первый крупное + коробки в щели'],
  ['Гостиная',{sofa:1,armchair:2,table:1,chair:4,tv:1,rug:1,boxM:6},'all',1,'45 % объёма'],
+ ['Четыре длинных по 2 м + коробки',{sofa:1,bed:1,mattress:1,wardrobe:1,washer:1,boxM:6},10,3,'31 % объёма, но диван, шкаф, кровать и матрас по 2 м: вдоль борта рядом 215 см > 170, сзади остаётся 154 см — диван не встаёт'],
  ['Спальни на двоих',{bed:2,mattress:2,dresser:2,boxM:6},'all',1,'кровати и матрасы на ребро вдоль бортов'],
  ['Кухня и техника',{fridge:1,washer:1,table:1,chair:4,microwave:1,boxM:8},'all',1,'техника стоя у переборки'],
  ['Тяжёлая техника ×2',{fridge:2,washer:2,microwave:2,boxM:6},'all',1,'406 кг, стоя над осями'],

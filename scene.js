@@ -10,6 +10,7 @@ import {robots} from './robots.js?v=20';
 
 import {fixRearDoors} from './doorfix.js?v=20';
 import {nextCycle,oneWorker} from './loading.js?v=20';
+import {niche18} from './limits18.js';
 export function start(view,api){
 const c=document.getElementById('c'),host=document.getElementById('view'),load=document.getElementById('load');
 const phone=matchMedia('(pointer:coarse)').matches||innerWidth<800;
@@ -486,6 +487,13 @@ function nextLoad(){
    queue.shift();return bring(pair.reverse)
   }
   if(!api.items().includes(it)||it.trip!==api.trip()||!it.in){queue.shift();continue}
+  // Pushed under the roof into the niche over the cab: the robots cannot lift
+  // it that high, so it simply appears in its place.
+  if(niche18(it,api.dims(it),V)){
+   queue.shift();const e=G.get(it.id);
+   if(e){e.pending=false;e.held=false;if(e.target)e.grp.position.copy(e.target);e.grp.quaternion.copy(basisFor(PERMS[it.o]));e.grp.visible=true}
+   continue
+  }
   // Before a staged insertion, plan the last promised hand-off against
   // the original positions, including boxes we will take out later.
   const stack=stacks?.get(it.id);
@@ -586,7 +594,7 @@ function startReel(edit=false){
  const time=84-2.2*(1-dT);
  secondsLeft=edit?Math.min(time,queue.length*5.5):time;
  if(!edit)stackRuns();
- if(!stacks)view.queueDraft?.(queue,i=>basisFor(PERMS[i.o]));
+ if(!stacks)view.queueDraft?.(queue.filter(q=>!q.it||!niche18(q.it,api.dims(q.it),V)),i=>basisFor(PERMS[i.o]));
  return nextLoad()
 }
 function playTime(run){
@@ -761,7 +769,7 @@ function begin(pairs,moved=[],append=false){
   }
   if(active)active.totalJobs=totalJobs;
   secondsLeft=Math.max(secondsLeft,Math.min(84,2*queue.length));
-  view.queueDraft?.(queue,i=>basisFor(PERMS[i.o]));
+  view.queueDraft?.(queue.filter(q=>!q.it||!niche18(q.it,api.dims(q.it),V)),i=>basisFor(PERMS[i.o]));
   return true
  }
  manualShot=dragging;stopCarry();sync(null);

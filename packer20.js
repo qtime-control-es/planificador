@@ -110,7 +110,6 @@ function place(c,item,style,K=1){
  if(!c.memo)return placeRaw(c,item,style,K);
  const key=style.join(',')+'|'+K+'|'+(c.fullRoute?1:0)+(c.strapCheck?1:0)+(c.balanceCheck?1:0)+(c.tieFirst?1:0)+'|'+item.id+'|'+c.sig;
  let r=c.memo.get(key);
- globalThis.__MH=(globalThis.__MH||0)+(r===undefined?0:1);globalThis.__MM=(globalThis.__MM||0)+(r===undefined?1:0);
  if(r===undefined){r=placeRaw(c,item,style,K);if(c.memo.size>40000)c.memo.clear();c.memo.set(key,r)}
  const copy=x=>x&&{...x,it:{...x.it}};
  return K===1?copy(r):r.map(copy)
@@ -242,23 +241,22 @@ function placeRaw(c,item,style,K=1){
   // unless the place is under an open frame (its contents go in before it)
   const reach=()=>{const k=p.o+'|'+it.u+'|'+it.v+'|'+it.w;let x=seen.get(k);
    if(x===undefined){x=!!route18({...it,in:true,trip:it.trip||1},c.prior,V,{fast:true});seen.set(k,x)}return x};
-  if(c.route&&!c.frames&&!reach()){if(globalThis.__PRE20)globalThis.__PRE20(c,it,p);continue}
+  if(c.route&&!c.frames&&!reach())continue;
   if(c.route&&c.frames&&!reach()&&
    !c.prior.some(f=>f.form?.openBottom&&overlap(it.u,p.d.du,f.u,dims(f).du)>EPS&&overlap(it.v,p.d.dv,f.v,dims(f).dv)>EPS))continue;
   const r=offer(c,it,p.d,[],p.s);
-  if(!r){if(globalThis.__WHY20)globalThis.__WHY20(c,it,p,P);continue}
+  if(!r)continue;
   // contents of an open frame are loaded before the frame itself (order18)
   const obstacle=r.it.underFrame?c.prior.filter(x=>x.id!==r.it.underFrame):c.prior;
-  if(c.route){const ok=route18(r.it,obstacle,V,{fast:!c.fullRoute});if(!ok)fails++;if(globalThis.__RC20){globalThis.__RC20[ok?1:0]++;if(!ok&&globalThis.__RCL)globalThis.__RCL(r.it,obstacle,route18(r.it,obstacle,V,{fast:true}))}if(!ok)continue}
+  if(c.route){const ok=route18(r.it,obstacle,V,{fast:!c.fullRoute});if(!ok){fails++;continue}}
   if(c.balanceCheck){
    const d2=dims(r.it),mo=c.m.moment+r.it.kg*((r.it.v+d2.dv/2)*2/W-1),kg=c.m.kg+r.it.kg;
    if(Math.abs(mo)>Math.max(50,.15*kg)+EPS&&Math.abs(mo)>Math.abs(c.m.moment)-EPS)continue
   }
-  if((c.strapCheck||c.tieFirst)&&mustTie(r.it,c.V)&&strapPlan(c.prior.concat(r.it),V,dims).unsecured.includes(r.it.id)){if(globalThis.__STR20)globalThis.__STR20(c,r.it);continue}
+  if(c.strapCheck&&mustTie(r.it,c.V)&&strapPlan(c.prior.concat(r.it),V,dims).unsecured.includes(r.it.id))continue;
   found.push(r);
   if(found.length>=K)break
  }
- if(globalThis.__ST20){const h=globalThis.__ST20;h.push([item.name,n,found.length,P.length,c.prior.length])}
  return K===1?found[0]||null:found
 }
 
@@ -389,7 +387,6 @@ function run(order,fixed,env,styleIdx,skip,pilot=null,until=0){
   if(pilot&&looked<pilot.depth&&big(item)&&item.kind!=='filler'&&Date.now()<pilot.until){
    looked++;
    const options=place(c,item,style,looked===1?pilot.K*2:pilot.K);
-   if(globalThis.__PIL20)globalThis.__PIL20(item,options);
    let pick=null,score=-Infinity;
    for(const r of options){
     // the look-ahead estimate uses the quick aisle test; the chosen plan is fully checked
@@ -411,9 +408,8 @@ function run(order,fixed,env,styleIdx,skip,pilot=null,until=0){
  const vol=load.reduce((s,i)=>s+volume(i),0);
  if(!load.length)return {count:0,vol:0,load,missed};
  const merit=count*1e6;
- if(!c.m.ok){if(globalThis.__DBG20)globalThis.__DBG20.push({mass:c.m});return {count,vol,load,missed,valid:false}}
+ if(!c.m.ok)return {count,vol,load,missed,valid:false};
  const v=validate18(load,fixed,c,merit);
- if(globalThis.__DBG20&&!v.valid)globalThis.__DBG20.push({count,why:v.merit-merit,missed:missed.map(i=>i.name)});
  return {...v,count,vol,missed}
 }
 
@@ -431,7 +427,7 @@ export function pack20(pieces,fixed,env,{until=Date.now()+2500,maxRuns=400,shard
   if(runs>=maxRuns||Date.now()>until)return false;
   runs++;
   const r=run(order,fixed,env,style,skip,null,until+400);
-  if(better(r)){best=r;if(globalThis.__IMP)globalThis.__IMP.push([runs,r.count,style,skip,Date.now()])}
+  if(better(r))best=r;
   return best&&best.count>=total
  };
  const sorted=ord=>pieces.slice().sort((a,b)=>ord(a,b)||a.id-b.id);
@@ -444,7 +440,7 @@ export function pack20(pieces,fixed,env,{until=Date.now()+2500,maxRuns=400,shard
   if(runs>=maxRuns||Date.now()>until)break;
   runs++;
   const r=run(sorted(ORDERS[o]),fixed,env,s,true,{depth:6,K:5,until},until+400);
-  if(better(r)){best=r;if(globalThis.__IMP)globalThis.__IMP.push(['pilot',runs,r.count,s,o,Date.now()])}
+  if(better(r))best=r;
   if(best&&best.count>=total)break
  }
  // 3) skip mode: load what fits, leave the rest (partial loading)
