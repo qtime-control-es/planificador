@@ -524,10 +524,11 @@ export function calculate({fixed=[],added=[],V,options={},pendingIds=[]}){
  // v20 first: the mover-style packer. The v18 search remains the fallback.
  let v20=null;
  if(options.engine!=='v18'&&!before.length){
-  const share=options.singleTripOnly?1500:Math.max(800,(deadline19-Date.now())*(options.share20??.85));
-  v20=pack20(variations(pieces,env)[0],before,env,{until:Date.now()+share}).best;trials+=1
+  const share=options.singleTripOnly?1500:Math.max(800,(deadline19-Date.now())*(options.share20??(options.shard?.95:.85)));
+  v20=pack20(variations(pieces,env)[0],before,env,{until:Date.now()+share,shard:options.shard||0,shards:options.shards||1}).best;trials+=1
  }
- const done20=v20&&(v20.count>=pieces.length||options.only20);
+ // extra workers (shard>0) leave the old search to the first one
+ const done20=v20&&(v20.count>=pieces.length||options.only20||options.shard>0);
  const attempt=done20?{best:v20,trials:0}:rows?{best:rows,trials:1}:search(pieces,before,env,budget);
  let best=attempt.best;trials+=attempt.trials;
  // Ask only when needed: if the plan needs a question, try once without it.

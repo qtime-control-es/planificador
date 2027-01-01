@@ -25,7 +25,9 @@ function stage(i){
  const d=Math.max(i.L,i.W,i.H);
  if(i.kind==='pallet')return 0;
  if(['fridge','washer','wardrobe'].includes(i.def))return 1;
- if(i.kind==='sheet'||i.kind==='long')return 1;
+ // sheets lie flat on the floor: the first layer, long pieces go beside or on top
+ if(i.kind==='sheet')return .5;
+ if(i.kind==='long')return 1;
  if(i.kind==='sack'||i.kind==='block'||i.kind==='liquid')return 2;
  if(['sofa','bed','table','dresser','mattress'].includes(i.def)||i.kind==='panel')return 2;
  if(i.kind==='filler')return 9;
@@ -101,10 +103,23 @@ function rest(c,i,d,u,v){
  }
  return {w:w+pad,pad,support:w>EPS?(bad?0:area/(d.du*d.dv)):1}
 }
+// The same partial load comes up again and again (look-ahead, runs that share
+// an order). The best places for the next piece depend only on that load, so
+// remember them per exact load.
 function place(c,item,style,K=1){
+ if(!c.memo)return placeRaw(c,item,style,K);
+ const key=style.join(',')+'|'+K+'|'+(c.fullRoute?1:0)+(c.strapCheck?1:0)+(c.balanceCheck?1:0)+(c.tieFirst?1:0)+'|'+item.id+'|'+c.sig;
+ let r=c.memo.get(key);
+ globalThis.__MH=(globalThis.__MH||0)+(r===undefined?0:1);globalThis.__MM=(globalThis.__MM||0)+(r===undefined?1:0);
+ if(r===undefined){r=placeRaw(c,item,style,K);if(c.memo.size>40000)c.memo.clear();c.memo.set(key,r)}
+ const copy=x=>x&&{...x,it:{...x.it}};
+ return K===1?copy(r):r.map(copy)
+}
+function placeRaw(c,item,style,K=1){
  const {V}=c,{L,W,H}=V.hold;
  const [kT,kH,kC,kS,kB,kF,kL=0,kE=0]=style;
  const poses=candidates(item,V);
+ c.frames=c.prior.some(f=>f.form?.openBottom);
  const us=new Set([wall]),vs=new Set();
  for(const b of c.bodies){
   const g=gap18(item,b.i);
@@ -216,13 +231,20 @@ function place(c,item,style,K=1){
  for(const p of top)if(p.kc)p.s-=p.kc*contact(c,p.d,p.u,p.v,p.w);
  top.sort((a,b)=>a.s-b.s);
  P.splice(0,top.length,...top);
- let n=0,fails=0;const found=[];
+ let n=0,fails=0;const found=[],seen=new Map();
  for(const p of P){
   if(++n>400)break;
   // alternatives for look-ahead must really differ
   if(found.some(f=>f.it.o===p.o&&Math.abs(f.it.u-p.u)<12&&Math.abs(f.it.v-p.v)<12&&Math.abs(f.it.w-p.w)<10))continue;
   const it={...p.i,o:p.o,u:round(p.u),v:round(p.v),w:round(p.w),bedding18:p.pad,...p.other};
   if(it.lean18)it.lean18*=it.v<(W-p.d.dv)/2?-1:1;
+  // carrying it in is the usual reason a place fails: test that first (cheap),
+  // unless the place is under an open frame (its contents go in before it)
+  const reach=()=>{const k=p.o+'|'+it.u+'|'+it.v+'|'+it.w;let x=seen.get(k);
+   if(x===undefined){x=!!route18({...it,in:true,trip:it.trip||1},c.prior,V,{fast:true});seen.set(k,x)}return x};
+  if(c.route&&!c.frames&&!reach()){if(globalThis.__PRE20)globalThis.__PRE20(c,it,p);continue}
+  if(c.route&&c.frames&&!reach()&&
+   !c.prior.some(f=>f.form?.openBottom&&overlap(it.u,p.d.du,f.u,dims(f).du)>EPS&&overlap(it.v,p.d.dv,f.v,dims(f).dv)>EPS))continue;
   const r=offer(c,it,p.d,[],p.s);
   if(!r){if(globalThis.__WHY20)globalThis.__WHY20(c,it,p,P);continue}
   // contents of an open frame are loaded before the frame itself (order18)
@@ -232,18 +254,18 @@ function place(c,item,style,K=1){
    const d2=dims(r.it),mo=c.m.moment+r.it.kg*((r.it.v+d2.dv/2)*2/W-1),kg=c.m.kg+r.it.kg;
    if(Math.abs(mo)>Math.max(50,.15*kg)+EPS&&Math.abs(mo)>Math.abs(c.m.moment)-EPS)continue
   }
-  if(c.strapCheck&&mustTie(r.it,c.V)&&strapPlan(c.prior.concat(r.it),V,dims).unsecured.includes(r.it.id))continue;
+  if((c.strapCheck||c.tieFirst)&&mustTie(r.it,c.V)&&strapPlan(c.prior.concat(r.it),V,dims).unsecured.includes(r.it.id)){if(globalThis.__STR20)globalThis.__STR20(c,r.it);continue}
   found.push(r);
   if(found.length>=K)break
  }
- if(globalThis.__ST20){const h=globalThis.__ST20;h.push([n,found.length,P.length])}
+ if(globalThis.__ST20){const h=globalThis.__ST20;h.push([item.name,n,found.length,P.length,c.prior.length])}
  return K===1?found[0]||null:found
 }
 
 function state(fixed,env,styleIdx){
  const prior=fixed.slice();
  return {...env,mode:styleIdx,style:styleIdx,prior,bodies:prior.map(body18),ask:new Map(),fixed:new Set(fixed.map(i=>i.id)),
-  m:mass18(prior,env.V),route:true,fullRoute:false,missed:[],carried:new Map(),under:new Map(),limit:new Map(prior.map(i=>[i.id,topLimit(i)]))}
+  m:mass18(prior,env.V),sig:'',route:true,fullRoute:false,missed:[],carried:new Map(),under:new Map(),limit:new Map(prior.map(i=>[i.id,topLimit(i)]))}
 }
 const clone=c=>({...c,prior:c.prior.slice(),bodies:c.bodies.slice(),ask:new Map(c.ask),missed:c.missed.slice(),carried:new Map(c.carried),under:new Map(c.under),limit:new Map(c.limit)});
 // Stack loads add up down the column (rules11 supportCheck). Keep a running
@@ -265,6 +287,7 @@ function append(c,it,req){
  confirm(c,it,req||consent18(it,c.prior));
  const sh=shares(c,it);
  c.bodies.push(body18(it));c.prior.push(it);c.m=mass18(c.prior,c.V);
+ c.sig+=it.id+','+it.o+','+it.u+','+it.v+','+it.w+(it.flip?'f':'')+(it.mirror?'m':'')+(it.nestedOn??'')+';';
  c.limit.set(it.id,topLimit(it));c.under.set(it.id,sh);
  for(const [b,f] of sh)press(c,b,it.kg*f,true)
 }
@@ -299,7 +322,7 @@ function repair(c,fixed,style){
  if(!bad.size)return;
  const again=placed.filter(x=>bad.has(x.id)).map(x=>({...x,u:0,v:0,w:0,o:0,inside:null,underFrame:null,nestedOn:null,flip:false,mirror:false,bedding18:0,consents:[]}));
  const keep=done.slice(fixed.length);
- c.prior=fixed.slice();c.bodies=c.prior.map(body18);c.m=mass18(c.prior,c.V);c.ask=new Map();
+ c.prior=fixed.slice();c.bodies=c.prior.map(body18);c.m=mass18(c.prior,c.V);c.ask=new Map();c.sig='';
  c.carried=new Map();c.under=new Map();c.limit=new Map(c.prior.map(i=>[i.id,topLimit(i)]));
  for(const it of keep)append(c,it);
  c.fullRoute=true;
@@ -324,7 +347,7 @@ function tieRepair(c,fixed,style){
  }
  const again=placed.filter(x=>bad.has(x.id)).map(x=>({...x,u:0,v:0,w:0,o:0,inside:null,underFrame:null,nestedOn:null,flip:false,mirror:false,bedding18:0,consents:[]}));
  const keep=done.slice(fixed.length);
- c.prior=fixed.slice();c.bodies=c.prior.map(body18);c.m=mass18(c.prior,c.V);c.ask=new Map();
+ c.prior=fixed.slice();c.bodies=c.prior.map(body18);c.m=mass18(c.prior,c.V);c.ask=new Map();c.sig='';
  c.carried=new Map();c.under=new Map();c.limit=new Map(c.prior.map(i=>[i.id,topLimit(i)]));
  for(const it of keep)append(c,it);
  c.fullRoute=true;c.strapCheck=true;
@@ -349,7 +372,7 @@ function balanceRepair(c,fixed,style){
  if(!out.size)return;
  const keep=placed.filter(i=>!out.has(i.id));
  const again=placed.filter(i=>out.has(i.id)).map(x=>({...x,u:0,v:0,w:0,o:0,inside:null,underFrame:null,nestedOn:null,flip:false,mirror:false,bedding18:0,consents:[]}));
- c.prior=fixed.slice();c.bodies=c.prior.map(body18);c.m=mass18(c.prior,c.V);c.ask=new Map();
+ c.prior=fixed.slice();c.bodies=c.prior.map(body18);c.m=mass18(c.prior,c.V);c.ask=new Map();c.sig='';
  c.carried=new Map();c.under=new Map();c.limit=new Map(c.prior.map(i=>[i.id,topLimit(i)]));
  for(const it of keep)append(c,it);
  c.fullRoute=true;c.strapCheck=true;c.balanceCheck=true;
@@ -397,32 +420,38 @@ function run(order,fixed,env,styleIdx,skip,pilot=null,until=0){
 // Лучший план за отведённое время: сначала «всё влезло», потом больше вещей, потом объём.
 export function setStyles20(list){STYLES.length=0;STYLES.push(...list)}
 export function runOnce20(pieces,fixed,env,styleIdx,ordIdx,skip=true){return run(pieces.slice().sort((a,b)=>ORDERS[ordIdx](a,b)||a.id-b.id),fixed,env,styleIdx,skip)}
-export function pack20(pieces,fixed,env,{until=Date.now()+2500,maxRuns=400}={}){
+export function pack20(pieces,fixed,env,{until=Date.now()+2500,maxRuns=400,shard=0,shards=1}={}){
+ // several workers share the search: each takes its own part of phases 2–4
+ const mine=k=>k%shards===shard;
  let best=null,runs=0;
+ env={...env,memo:new Map()};
  const better=r=>r.valid&&(!best||r.count>best.count||r.count===best.count&&(r.vol>best.vol+1||Math.abs(r.vol-best.vol)<=1&&r.merit>best.merit));
  const total=pieces.length;
  const tryRun=(order,style,skip)=>{
   if(runs>=maxRuns||Date.now()>until)return false;
   runs++;
   const r=run(order,fixed,env,style,skip,null,until+400);
-  if(better(r))best=r;
+  if(better(r)){best=r;if(globalThis.__IMP)globalThis.__IMP.push([runs,r.count,style,skip,Date.now()])}
   return best&&best.count>=total
  };
  const sorted=ord=>pieces.slice().sort((a,b)=>ord(a,b)||a.id-b.id);
  // 1) strict runs (stop at the first piece that does not fit): cheap, often enough
  outer:for(const s of [0,1,2,3])for(const ord of ORDERS)if(tryRun(sorted(ord),s,false))break outer;
  // 2) look-ahead: for the big pieces try a few places each and keep the one that lets the rest in
- if(!best||best.count<total)for(const [s,o] of [[0,0],[0,2],[1,0],[2,5],[3,0],[0,5]]){
+ const pilots=[[0,0],[0,2],[1,0],[2,5],[3,0],[0,5],[1,2],[2,0],[4,1],[5,3],[6,4],[1,5]];
+ if(!best||best.count<total)for(const [k,[s,o]] of pilots.entries()){
+  if(!mine(k)||k>=6*shards)continue;
   if(runs>=maxRuns||Date.now()>until)break;
   runs++;
   const r=run(sorted(ORDERS[o]),fixed,env,s,true,{depth:6,K:5,until},until+400);
-  if(better(r))best=r;
+  if(better(r)){best=r;if(globalThis.__IMP)globalThis.__IMP.push(['pilot',runs,r.count,s,o,Date.now()])}
   if(best&&best.count>=total)break
  }
  // 3) skip mode: load what fits, leave the rest (partial loading)
- if(!best||best.count<total)outer2:for(const s of STYLES.keys())for(const ord of ORDERS)if(tryRun(sorted(ord),s,true))break outer2;
+ let k3=0;
+ if(!best||best.count<total)outer2:for(const s of STYLES.keys())for(const ord of ORDERS)if(mine(k3++)&&tryRun(sorted(ord),s,true))break outer2;
  // 4) deterministic perturbations of the best order
- let x=0x9e3779b9;const rnd=n=>{x=(Math.imul(1664525,x)+1013904223)>>>0;return Math.floor(x*n/4294967296)};
+ let x=(0x9e3779b9+shard*0x85ebca6b)>>>0;const rnd=n=>{x=(Math.imul(1664525,x)+1013904223)>>>0;return Math.floor(x*n/4294967296)};
  for(let k=0;k<1000&&(!best||best.count<total)&&Date.now()<until&&runs<maxRuns;k++){
   const base=pieces.slice().sort((a,b)=>ORDERS[k%ORDERS.length](a,b)||a.id-b.id);
   for(let j=0;j<1+rnd(3);j++){const a=rnd(base.length),b=rnd(base.length);[base[a],base[b]]=[base[b],base[a]]}
