@@ -1,4 +1,4 @@
-import {tick18} from './clock18.js?v=34';
+import {tick18} from './clock18.js?v=35';
 // Local coordinates in cm before scene rotation. Each solid is
 // [length offset, depth offset, height offset, length, depth, height].
 // size is the reference catalogue size; editing dimensions scales all parts.

@@ -1,5 +1,5 @@
 // Separate from the cargo list. This is only a visual preset for the QTime Master L3H2.
-import {cabin} from './catalog.js?v=34';
+import {cabin} from './catalog.js?v=35';
 // Passenger seat in the van model's own frame, metres (vehicles.js seat overrides)
 export const seatM = Object.freeze({x:1.235,y:.94,z:.477});
 export function pet(id){return cabin.find(i=>i.id===id)}

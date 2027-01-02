@@ -1,15 +1,15 @@
 // QTime crew, GLB joint hierarchy in metres. Each job uses a rigid validated
 // cargo path. Both workers are outside the vehicle's drive rig.
-import {survey} from './think11.js?v=34';
+import {survey} from './think11.js?v=35';
 let planning=null,afterPlan=false;
 const PI=Math.PI,clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),mix=(a,b,u)=>a+(b-a)*u;
 const ease=(a,b,t)=>{let u=clamp((t-a)/(b-a));return u*u*(3-2*u)};
 let job=null,workers=[],clock=0,enabled=true,boarding=null;
-import {prepareRelay,relayFrame} from './relay.js?v=34';
-import {assist} from './assist11.js?v=34';
-import {worker} from './rig.js?v=34';
-import {canPair,station,steps,carrySolo} from './porter.js?v=34';
-import {prepareTeam,teamFrame} from './team11.js?v=34';
+import {prepareRelay,relayFrame} from './relay.js?v=35';
+import {assist} from './assist11.js?v=35';
+import {worker} from './rig.js?v=35';
+import {canPair,station,steps,carrySolo} from './porter.js?v=35';
+import {prepareTeam,teamFrame} from './team11.js?v=35';
 let treads=[];
 const currentPose=w=>[w.root.position.x,w.root.position.z,w.root.rotation.y];
 function jobs(j){
@@ -98,7 +98,7 @@ const phase=(t,a,b)=>clamp((t-a)/(b-a));
 const arc=(t,a,b)=>Math.sin(PI*phase(t,a,b));
 const rest=[[1.06,1.65,-.89],[-3.51,1.94,-.35]];
 let atRear=false;
-import {rearRest,finishPaths,salute} from './salute11.js?v=34';
+import {rearRest,finishPaths,salute} from './salute11.js?v=35';
 let spill=0,speed=1,paused=false,returning=null,ready=null,gesture=null;
 const reduced=()=>globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 function home(){

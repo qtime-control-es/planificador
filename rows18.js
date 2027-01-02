@@ -1,11 +1,11 @@
 // Bounded row search for identical cartons, flat bags or masonry units.
 // The grid proposes candidates only. Every accepted piece still passes
 // the shared geometry, load-bearing, aisle, animation and restraint checks.
-import {dims} from './space11.js?v=34';
-import {orientations,topLimit} from './rules11.js?v=34';
-import {EPS,wall,reserve18,reserveF18,inset18,gap18,check18,mass18,body18,consent18} from './limits18.js?v=34';
-import {route18} from './access18.js?v=34';
-import {strapPlan} from './strapplan17.js?v=34';
+import {dims} from './space11.js?v=35';
+import {orientations,topLimit} from './rules11.js?v=35';
+import {EPS,wall,reserve18,reserveF18,inset18,gap18,check18,mass18,body18,consent18} from './limits18.js?v=35';
+import {route18} from './access18.js?v=35';
+import {strapPlan} from './strapplan17.js?v=35';
 
 function compatible(pieces){
  const x=pieces[0];

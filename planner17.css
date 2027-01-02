@@ -9,6 +9,7 @@
 #app #top nav button,#app #top .identity{height:var(--bar17);border:0;box-shadow:var(--shadow);white-space:nowrap;border-radius:15px}
 #app #top .identity{display:flex;flex:0 1 auto;min-width:0;gap:9px;padding:0 13px 0 9px;background:#fff}
 #app #top .identity img{width:70px;border-radius:8px}
+#app #top .identity #siteHome{display:flex;align-items:center}
 #app #top .identity #vehicleTitle{display:flex;min-height:44px}
 #app #top nav #qty{padding:0 5px;line-height:1}
 #app #top .identity #vehicleTitle h2{display:block;letter-spacing:-.025em;font-size:1rem;font-weight:750;color:#0b121c;white-space:nowrap}
