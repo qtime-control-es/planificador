@@ -34,7 +34,7 @@ export function street(scene,phone){
  const tex=new T.DataTexture(buf,n,n,T.RGBAFormat);
  tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.magFilter=T.LinearFilter;tex.minFilter=T.LinearMipMapLinearFilter;
  tex.generateMipmaps=true;tex.anisotropy=phone?2:4;tex.needsUpdate=true;
- const asphalt=new T.MeshStandardMaterial({color:0xb1aba5,roughness:.91,metalness:0,map:tex});
+ const asphalt=new T.MeshStandardMaterial({color:0x625e59,roughness:.91,metalness:0,map:tex});
  asphalt.onBeforeCompile=shader=>{
   shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`
    vec2 point=(vMapUv-.5)*114.;
@@ -50,7 +50,7 @@ export function street(scene,phone){
    vec3 grit=(rock-.5)*1.29+vec3(.495+.62*(drift-.5)+.32*(speck-.5));
    diffuseColor.rgb*=max(grit,vec3(.11));
    diffuseColor.rgb+=paint*(.43+.25*(rock.r-.5))*smoothstep(.34,.49,drift+rock.r*.02);
-   diffuseColor.rgb=mix(diffuseColor.rgb, vec3(.345,.323,.31),smoothstep(9.,46.,length(point))*.65);
+   diffuseColor.rgb=mix(diffuseColor.rgb, vec3(.2,.19,.18),smoothstep(9.,46.,length(point))*.65);
   `)
  };
  const ground=new T.Mesh(new T.PlaneGeometry(114,114),asphalt);

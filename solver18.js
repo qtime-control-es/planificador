@@ -1,17 +1,17 @@
 // Deterministic loading search. No product lists, preset coordinates or
 // wall-clock based selection. An interrupted search never approves a plan.
-import {normalize18,dismantle18,materialUnits18} from './materials18.js?v=25';
-import {dims} from './space11.js?v=25';
-import {profile,seatProfile} from './shape11.js?v=25';
-import {furnitureVoids} from './forms11.js?v=25';
-import {hold18,orientations,topLimit} from './rules11.js?v=25';
-import {body18,clear18,gap18,inset18,limits18,mass18,reserve18,consent18,stable18,pad18,tilt18,check18,niche18,EPS,wall} from './limits18.js?v=25';
-import {route18,order18} from './access18.js?v=25';
-import {strapPlan} from './strapplan17.js?v=25';
-import {rowPlan18,mixedRows18,mixedRows2,certify18} from './rows18.js?v=25';
-import {box90} from './box90.js?v=25';
-import {fill18} from './filler18.js?v=25';
-import {pack20,runOnce20} from './packer20.js?v=25';
+import {normalize18,dismantle18,materialUnits18} from './materials18.js?v=26';
+import {dims} from './space11.js?v=26';
+import {profile,seatProfile} from './shape11.js?v=26';
+import {furnitureVoids} from './forms11.js?v=26';
+import {hold18,orientations,topLimit} from './rules11.js?v=26';
+import {body18,clear18,gap18,inset18,limits18,mass18,reserve18,consent18,stable18,pad18,tilt18,check18,niche18,EPS,wall} from './limits18.js?v=26';
+import {route18,order18} from './access18.js?v=26';
+import {strapPlan} from './strapplan17.js?v=26';
+import {rowPlan18,mixedRows18,mixedRows2,certify18} from './rows18.js?v=26';
+import {box90} from './box90.js?v=26';
+import {fill18} from './filler18.js?v=26';
+import {pack20,runOnce20} from './packer20.js?v=26';
 
 const round=n=>Math.round(n*1e5)/1e5;
 const sum=(list,f)=>list.reduce((s,i)=>s+f(i),0);

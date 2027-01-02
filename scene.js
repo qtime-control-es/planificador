@@ -1,17 +1,17 @@
-import {createTies} from './ties17.js?v=25';
-import {streetLoad} from './streetload11.js?v=25';
+import {createTies} from './ties17.js?v=26';
+import {streetLoad} from './streetload11.js?v=26';
 // 3D-сцена планировщика: машина на улице, двери, отсек, вещи.
-import {street} from './street.js?v=25';
+import {street} from './street.js?v=26';
 import * as THREE from 'three';
 import {GLTFLoader} from './lib/GLTFLoader.js';
 import {OrbitControls} from './lib/OrbitControls.js';
 import {MeshoptDecoder} from './lib/meshopt_decoder.module.js';
-import {robots} from './robots.js?v=25';
+import {robots} from './robots.js?v=26';
 
-import {fixRearDoors} from './doorfix.js?v=25';
-import {nextCycle,oneWorker} from './loading.js?v=25';
-import {niche18} from './limits18.js?v=25';
-import {attachPet,pet} from './qitems/cabin.js?v=25';
+import {fixRearDoors} from './doorfix.js?v=26';
+import {nextCycle,oneWorker} from './loading.js?v=26';
+import {niche18} from './limits18.js?v=26';
+import {attachPet,pet} from './qitems/cabin.js?v=26';
 export function start(view,api0){
 // a stack of chairs is drawn chair by chair: the base chair keeps its own size
 const api={...api0,dims:it=>it?.stack18?api0.dims({...it,stack18:undefined}):api0.dims(it)};
@@ -194,8 +194,8 @@ function mountVan(gl){
   if(!o.isMesh)return;
   const m=o.material;
   o.receiveShadow=true;o.castShadow=!m.transparent;
-  if(m.name==='paint'||m.name==='biw_paint'){
-   m.color.setRGB(.76,.79,.815);m.roughness=m.name==='paint'?.24:.33;m.metalness=.16;m.envMapIntensity=.72
+  if(m.name==='paint'||m.name==='in_s_paint'||m.name==='biw_paint'){
+   m.color.setRGB(.76,.79,.815);m.roughness=m.name==='biw_paint'?.33:.24;m.metalness=.16;m.envMapIntensity=.72
   }
   if(m.transparent){
    m.depthWrite=false;

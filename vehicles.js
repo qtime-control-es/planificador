@@ -25,15 +25,18 @@ export const VEHICLES={
   axle:{emptyF:1379,emptyR:768,maxF:1850,maxR:2100},
   size:{L:6198,W:2070,H:2475,wb:4332}, // габариты, мм (COC)
   // 3D: модель, длина машины, где в сцене перегородка, пол и оси (м)
-  model:'m/van_qtime.glb',modelGzip:'m/van_qtime_gz.glb',length:6.198,
+  model:'m/van_qtime.glb?v=26',modelGzip:'m/van_qtime_gz.glb?v=26',length:6.198,
   arUsdz:'van_ar.usdz',arGlb:'van_ar.glb', // AR: пустая машина 1:1 (iPhone / Android)
   scene:{x0:.803,y0:.559,xf:2.235,xr:-2.08},
   // Двери в координатах модели (длина = 1): петли и углы открытия
   doors:{
    hinge:[
-    {parts:['dver_zad_lev','molding_zad_lev'],p:[-.497,.2,-.138],ang:-Math.PI,t:[0,.55]},
-    {parts:['dver_zad_prav','molding_zad_prav'],p:[-.497,.2,.138],ang:Math.PI,t:[.05,.6]}],
-   slide:{parts:['dver_sdvizhnaya_prav','molding_sdvizhnoi'],p:[.02,.2,.15],out:[.02,.185],to:[-.215,.185],t:[.25,.4,.38,.85]}
+    {parts:['dver_zad_lev'],p:[-.497,.2,-.134],ang:-Math.PI,t:[0,.55]},
+    {parts:['dver_zad_prav'],p:[-.497,.2,.134],ang:Math.PI,t:[.05,.6]},
+    // Двери кабины: петля у переднего края, 68° (гараж QTime, car.js)
+    {parts:['dver_kabiny_lev'],p:[.319,.2,-.192],ang:-68*Math.PI/180,t:[.1,.5]},
+    {parts:['dver_kabiny_prav'],p:[.319,.2,.192],ang:68*Math.PI/180,t:[.15,.55]}],
+   slide:{parts:['dver_sdvizhnaya_prav'],p:[.02,.2,.15],out:[.02,.185],to:[-.215,.185],t:[.25,.4,.38,.85]}
   },
   roofY:2.05, // всё, что выше (м), — крыша: для режима «Стекло»
   note:{
