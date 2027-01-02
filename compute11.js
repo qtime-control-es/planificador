@@ -3,10 +3,10 @@
 const live=new Set();
 function run(data){
  return new Promise((resolve,reject)=>{
-  const thread=new Worker(new URL('./worker11.js?v=33',import.meta.url),{type:'module'});
+  const thread=new Worker(new URL('./worker11.js?v=34',import.meta.url),{type:'module'});
   const end=()=>{clearTimeout(timer);thread.terminate();live.delete(stop)};
   const stop=()=>{end();reject(new Error('Stopped'))};live.add(stop);
-  const timer=setTimeout(()=>{end();reject(new Error('Search timeout'))},Math.max(15000,(data.options?.deadlineMs||0)+8000));
+  const timer=setTimeout(()=>{end();reject(new Error('Search timeout'))},Math.max(60000,(data.options?.deadlineMs||6500)*8+8000));
   thread.onmessage=e=>{end();if(e.data.ok)resolve(e.data.result);else reject(new Error(e.data.message))};
   thread.onerror=()=>{end();reject(new Error('Unable to start worker'))};
   thread.postMessage(data)
@@ -27,9 +27,9 @@ export function better11(a,b){
 // The packing search is split across a few workers (each explores its own
 // part); the first one also runs the old search as the fallback.
 async function shardsRun(data){
- const cores=globalThis.navigator?.hardwareConcurrency||2;
- // at least 2: the second worker tries the furniture taken apart (Safari may report few cores)
- const shards=data.remove?1:Math.max(2,Math.min(3,cores-1));
+ // v28.3: always three workers, whatever the phone reports: the same three searches
+ // give the same plan on every device (on two cores they just share the time)
+ const shards=data.remove?1:3;
  if(shards===1)return run(data);
  const all=await Promise.allSettled(Array.from({length:shards},(_,shard)=>
   run({...data,options:{...data.options,shard,shards}})));

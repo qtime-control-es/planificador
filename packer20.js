@@ -4,16 +4,17 @@
 // опускается на то, что под ней). Все проверки — те же, что у solver18:
 // размеры, опора, проход, вопросы, оси, ремни (validate18).
 // Единицы: см, кг. Время ограничено дедлайном; поиск детерминирован.
-import {dims} from './space11.js?v=33';
-import {topLimit,supportShape} from './rules11.js?v=33';
-import {profile,seatProfile} from './shape11.js?v=33';
-import {furnitureVoids} from './forms11.js?v=33';
-import {body18,gap18,pad18,inset18,mass18,reserve18,reserveF18,consent18,limits18,EPS,wall} from './limits18.js?v=33';
-import {route18} from './access18.js?v=33';
-import {strapPlan} from './strapplan17.js?v=33';
-import {niche18} from './limits18.js?v=33';
-import {fill18} from './filler18.js?v=33';
-import {candidates,offer,confirm,validate18} from './solver18.js?v=33';
+import {dims} from './space11.js?v=34';
+import {now18,tick18} from './clock18.js?v=34';
+import {topLimit,supportShape} from './rules11.js?v=34';
+import {profile,seatProfile} from './shape11.js?v=34';
+import {furnitureVoids} from './forms11.js?v=34';
+import {body18,gap18,pad18,inset18,mass18,reserve18,reserveF18,consent18,limits18,EPS,wall} from './limits18.js?v=34';
+import {route18} from './access18.js?v=34';
+import {strapPlan} from './strapplan17.js?v=34';
+import {niche18} from './limits18.js?v=34';
+import {fill18} from './filler18.js?v=34';
+import {candidates,offer,confirm,validate18} from './solver18.js?v=34';
 
 const volume=i=>i.volumeCm3??i.L*i.W*i.H;
 const source=i=>i.parentId??i.id;
@@ -83,6 +84,7 @@ function contact(c,d,u,v,w){
 }
 // Высота, на которую вещь опустится в этом месте.
 function rest(c,i,d,u,v){
+ tick18(.6,'rest');
  let w=0,pad=0;
  for(const b of c.bodies){
   if(overlap(u,d.du,b.u,b.du)<=EPS||overlap(v,d.dv,b.v,b.dv)<=EPS)continue;
@@ -128,6 +130,7 @@ function place(c,item,style,K=1){
  return K===1?copy(r):r.map(copy)
 }
 function placeRaw(c,item,style,K=1){
+ tick18(85,'placeRaw');
  const {V}=c,{L,W,H}=V.hold;
  const [kT,kH,kC,kS,kB,kF,kL=0,kE=0]=style;
  const poses=candidates(item,V);
@@ -169,6 +172,7 @@ function placeRaw(c,item,style,K=1){
     }
    }
    const tryV=v0=>{
+    tick18(.28,'tryV');
     const sides=[];
     if(v0==='L'||v0==='R'||v0==='C'){
      // the wall inset depends on height: settle once, then re-inset
@@ -353,7 +357,7 @@ const gain=c=>{const load=c.prior.filter(i=>!c.fixed.has(i.id));
 // order, with the full route (the one the robots animate). Pieces that cannot
 // be carried in, and anything resting on them, are taken out and placed again
 // with the full test.
-import {supportItems} from './rules11.js?v=33';
+import {supportItems} from './rules11.js?v=34';
 function repair(c,fixed,style){
  const placed=c.prior.slice(fixed.length);
  const bad=new Set(),done=fixed.slice();
@@ -431,7 +435,7 @@ function fillVoids(c,order,k,style,done){
  c.voidOf=frame.id;
  for(let j=k+1;j<order.length;j++){
   const it=order[j];
-  if(c.until&&Date.now()>c.until)break;
+  if(c.until&&now18()>c.until)break;
   if(done.has(it.id)||it.kg>20||it.fragile||it.kind==='filler'||big(it))continue;
   if(step(c,it,style))done.add(it.id)
  }
@@ -447,7 +451,7 @@ function run(order,fixed,env,styleIdx,skip,pilot=null,until=0){
   const left=order.filter(i=>i.kind!=='filler'),dead=new Set();
   const sig=i=>[i.def,i.L,i.W,i.H,i.kg,!!i.fragile,i.parentId??''].join('|');
   while(left.length){
-   if(c.until&&Date.now()>c.until)break;
+   if(c.until&&now18()>c.until)break;
    const reps=new Map();
    for(const it of left){const k=sig(it);if(!dead.has(k)&&!reps.has(k))reps.set(k,it)}
    let pick=null,key=Infinity;
@@ -482,15 +486,15 @@ function run(order,fixed,env,styleIdx,skip,pilot=null,until=0){
  for(let k=0;k<order.length;k++){
   const item=order[k];
   if(done.has(item.id))continue;
-  if(c.until&&Date.now()>c.until){c.missed.push(...order.slice(k));break}
-  if(pilot&&looked<pilot.depth&&big(item)&&item.kind!=='filler'&&Date.now()<pilot.until){
+  if(c.until&&now18()>c.until){c.missed.push(...order.slice(k));break}
+  if(pilot&&looked<pilot.depth&&big(item)&&item.kind!=='filler'&&now18()<pilot.until){
    looked++;
    const options=place(c,item,style,looked===1?pilot.K*2:pilot.K);
    let pick=null,score=-Infinity;
    for(const r of options){
     // the look-ahead estimate uses the quick aisle test; the chosen plan is fully checked
     const t=clone(c);t.fullRoute=false;append(t,r.it,r.req);
-    for(const rest of order.slice(k+1)){if(done.has(rest.id))continue;if(Date.now()>pilot.until)break;if(!step(t,rest,style)&&!skip)break}
+    for(const rest of order.slice(k+1)){if(done.has(rest.id))continue;if(now18()>pilot.until)break;if(!step(t,rest,style)&&!skip)break}
     const g=gain(t);
     if(g>score){score=g;pick=r}
    }
@@ -501,7 +505,7 @@ function run(order,fixed,env,styleIdx,skip,pilot=null,until=0){
  }
  // what did not fit in its turn gets one more try at the end: the pieces
  // loaded since may have made a platform for it (armchair on a box stack)
- if(skip&&c.missed.length&&!(c.until&&Date.now()>c.until)){
+ if(skip&&c.missed.length&&!(c.until&&now18()>c.until)){
   const again=c.missed;c.missed=[];
   for(const it of again)if(!step(c,it,style))c.missed.push(it)
  }
@@ -544,7 +548,7 @@ function run(order,fixed,env,styleIdx,skip,pilot=null,until=0){
 // Лучший план за отведённое время: сначала «всё влезло», потом больше вещей, потом объём.
 export function setStyles20(list){STYLES.length=0;STYLES.push(...list)}
 export function runOnce20(pieces,fixed,env,styleIdx,ordIdx,skip=true){return run(pieces.slice().sort((a,b)=>ORDERS[ordIdx](a,b)||a.id-b.id),fixed,env,styleIdx,skip)}
-export function pack20(pieces,fixed,env,{until=Date.now()+2500,maxRuns=400,shard=0,shards=1}={}){
+export function pack20(pieces,fixed,env,{until=now18()+2500,maxRuns=400,shard=0,shards=1}={}){
  // several workers share the search: each takes its own part of phases 2–4
  const mine=k=>k%shards===shard;
  let best=null,runs=0;
@@ -552,7 +556,7 @@ export function pack20(pieces,fixed,env,{until=Date.now()+2500,maxRuns=400,shard
  const better=r=>r.valid&&(!best||r.count>best.count||r.count===best.count&&(r.vol>best.vol+1||Math.abs(r.vol-best.vol)<=1&&r.merit>best.merit));
  const total=pieces.length;
  const tryRun=(order,style,skip)=>{
-  if(runs>=maxRuns||Date.now()>until)return false;
+  if(runs>=maxRuns||now18()>until)return false;
   runs++;
   const r=run(order,fixed,env,style,skip,null,until+400);
   if(better(r))best=r;
@@ -567,7 +571,7 @@ export function pack20(pieces,fixed,env,{until=Date.now()+2500,maxRuns=400,shard
  const pilots=[[0,0],[0,2],[1,0],[2,5],[3,0],[0,5],[1,2],[2,0],[4,1],[5,3],[6,4],[1,5]];
  if(!best||best.count<total)for(const [k,[s,o]] of pilots.entries()){
   if(!mine(k)||k>=6*shards)continue;
-  if(runs>=maxRuns||Date.now()>until)break;
+  if(runs>=maxRuns||now18()>until)break;
   runs++;
   const r=run(sorted(ORDERS[o]),fixed,env,s,true,{depth:6,K:5,until},until+400);
   if(better(r))best=r;
@@ -580,7 +584,7 @@ export function pack20(pieces,fixed,env,{until=Date.now()+2500,maxRuns=400,shard
  // keeps the order that worked; repeat with what is still left out
  const byId=new Map(pieces.map(p=>[p.id,p]));
  const src=i=>byId.get(i.id)??byId.get(i.parentId)??byId.get(i.stackOf);
- for(let round=0;round<8&&best&&best.count<total&&Date.now()<until&&runs<maxRuns;round++){
+ for(let round=0;round<8&&best&&best.count<total&&now18()<until&&runs<maxRuns;round++){
   const inside=[...new Set(best.ordered.filter(i=>i.in!==false).map(src).filter(Boolean))];
   const seen=new Set(inside);const out=pieces.filter(p=>!seen.has(p));
   if(!out.length)break;
@@ -595,7 +599,7 @@ export function pack20(pieces,fixed,env,{until=Date.now()+2500,maxRuns=400,shard
  }
  // 4) deterministic perturbations of the best order
  let x=(0x9e3779b9+shard*0x85ebca6b)>>>0;const rnd=n=>{x=(Math.imul(1664525,x)+1013904223)>>>0;return Math.floor(x*n/4294967296)};
- for(let k=0;k<1000&&(!best||best.count<total)&&Date.now()<until&&runs<maxRuns;k++){
+ for(let k=0;k<1000&&(!best||best.count<total)&&now18()<until&&runs<maxRuns;k++){
   const base=pieces.slice().sort((a,b)=>ORDERS[k%ORDERS.length](a,b)||a.id-b.id);
   for(let j=0;j<1+rnd(3);j++){const a=rnd(base.length),b=rnd(base.length);[base[a],base[b]]=[base[b],base[a]]}
   tryRun(base,rnd(STYLES.length),true)

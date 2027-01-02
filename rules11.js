@@ -1,5 +1,6 @@
-import {forms,furnitureVoids} from './forms11.js?v=33';
-import {contactArea,nestValid,parts} from './shape11.js?v=33';
+import {tick18} from './clock18.js?v=34';
+import {forms,furnitureVoids} from './forms11.js?v=34';
+import {contactArea,nestValid,parts} from './shape11.js?v=34';
 // Dimensions in cm, rated load in kg. The numeric ratings are planning
 // defaults, not manufacturer ratings. All support limits apply cumulatively.
 const all=[0,1,2,3,4,5],up=[0,1],back=[0,1,2,3];
@@ -90,6 +91,7 @@ function measure(rects){
 // the stack-load check asks again for every piece on every new placement.
 const shapeCache=new WeakMap();
 export function supportShape(it,prior,dims){
+ tick18(2,'support');
  if(it.w<.01||it.flip||typeof it!=='object')return supportShapeRaw(it,prior,dims);
  const d=dims(it);let key=it.u+'|'+it.v+'|'+it.w+'|'+it.o+'|'+(it.bedding18||0)+'|'+(it.trip||1)+'|'+d.du+'|'+d.dv;
  for(const b of prior){
@@ -236,4 +238,4 @@ export function supportCheck(it,prior,dims){
  }
  return true
 }
-export {parts,sofaVolume} from './shape11.js?v=33';
+export {parts,sofaVolume} from './shape11.js?v=34';

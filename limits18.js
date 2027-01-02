@@ -1,9 +1,10 @@
 // Measurement conventions: cm, kilograms. Seated faces must touch their
 // supports. The blanket is a 15 mm bearing layer, not an air gap.
-import {dims} from './space11.js?v=33';
-import {parts} from './shape11.js?v=33';
-import {supportShape,supportCheck,permission,topLimit,orientations,fragile} from './rules11.js?v=33';
-import {tiltedEntry} from './tilt.js?v=33';
+import {dims} from './space11.js?v=34';
+import {tick18} from './clock18.js?v=34';
+import {parts} from './shape11.js?v=34';
+import {supportShape,supportCheck,permission,topLimit,orientations,fragile} from './rules11.js?v=34';
+import {tiltedEntry} from './tilt.js?v=34';
 
 export const EPS=1e-5,wall=3;
 const compact=new Set(['box','sack','sheet']);
@@ -56,7 +57,7 @@ export function limits18(i,d,V){
  if(i.kind==='liquid'&&edge)return false; // owner: a closed bucket stands anywhere upright
  return true
 }
-export function body18(i){return {i,...dims(i),u:i.u,v:i.v,w:i.w,faces:parts(i,dims)}}
+export function body18(i){tick18(.4,'body');return {i,...dims(i),u:i.u,v:i.v,w:i.w,faces:parts(i,dims)}}
 function apart(a,b,g,pad){
  if(!crosses(a.u,a.du,b.u,b.du,g)||!crosses(a.v,a.dv,b.v,b.dv,g))return true;
  const z=Math.max(a.w-b.w-b.dw,b.w-a.w-a.dw);
@@ -182,6 +183,7 @@ export function consent18(i,prior){
  return req
 }
 export function check18(i,prior,V,bs=prior.map(body18)){
+ tick18(.5,'check');
  if(!i.in||!limits18(i,dims(i),V)||!clear18(body18(i),bs)||!tilt18(i,prior,V))return false;
  return stable18(i,prior,V)
 }

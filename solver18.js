@@ -1,18 +1,19 @@
 // Deterministic loading search. No product lists, preset coordinates or
 // wall-clock based selection. An interrupted search never approves a plan.
-import {normalize18,dismantle18,materialUnits18} from './materials18.js?v=33';
-import {dims} from './space11.js?v=33';
-import {profile,seatProfile} from './shape11.js?v=33';
-import {furnitureVoids} from './forms11.js?v=33';
-import {hold18,orientations,topLimit} from './rules11.js?v=33';
-import {body18,clear18,gap18,inset18,limits18,mass18,reserve18,reserveF18,consent18,stable18,pad18,tilt18,check18,niche18,EPS,wall} from './limits18.js?v=33';
-import {route18,order18} from './access18.js?v=33';
-import {strapPlan} from './strapplan17.js?v=33';
-import {rowPlan18,mixedRows18,mixedRows2,certify18} from './rows18.js?v=33';
-import {dense28} from './dense28.js?v=33';
-import {box90} from './box90.js?v=33';
-import {fill18} from './filler18.js?v=33';
-import {pack20,runOnce20} from './packer20.js?v=33';
+import {normalize18,dismantle18,materialUnits18} from './materials18.js?v=34';
+import {now18,COUNT18,tick18} from './clock18.js?v=34';
+import {dims} from './space11.js?v=34';
+import {profile,seatProfile} from './shape11.js?v=34';
+import {furnitureVoids} from './forms11.js?v=34';
+import {hold18,orientations,topLimit} from './rules11.js?v=34';
+import {body18,clear18,gap18,inset18,limits18,mass18,reserve18,reserveF18,consent18,stable18,pad18,tilt18,check18,niche18,EPS,wall} from './limits18.js?v=34';
+import {route18,order18} from './access18.js?v=34';
+import {strapPlan} from './strapplan17.js?v=34';
+import {rowPlan18,mixedRows18,mixedRows2,certify18} from './rows18.js?v=34';
+import {dense28} from './dense28.js?v=34';
+import {box90} from './box90.js?v=34';
+import {fill18} from './filler18.js?v=34';
+import {pack20,runOnce20} from './packer20.js?v=34';
 
 const round=n=>Math.round(n*1e5)/1e5;
 const sum=(list,f)=>list.reduce((s,i)=>s+f(i),0);
@@ -108,6 +109,7 @@ export function offer(c,it,d,earlier=[],base=0){
  return {it,req,score:base+cost*(c.mode%3===0?5:85)}
 }
 function choose(c,item){
+ tick18(150,'choose');
  const {V,bodies}=c,{L,W,H}=V.hold,arch=V.arch;
  const poses=candidates(item,V),short=[];
  const alternative=c.move?.id===item.id;
@@ -130,6 +132,7 @@ function choose(c,item){
     (i.wallOnly&&o===0?-160:0):0;
   const bias=move+compact+(i.def==='mattress'&&o>=2?32:0);
   function point(u,v,w=0,bonus=0,bedding18=0,other=null){
+   tick18(.17,'point');
    u=round(u);v=round(v);w=round(w);
    if(v<wall-EPS||u<wall-EPS||u+du>L-wall+EPS||v+dv>W-wall+EPS||w+dw>H-wall+EPS)return;
    const s=score(c,i,d,u,v,w)+bias+bonus;
@@ -300,7 +303,7 @@ function variations(pieces,env){
  return choices.map(ids=>pieces.flatMap(i=>ids.includes(i.id)?allowed.get(i.id):[i]))
 }
 let deadline19=Infinity;
-const late19=()=>Date.now()>deadline19;
+const late19=()=>now18()>deadline19;
 function search(pieces,fixed,env,budget){
  const variants=variations(pieces,env),random=seed18(pieces.concat(fixed));
  let best=null,leader=null,trials=0,stale=0;
@@ -627,6 +630,9 @@ function expand18(list){
 }
 const loose18=i=>i.stackOf==null&&!i.stack18?i:{...i,stackOf:undefined,stack18:undefined,flip:false};
 export function calculate(args){
+ const t0c=Date.now(),w0c=now18();try{return calc0(args)}finally{if(globalThis.process?.env?.DBG_CLOCK)console.log('CLOCK real',Date.now()-t0c,'virt',Math.round(now18()-w0c),JSON.stringify([...(COUNT18||[])]))}
+}
+function calc0(args){
  const fixed=args.fixed||[],bases=new Set(fixed.map(i=>i.id));
  // a chair whose stack base is gone is loaded again on its own
  const orphans=fixed.filter(i=>i.stackOf!=null&&!bases.has(i.stackOf)).map(i=>({...loose18(i),in:true,u:0,v:0,w:0}));
@@ -637,7 +643,7 @@ export function calculate(args){
 }
 function calculateRaw({fixed=[],added=[],V,options={},pendingIds=[]}){
  hold18(V);
- if(!options.singleTripOnly)deadline19=Date.now()+(options.deadlineMs??6500);
+ if(!options.singleTripOnly)deadline19=now18()+(options.deadlineMs??6500);
  const pieces=prep18(added,V);
  const before=fixed.map(i=>normalize18(i,V)).sort(byRank);
  const all=before.concat(pieces);
@@ -706,7 +712,7 @@ function calculateRaw({fixed=[],added=[],V,options={},pendingIds=[]}){
    // stops as soon as everything fits; a slow phone gets the same time as a fast one
    const ms=2500;
    // the same full search in every worker: the plan does not depend on the number of cores
-   const e=left.length?pack20(left,sb.prior,env,{until:Date.now()+ms,shard:0,shards:1}).best:null;
+   const e=left.length?pack20(left,sb.prior,env,{until:now18()+ms,shard:0,shards:1}).best:null;
    const all=sb.prior.concat(e?.ordered?.filter(i=>i.in!==false)||[]);
    const m=mass18(all,V),count=new Set(all.map(source)).size;
    const qs=new Map(sb.questions.map(q=>[q.key,q]));for(const q of e?.questions||[])qs.set(q.key,q);
@@ -728,7 +734,7 @@ function calculateRaw({fixed=[],added=[],V,options={},pendingIds=[]}){
    if(mix?.ordered?.length){
     const prior=mix.ordered.filter(i=>i.in!==false).map((i,k)=>({...i,loadRank:k+1}));
     const ids=new Set(prior.map(source)),left=bendable18(pieces.filter(i=>!ids.has(i.id)));
-    const e=left.length?pack20(left,prior,env,{until:Date.now()+Math.min(1500,Math.max(500,(deadline19-Date.now())*.3)),shard:0,shards:1}).best:null;
+    const e=left.length?pack20(left,prior,env,{until:now18()+Math.min(1500,Math.max(500,(deadline19-now18())*.3)),shard:0,shards:1}).best:null;
     const all=prior.concat(e?.ordered?.filter(i=>i.in!==false).map((i,k)=>({...i,loadRank:prior.length+k+1}))||[]);
     const m=mass18(all,V),count=new Set(all.map(source)).size;
     if(globalThis.process?.env?.DBG)console.log('boxBlock',count,'of',pieces.length,'m',m.ok);
@@ -743,20 +749,20 @@ function calculateRaw({fixed=[],added=[],V,options={},pendingIds=[]}){
  if(boxFull)v20=boxFull;
  else if(sofaPlan&&sofaPlan.count>=pieces.length)v20=sofaPlan;
  else if(options.engine!=='v18'&&!before.length){
-  const share=options.singleTripOnly?1500:Math.max(800,(deadline19-Date.now())*(options.share20??(options.shard?.95:.85)));
+  const share=options.singleTripOnly?1500:Math.max(800,(deadline19-now18())*(options.share20??(options.shard?.95:.85)));
   // Assembled first; if not everything fits, the same with the furniture taken
   // apart (the customer is asked first). With several workers, the second one
   // tries the taken-apart version from the start.
   const vars=variations(pieces,env),shard=options.shard||0,shards=options.shards||1;
   const apart=vars.length>1?vars.at(-1):null;
-  const t0=Date.now(),go=(list,ms)=>pack20(list,before,env,{until:Date.now()+ms,shard,shards}).best;
+  const t0=now18(),go=(list,ms)=>pack20(list,before,env,{until:now18()+ms,shard,shards}).best;
   const better20=(a,b)=>a&&(!b||a.count>b.count||a.count===b.count&&(a.questions?.length||0)<(b.questions?.length||0));
   if(apart&&shard===1)v20=go(apart,share);
   // third worker: only one piece taken apart (the first that can be)
   else if(vars.length>2&&shard===2)v20=go(vars[1],share);
   else{
    v20=go(vars[0],apart&&shards<2?share*.5:share);
-   if(apart&&shards<2&&(!v20||v20.count<pieces.length)){const ms=Math.max(300,share-(Date.now()-t0)),w=go(apart,ms);if(better20(w,v20))v20=w}
+   if(apart&&shards<2&&(!v20||v20.count<pieces.length)){const ms=Math.max(300,share-(now18()-t0)),w=go(apart,ms);if(better20(w,v20))v20=w}
   }
   trials+=1
  }
@@ -770,10 +776,10 @@ function calculateRaw({fixed=[],added=[],V,options={},pendingIds=[]}){
   const boxes=pieces.filter(isBox),rest=pieces.filter(i=>!isBox(i));
   if(boxes.length>=8&&rest.length&&!late19()){
    // the furniture as compact as possible at the cab (shortest load)
-   let f=null,ft=Infinity;const stop=Date.now()+Math.min(2500,Math.max(600,(deadline19-Date.now())*.3));
+   let f=null,ft=Infinity;const stop=now18()+Math.min(2500,Math.max(600,(deadline19-now18())*.3));
    const tailOf=r=>Math.max(...r.ordered.filter(i=>i.in!==false).map(i=>i.u+dims(i).du));
    outerF:for(const st of [11,12,0,1,2,3,4,5,6,7,8,9,10])for(const o of [0,3,1,2]){
-    if(Date.now()>stop)break outerF;
+    if(now18()>stop)break outerF;
     const r=runOnce20(rest,[],env,st,o,true);
     if(globalThis.process?.env?.DBG>1)console.log('F',st,o,r?.count,!!r?.ordered,r?.valid,r&&r.ordered&&tailOf(r));
     if(!r?.ordered?.length)continue;
@@ -794,7 +800,7 @@ function calculateRaw({fixed=[],added=[],V,options={},pendingIds=[]}){
     const ids=new Set(got.concat(front).map(i=>i.id)),left=boxes.concat(rest).filter(i=>!ids.has(i.id)&&!ids.has(source(i)));
     let extra=[];
     if(left.length&&!late19()){
-     const e=pack20(left,front.concat(got),env,{until:Date.now()+Math.min(2000,Math.max(400,(deadline19-Date.now())*.3)),shard:options.shard||0,shards:options.shards||1}).best;
+     const e=pack20(left,front.concat(got),env,{until:now18()+Math.min(2000,Math.max(400,(deadline19-now18())*.3)),shard:options.shard||0,shards:options.shards||1}).best;
      if(e?.ordered)extra=e.ordered.filter(i=>i.in!==false);
      if(globalThis.process?.env?.DBG){const q=runOnce20(left,front.concat(got),env,0,0,true);console.log('one',q.count,q.valid,q.missed?.length,Object.keys(q).join())}
      if(globalThis.process?.env?.DBG)console.log('extra run',left.length,e?.count,!!e?.ordered,e?.valid,late19())
@@ -811,7 +817,7 @@ function calculateRaw({fixed=[],added=[],V,options={},pendingIds=[]}){
  if(sofaPlan&&(!v20||sofaPlan.count>v20.count))v20=sofaPlan;
  // v28: a mattress a little taller than the hold may stand folded at the top
  if(!before.length&&v20&&v20.count<pieces.length&&pieces.some(i=>i.bend18)&&!late19()){
-  const e=pack20(bendable18(pieces),before,env,{until:Date.now()+Math.min(2000,Math.max(500,(deadline19-Date.now())*.3)),shard:options.shard||0,shards:options.shards||1}).best;
+  const e=pack20(bendable18(pieces),before,env,{until:now18()+Math.min(2000,Math.max(500,(deadline19-now18())*.3)),shard:options.shard||0,shards:options.shards||1}).best;
   if(e&&e.count>v20.count)v20=e
  }
  // extra workers (shard>0) leave the old search to the first one
@@ -847,8 +853,8 @@ function calculateRaw({fixed=[],added=[],V,options={},pendingIds=[]}){
  // and loads everything again in a better order (the mover-style packer, whole load)
  if(!best&&before.length&&pieces.length&&options.engine!=='v18'&&!before.some(i=>i.strap)){
   const again=before.map(fresh).concat(pieces);
-  const ms=Math.max(1500,(deadline19-Date.now())*.9);
-  const w=pack20(again,[],env,{until:Date.now()+ms,shard:options.shard||0,shards:options.shards||1}).best;
+  const ms=Math.max(1500,(deadline19-now18())*.9);
+  const w=pack20(again,[],env,{until:now18()+ms,shard:options.shard||0,shards:options.shards||1}).best;
   if(w&&w.count>=again.length){
    best=w;const moved=before.slice().reverse();
    extras={pending:[],moved,extra:{min:Math.max(1,moved.length),max:Math.max(2,moved.length*2)}}
@@ -875,13 +881,13 @@ function calculateRaw({fixed=[],added=[],V,options={},pendingIds=[]}){
  if(extras.dropped19?.length&&!options.noSqueeze){
   const inside=best.ordered.filter(i=>i.in!==false);
   const left=extras.dropped19.slice().sort((a,b)=>volume(a)-volume(b)||a.kg-b.kg);
-  const until=Date.now()+Math.min(1500,Math.max(400,(deadline19-Date.now())*.5)+300);
+  const until=now18()+Math.min(1500,Math.max(400,(deadline19-now18())*.5)+300);
   let placed=inside,qs=new Map((best.questions||[]).map(q=>[q.key,q]));
   // all together first, then one by one
   for(const group of [left,...left.map(i=>[i])]){
    const todo=group.filter(i=>!placed.some(p=>source(p)===i.id));
-   if(!todo.length||Date.now()>until)continue;
-   const e=pack20(todo,placed,{...env,maxAsk:Math.max(0,env.maxAsk-qs.size)},{until:Math.min(until,Date.now()+(group===left?500:250)),shard:0,shards:1,maxRuns:group===left?60:20}).best;
+   if(!todo.length||now18()>until)continue;
+   const e=pack20(todo,placed,{...env,maxAsk:Math.max(0,env.maxAsk-qs.size)},{until:Math.min(until,now18()+(group===left?500:250)),shard:0,shards:1,maxRuns:group===left?60:20}).best;
    const add=(e?.ordered||[]).filter(i=>i.in!==false);
    if(!add.length)continue;
    const next=placed.concat(add.map((i,k)=>({...i,loadRank:placed.length+k+1})));

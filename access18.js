@@ -1,11 +1,12 @@
 // Centimetres. The legacy swept-solid check can lift cargo over a floor
 // obstruction. Require a connected carrying aisle as well, up to the near
 // face of the load. No aisle is needed *through* its eventual support.
-import {dims} from './space11.js?v=33';
-import {parts} from './shape11.js?v=33';
-import {supportItems} from './rules11.js?v=33';
-import {nextCycle} from './loading.js?v=33';
-import {niche18} from './limits18.js?v=33';
+import {dims} from './space11.js?v=34';
+import {tick18} from './clock18.js?v=34';
+import {parts} from './shape11.js?v=34';
+import {supportItems} from './rules11.js?v=34';
+import {nextCycle} from './loading.js?v=34';
+import {niche18} from './limits18.js?v=34';
 
 const EPS=1e-6;
 const intersect=(a,b)=>a[0]<=b[1]+EPS&&b[0]<=a[1]+EPS;
@@ -17,6 +18,7 @@ const frame=i=>i.o<2&&(i.form?.openBottom||i.def==='table');
 // obstacles cannot be passed simply by switching lanes at a common corner.
 // Every free transverse interval is connected within its longitudinal slab.
 function aisle(it,d,prior,V,door){
+ tick18(4,'aisle');
  const rear=door==='rear',p=rear?V.doorRear:V.doorSide;
  if(!p||(!rear&&p.side==='left'))return null;
  const {L,W,arches}=V.hold,depth=rear?L:W,span=rear?W:L;
@@ -82,6 +84,7 @@ function aisle(it,d,prior,V,door){
 }
 
 export function route18(it,prior,V,{fast=false}={}){
+ tick18(1.5,'route');
  if(!it?.in||!V?.hold)return null;
  const d=dims(it),{L,W,H}=V.hold;
  // A long piece for the niche is lifted over the load and slid in along the roof.

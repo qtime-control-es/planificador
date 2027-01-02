@@ -1,4 +1,5 @@
-import {parts} from './shape11.js?v=33';
+import {tick18} from './clock18.js?v=34';
+import {parts} from './shape11.js?v=34';
 // Motion planning for a rigid, axis-aligned load. Positions in this file are
 // the lower (u,v,w) corner in centimetres, including the exterior approach.
 // Convert to Three.js world-space centres only after validating every segment.
@@ -92,6 +93,7 @@ function detour(p,goal,cap,solids){
  const index=axes.map(values=>new Map(values.map((x,k)=>[x,k])));
  const ny=axes[1].length,nz=axes[2].length;
  const add=(pt,g,prev)=>{
+  tick18(.12,'detourAdd');
   const key=(index[0].get(pt[0])*ny+index[1].get(pt[1]))*nz+index[2].get(pt[2]);
   if((costs.get(key)??Infinity)<=g+TOL)return;
   costs.set(key,g);
@@ -129,6 +131,7 @@ function detour(p,goal,cap,solids){
  return null;
 }
 export function planEntry(it,items,V,dims,entry,toWorld){
+ tick18(130,'planEntry');
  if(!it?.in||!entry||!V?.hold)return null;
  const {L,W,H,arches}=V.hold,{du,dv,dw}=dims(it);
  const extent=[du,dv,dw],goal=[it.u,it.v,it.w],cap=[L-du,W-dv,H-dw];

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {strapPlan} from './strapplan17.js?v=33';
+import {strapPlan} from './strapplan17.js?v=34';
 const clip=(x,a,b)=>Math.max(a,Math.min(b,x));
 const names={ru:'Ремень',en:'Strap',es:'Correa'};
 const overlays=new WeakMap();

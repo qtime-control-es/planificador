@@ -1,9 +1,9 @@
 // Approximate a compressible load by one or more axis-aligned volumes.
 // A soft item may change shape, never disappear, lose kg or gain capacity.
 // All returned pieces go through the ordinary load/route/support validator.
-import {parts} from './shape11.js?v=33';
-import {dims} from './space11.js?v=33';
-import {topLimit} from './rules11.js?v=33';
+import {parts} from './shape11.js?v=34';
+import {dims} from './space11.js?v=34';
+import {topLimit} from './rules11.js?v=34';
 const EPS=1e-6;
 const volume=b=>(b.x-b.u)*(b.y-b.v)*(b.z-b.w);
 const contains=(a,b)=>a.u<=b.u+EPS&&a.v<=b.v+EPS&&a.w<=b.w+EPS&&

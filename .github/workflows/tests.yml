@@ -8,7 +8,5 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: {node-version: 22}
-      # GitHub's runner is slower than a computer: give the search twice the time so the
-      # check measures the planner, not the runner; slow-phone cases keep their own short time
+      # the planner counts work, not seconds: GitHub's slower runner gets the same plans
       - run: node tests/prepublish.mjs
-        env: {PLANNER_TIME: '2'}

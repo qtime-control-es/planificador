@@ -1,3 +1,4 @@
+import {tick18} from './clock18.js?v=34';
 // Local coordinates in cm before scene rotation. Each solid is
 // [length offset, depth offset, height offset, length, depth, height].
 // size is the reference catalogue size; editing dimensions scales all parts.
@@ -75,6 +76,7 @@ function formOf(i){
  return typeof f==='string'?forms[f]:f
 }
 function transform(i,f,parts){
+ tick18(.62,'transform');
  const o=i.o||0,[x,y,z]=order[o],lengths=[i.L,i.W,i.H];
  const scale=lengths.map((v,j)=>v/f.size[j]);
  const neg=[x===0,x===1,x===2];
