@@ -26,7 +26,7 @@ for(let k=0;k<N;k++){
   if(vol<=.4&&kg<=900&&a.every(i=>Math.max(i.L,i.W,i.H)<=420))break
  }
  const added=build(set).added;
- const rs=await Promise.all([0,1,2].map(shard=>new Promise(res=>{const w=new Worker(code,{eval:true,type:'module',workerData:{added,V,options:{language:'ru',shard,shards:3,askLimit:3,approved:[],denied:[]}}});w.on('message',res);w.on('error',e=>res({err:String(e),ordered:[]}))})));
+ const rs=await Promise.all([0,1,2].map(shard=>new Promise(res=>{const w=new Worker(code,{eval:true,type:'module',workerData:{added,V,options:{...(process.env.PLANNER_TIME?{deadlineMs:6500*+process.env.PLANNER_TIME}:{}),language:'ru',shard,shards:3,askLimit:3,approved:[],denied:[]}}});w.on('message',res);w.on('error',e=>res({err:String(e),ordered:[]}))})));
  let best=null;for(const r of rs)if(r.ordered&&(!best||better11(r,best)))best=r;
  const out=(best?.ordered||[]).filter(i=>i.in===false).map(i=>i.name);
  const trips=new Set((best?.ordered||[]).filter(i=>i.in!==false).map(i=>i.trip||1)).size;

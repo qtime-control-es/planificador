@@ -40,7 +40,7 @@ export const TESTS=[
 export async function run(name,van,items,{shards=3,deadlineMs,approved=[]}={}){
  const V=JSON.parse(JSON.stringify(VEHICLES[van]));const added=items.map((i,k)=>({...i,id:k+1}));
  const t=Date.now();
- const rs=await Promise.all(Array.from({length:shards},(_,shard)=>new Promise(res=>{const w=new Worker(code,{eval:true,type:'module',workerData:{added,V,fixed:[],options:{language:'ru',shard,shards,askLimit:3,approved,denied:[],...(deadlineMs?{deadlineMs}:{})}}});w.on('message',res);w.on('error',e=>res({err:String(e)}))})));
+ const rs=await Promise.all(Array.from({length:shards},(_,shard)=>new Promise(res=>{const w=new Worker(code,{eval:true,type:'module',workerData:{added,V,fixed:[],options:{...(process.env.PLANNER_TIME?{deadlineMs:6500*+process.env.PLANNER_TIME}:{}),language:'ru',shard,shards,askLimit:3,approved,denied:[],...(deadlineMs?{deadlineMs}:{})}}});w.on('message',res);w.on('error',e=>res({err:String(e)}))})));
  let best=null;for(const r of rs)if(r.ordered&&(!best||better11(r,best)))best=r;
  const ins=best.ordered.filter(i=>i.in!==false);
  const t1=new Set(ins.filter(i=>(i.trip||1)===1).map(i=>i.parentId??i.id)).size;
