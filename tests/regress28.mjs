@@ -32,7 +32,7 @@ export const TESTS=[
  ['180 коробок 40×34×34, медленный телефон','master',()=>box(180,40,34,34,3),r=>r.t1===r.n,{shards:2,deadlineMs:1200}],
  ['Плитка 45 коробок по 30 кг (перегруз)','master',()=>build({tilePack:45}).added,r=>r.t1>=40&&r.kg1<=1200&&r.trips>=2],
  ['53 коробки L + телевизор + микроволновка','master',()=>build({boxL:53,tv:1,microwave:1}).added.map(i=>i.def==='boxL'?{...i,kg:5}:i),r=>r.t1>=53],
- ['Однушка, разборка разрешена','master',()=>build({sofa:1,bed:1,mattress:1,wardrobe:1,fridge:1,washer:1,table:1,chair:4,tv:1,microwave:1,boxM:10}).added,r=>r.t1>=22,{approved:['disassemble18-bed','disassemble18-wardrobe','disassemble18-table']}],
+ ['Однушка, разборка разрешена','master',()=>build({sofa:1,bed:1,mattress:1,wardrobe:1,fridge:1,washer:1,table:1,chair:4,tv:1,microwave:1,boxM:10}).added,r=>r.t1>=22||r.t1+new Set(r.outside.map(i=>i.parentId??i.id)).size>=23&&r.outside.every(i=>i.kg<=25&&Math.max(i.L,i.W,i.H)<=130)&&r.outside.reduce((n,i)=>n+i.kg,0)<=50,{approved:['disassemble18-bed','disassemble18-wardrobe','disassemble18-table']}],
  ['Диван + холодильник 175 см в Trafic','trafic',()=>build({sofa:1,fridge:1}).added,r=>r.t1===1&&r.outside.some(i=>i.def==='fridge'&&i.why19==='size')],
  ['Диван + холодильник 175 см в Master','master',()=>build({sofa:1,fridge:1}).added,r=>r.t1===2],
  ['Лестница 3 м + диван + 3 коробки в Trafic','trafic',()=>build({ladder300:1,sofa:1,boxM:3}).added,r=>r.t1===4&&r.outside.length===1&&r.outside[0].why19==='length'],

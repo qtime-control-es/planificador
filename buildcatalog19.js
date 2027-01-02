@@ -126,5 +126,5 @@ export const PRESETS19=[
 ];
 
 // 713 more things and two pets for the cab (package QTime_715, 3D models made by a program, sizes are estimates)
-import {cargo,categories} from './qitems/catalog.js?v=38';
+import {cargo,categories} from './qitems/catalog.js?v=39';
 Object.assign(GROUP19,categories);BUILD19.push(...cargo);

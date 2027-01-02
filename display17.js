@@ -1,8 +1,8 @@
-import {sofaVolume,supportItems} from './rules11.js?v=38';
-import {RATES} from './estimate.js?v=38';
-import {guideText} from './guidewords.js?v=38';
-import {booking} from './summary.js?v=38';
-import {reserveF18,reserveR18} from './limits18.js?v=38';
+import {sofaVolume,supportItems} from './rules11.js?v=39';
+import {RATES} from './estimate.js?v=39';
+import {guideText} from './guidewords.js?v=39';
+import {booking} from './summary.js?v=39';
+import {reserveF18,reserveR18} from './limits18.js?v=39';
 
 const $=id=>document.getElementById(id);
 const set=(node,text)=>{if(node.textContent!==text)node.textContent=text};
@@ -148,7 +148,8 @@ export function createDisplay(){
    tip=w('Крупные вещи — первыми','Primero lo más grande','Large items first');cue='plan'
   }else if(trifle&&!extra&&!axle){
    // v28.2: only small light things are left after squeezing in: no second trip for them
-   const names=[...new Set(outside.map(i=>i.name))].join(', ');
+   const cnt=new Map();for(const i of outside)cnt.set(i.name,(cnt.get(i.name)||0)+1);
+   const names=[...cnt].map(([n,k])=>k>1?k+' × '+n:n).join(', ');
    const kgOut=outside.reduce((n,i)=>n+i.kg,0);
    title=w('Почти всё влезло','Cabe casi todo','Nearly everything fits');
    tip=w('В кузов не встали: '+names+' ('+kgOut+' кг). Возьмите их в кабину — второй рейс не нужен. Перед поездкой закрепите груз',

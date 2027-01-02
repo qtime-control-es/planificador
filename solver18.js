@@ -1,19 +1,19 @@
 // Deterministic loading search. No product lists, preset coordinates or
 // wall-clock based selection. An interrupted search never approves a plan.
-import {normalize18,dismantle18,materialUnits18} from './materials18.js?v=38';
-import {now18,COUNT18,tick18} from './clock18.js?v=38';
-import {dims} from './space11.js?v=38';
-import {profile,seatProfile} from './shape11.js?v=38';
-import {furnitureVoids} from './forms11.js?v=38';
-import {hold18,orientations,topLimit} from './rules11.js?v=38';
-import {body18,clear18,gap18,inset18,limits18,mass18,reserve18,reserveF18,consent18,stable18,pad18,tilt18,check18,niche18,EPS,wall} from './limits18.js?v=38';
-import {route18,order18} from './access18.js?v=38';
-import {strapPlan} from './strapplan17.js?v=38';
-import {rowPlan18,mixedRows18,mixedRows2,certify18} from './rows18.js?v=38';
-import {dense28} from './dense28.js?v=38';
-import {box90} from './box90.js?v=38';
-import {fill18} from './filler18.js?v=38';
-import {pack20,runOnce20} from './packer20.js?v=38';
+import {normalize18,dismantle18,materialUnits18} from './materials18.js?v=39';
+import {now18,COUNT18,tick18} from './clock18.js?v=39';
+import {dims} from './space11.js?v=39';
+import {profile,seatProfile} from './shape11.js?v=39';
+import {furnitureVoids} from './forms11.js?v=39';
+import {hold18,orientations,topLimit} from './rules11.js?v=39';
+import {body18,clear18,gap18,inset18,limits18,mass18,reserve18,reserveF18,consent18,stable18,pad18,tilt18,check18,niche18,EPS,wall} from './limits18.js?v=39';
+import {route18,order18} from './access18.js?v=39';
+import {strapPlan} from './strapplan17.js?v=39';
+import {rowPlan18,mixedRows18,mixedRows2,certify18} from './rows18.js?v=39';
+import {dense28} from './dense28.js?v=39';
+import {box90} from './box90.js?v=39';
+import {fill18} from './filler18.js?v=39';
+import {pack20,runOnce20} from './packer20.js?v=39';
 
 const round=n=>Math.round(n*1e5)/1e5;
 const sum=(list,f)=>list.reduce((s,i)=>s+f(i),0);
@@ -746,6 +746,41 @@ function calculateRaw({fixed=[],added=[],V,options={},pendingIds=[]}){
    }
   }
  }
+ // v29: one sofa first along a side wall, then the long and flat things (mattress,
+ // panels of furniture taken apart) standing at the walls, then the rest. A sofa placed
+ // late finds no free floor strip 210 cm long, and goes to a second trip for nothing.
+ let bulkyPlan=null;const bulky0=now18();
+ if(!before.length&&!boxFull&&!late19()&&(options.shard||0)===0){
+  const vs=variations(pieces,env);
+  for(const list of (vs.length>1?[vs.at(-1)]:[vs[0]||pieces])){
+   const sofas=list.filter(i=>i.def==='sofa');
+   if(sofas.length!==1||new Set(list.map(source)).size<6)continue;
+   const s1=pack20([sofas[0]],[],env,{until:now18()+400,shard:0,shards:1}).best;
+   const placed=s1?.ordered?.filter(i=>i.in!==false)||[];
+   if(!placed.length)continue;
+   let rest=list.filter(i=>i.id!==sofas[0].id);
+   const flat=rest.filter(i=>i.kind==='panel'||Math.max(i.L,i.W,i.H)>=150);
+   const qs=new Map((s1.questions||[]).map(q=>[q.key,q]));
+   if(flat.length){
+    const pe=pack20(flat,placed,env,{until:now18()+1500,shard:0,shards:1}).best;
+    const pin=pe?.ordered?.filter(i=>i.in!==false)||[];
+    for(const q of pe?.questions||[])qs.set(q.key,q);
+    placed.push(...pin);const ids=new Set(pin.map(i=>i.id));rest=rest.filter(i=>!ids.has(i.id))
+   }
+   const e=rest.length?pack20(rest,placed,env,{until:now18()+3000,shard:0,shards:1}).best:null;
+   for(const q of e?.questions||[])qs.set(q.key,q);
+   const all=placed.concat(e?.ordered?.filter(i=>i.in!==false)||[]);
+   const m=mass18(all,V),got=new Set(all.map(source));
+   const miss=list.filter(i=>!got.has(source(i)));
+   if(globalThis.process?.env?.DBG)console.log('bulky',got.size,'of',new Set(list.map(source)).size,'missing',miss.map(i=>i.name).join());
+   if(m.ok&&qs.size<=env.maxAsk){
+    const ties=strapPlan(all,V,dims);
+    bulkyPlan={ordered:all.map((i,k)=>({...i,loadRank:k+1,tie18:ties.info(i.id).numbers})),count:got.size,m,questions:[...qs.values()],unbound:[],valid:true,miss}
+   }
+  }
+ }
+ // its own time, so the usual search keeps all of its time (same plan on any phone)
+ deadline19+=now18()-bulky0;
  let v20=null;
  if(boxFull)v20=boxFull;
  else if(sofaPlan&&sofaPlan.count>=pieces.length)v20=sofaPlan;
@@ -816,6 +851,12 @@ function calculateRaw({fixed=[],added=[],V,options={},pendingIds=[]}){
  }
  // v28: three sofas as movers stack them (computed first, see sofaPlan)
  if(sofaPlan&&(!v20||sofaPlan.count>v20.count))v20=sofaPlan;
+ if(bulkyPlan){
+  const small=x=>x.kg<=25&&Math.max(x.L,x.W,x.H)<=130;
+  const out=r=>{const got=new Set(r.ordered.filter(i=>i.in!==false).map(source));return pieces.filter(i=>!got.has(source(i)))};
+  const trifle=r=>{const o=out(r);return o.every(small)&&o.reduce((n,i)=>n+i.kg,0)<=50};
+  if(!v20||bulkyPlan.count>v20.count||trifle(bulkyPlan)&&!trifle(v20))v20=bulkyPlan
+ }
  // v28: a mattress a little taller than the hold may stand folded at the top
  if(!before.length&&v20&&v20.count<pieces.length&&pieces.some(i=>i.bend18)&&!late19()){
   const e=pack20(bendable18(pieces),before,env,{until:now18()+Math.min(2000,Math.max(500,(deadline19-now18())*.3)),shard:options.shard||0,shards:options.shards||1}).best;

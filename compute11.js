@@ -3,7 +3,7 @@
 const live=new Set();
 function run(data){
  return new Promise((resolve,reject)=>{
-  const thread=new Worker(new URL('./worker11.js?v=38',import.meta.url),{type:'module'});
+  const thread=new Worker(new URL('./worker11.js?v=39',import.meta.url),{type:'module'});
   const end=()=>{clearTimeout(timer);thread.terminate();live.delete(stop)};
   const stop=()=>{end();reject(new Error('Stopped'))};live.add(stop);
   const timer=setTimeout(()=>{end();reject(new Error('Search timeout'))},Math.max(60000,(data.options?.deadlineMs||6500)*8+8000));
@@ -14,10 +14,14 @@ function run(data){
 }
 // More of the customer's things loaded wins; then fewer questions; then one trip.
 export function rank11(r){
- if(!r||!Array.isArray(r.ordered))return [-1,0,0];
+ if(!r||!Array.isArray(r.ordered))return [-1,-1,0,0];
  const inside=new Set(r.ordered.filter(i=>i.in!==false).map(i=>i.parentId??i.id)).size;
  const trips=new Set(r.ordered.filter(i=>i.in!==false).map(i=>i.trip||1)).size;
- return [inside,-(r.questions?.length||0),-trips]
+ // v29: a load that leaves only a few small light things outside (they ride in the cab)
+ // beats one that leaves a sofa for a second trip, even with fewer things inside
+ const out=r.ordered.filter(i=>i.in===false);
+ const cab=out.every(i=>(+i.kg||0)<=25&&Math.max(+i.L||0,+i.W||0,+i.H||0)<=130)&&out.reduce((n,i)=>n+(+i.kg||0),0)<=50?1:0;
+ return [cab,inside,-(r.questions?.length||0),-trips]
 }
 export function better11(a,b){
  const x=rank11(a),y=rank11(b);
