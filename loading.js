@@ -1,10 +1,10 @@
 // One door reservation belongs to a single item, including team lifts.
 // Pending cargo cannot be used as a support or as an obstacle yet.
-import {lowerFrame,planEntry} from './entry.js?v=27';
-import {tiltedEntry} from './tilt.js?v=27';
-import {yawEntry} from './yaw11.js?v=27';
-import {parts,sofaRoute} from './shape11.js?v=27';
-import {supportCheck} from './rules11.js?v=27';
+import {lowerFrame,planEntry} from './entry.js?v=28';
+import {tiltedEntry} from './tilt.js?v=28';
+import {yawEntry} from './yaw11.js?v=28';
+import {parts,sofaRoute} from './shape11.js?v=28';
+import {supportCheck} from './rules11.js?v=28';
 const team=new Set(['sofa','fridge','washer','wardrobe','bed','mattress']);
 export function oneWorker(it,d) {
  return it.kg>0 && it.kg<=40 && Math.max(d.du,d.dv,d.dw)<=120 &&
@@ -17,6 +17,8 @@ function bounds(a,d,V){
 export function nextCycle(queue,items,V,dims,toWorld){
  const first=queue[0],it=first?.it;
  if(!it?.in||!first.ent)return null;
+ // v28: a folded mattress is carried in bent lower than the door and stood up inside
+ if(it.bend18&&it.o>=4&&V.doorRear){const d0=dims;dims=(i,o)=>{const d=d0(i,o);return i.id===it.id?{...d,dw:Math.min(d.dw,V.doorRear.h-2)}:d}}
  const pending=new Set(queue.map(e=>e.it.id));
  const settled=items.filter(x=>x.in&&x.trip===it.trip&&!pending.has(x.id));
  if(!supportCheck(it,settled,dims))return null;

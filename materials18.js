@@ -1,6 +1,7 @@
 // Worker-only material properties. Never mutate the catalogue, even when
 // makeItem supplied shared forms / allowed arrays. Lengths in cm, mass in kg.
-import {properties,sofaVolume} from './rules11.js?v=27';
+import {properties,sofaVolume} from './rules11.js?v=28';
+const wall=3; // same as limits18.wall
 
 const boxLimits = {boxS:30,boxM:45,boxL:50}; // owner: movers stack moving boxes to the roof
 const furniture = new Set(['sofa','armchair','chair','dresser','wardrobe','table','bed']);
@@ -63,6 +64,15 @@ export function normalize18(item,V){
   Object.assign(i,rules,{allowed,topKg:Math.min(rules.topKg,cap,item.maxTopKg??Infinity)});
  }
  if(i.fragile)i.topKg=0;
+ // v28 (owner: what bends, bends): a mattress a little taller than the hold
+ // stands on its end with the top folded over under the roof
+ if(i.def==='mattress'&&V?.hold&&(!i.allowed||i.allowed.includes(2))){
+  const room=V.hold.H-wall-1;
+  // the folded poses (4, 5) are offered only when the plain search leaves something out (bendable18 in solver18)
+  if(i.L>room&&i.L-room<=25&&i.H<=30)i.bend18=room;else delete i.bend18
+  // a plan saved with the mattress folded keeps that pose
+  if(i.bend18&&(i.o===4||i.o===5))i.allowed=[...new Set([...(i.allowed||[0,1,2,3]),4,5])]
+ }
  i.needsStrap=true;
  i.volumeCm3=kind==='filler'&&i.volumeCm3>0?i.volumeCm3:sofaVolume(i);
  return i

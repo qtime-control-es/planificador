@@ -1,11 +1,11 @@
 // Bounded row search for identical cartons, flat bags or masonry units.
 // The grid proposes candidates only. Every accepted piece still passes
 // the shared geometry, load-bearing, aisle, animation and restraint checks.
-import {dims} from './space11.js?v=27';
-import {orientations,topLimit} from './rules11.js?v=27';
-import {EPS,wall,reserve18,inset18,gap18,check18,mass18,body18,consent18} from './limits18.js?v=27';
-import {route18} from './access18.js?v=27';
-import {strapPlan} from './strapplan17.js?v=27';
+import {dims} from './space11.js?v=28';
+import {orientations,topLimit} from './rules11.js?v=28';
+import {EPS,wall,reserve18,reserveF18,inset18,gap18,check18,mass18,body18,consent18} from './limits18.js?v=28';
+import {route18} from './access18.js?v=28';
+import {strapPlan} from './strapplan17.js?v=28';
 
 function compatible(pieces){
  const x=pieces[0];
@@ -66,7 +66,7 @@ function grid2(x,n,V,d,maxLayers,start){
 function candidates(pieces,V){
  const x=pieces[0],n=pieces.length,{H}=V.hold;
  const list=[],seen=new Set(),kg=x.kg*n;
- const front=V.axle.maxF-V.axle.emptyF-reserve18(V);
+ const front=V.axle.maxF-V.axle.emptyF-reserveF18(V);
  const minX=100*((1-front/kg)*(V.scene.xf-V.scene.xr)-V.scene.xf+V.scene.x0);
  for(const o of orientations(x)){
   const d=dims(x,o),{du,dv,dw}=d;

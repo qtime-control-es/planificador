@@ -4,16 +4,16 @@
 // опускается на то, что под ней). Все проверки — те же, что у solver18:
 // размеры, опора, проход, вопросы, оси, ремни (validate18).
 // Единицы: см, кг. Время ограничено дедлайном; поиск детерминирован.
-import {dims} from './space11.js?v=27';
-import {topLimit,supportShape} from './rules11.js?v=27';
-import {profile,seatProfile} from './shape11.js?v=27';
-import {furnitureVoids} from './forms11.js?v=27';
-import {body18,gap18,pad18,inset18,mass18,reserve18,consent18,limits18,EPS,wall} from './limits18.js?v=27';
-import {route18} from './access18.js?v=27';
-import {strapPlan} from './strapplan17.js?v=27';
-import {niche18} from './limits18.js?v=27';
-import {fill18} from './filler18.js?v=27';
-import {candidates,offer,confirm,validate18} from './solver18.js?v=27';
+import {dims} from './space11.js?v=28';
+import {topLimit,supportShape} from './rules11.js?v=28';
+import {profile,seatProfile} from './shape11.js?v=28';
+import {furnitureVoids} from './forms11.js?v=28';
+import {body18,gap18,pad18,inset18,mass18,reserve18,reserveF18,consent18,limits18,EPS,wall} from './limits18.js?v=28';
+import {route18} from './access18.js?v=28';
+import {strapPlan} from './strapplan17.js?v=28';
+import {niche18} from './limits18.js?v=28';
+import {fill18} from './filler18.js?v=28';
+import {candidates,offer,confirm,validate18} from './solver18.js?v=28';
 
 const volume=i=>i.volumeCm3??i.L*i.W*i.H;
 const source=i=>i.parentId??i.id;
@@ -152,7 +152,9 @@ function placeRaw(c,item,style,K=1){
   // stand off the wall so a piece stacked later clears the tapered roof
   for(const [,delta] of V.taper||[]){vlist.add(wall+delta);vlist.add(round(W-wall-delta-dv))}
   for(const b of c.bodies)vlist.add(round(b.v-dv-gap18(i,b.i)));
-  for(const u of c.voidOf!=null?[]:us){
+  // v28: also flush with the rear face of a neighbour (a long thing on top of a block)
+  const usP=new Set(us);if(du>=100)for(const b of c.bodies)if(b.u+b.du-du>=wall-EPS)usP.add(round(b.u+b.du-du));
+  for(const u of c.voidOf!=null?[]:usP){
    if(u+du>L-wall+EPS)continue;
    // only neighbours in this slab of the van give useful side positions
    const near=new Set();
@@ -208,12 +210,14 @@ function placeRaw(c,item,style,K=1){
       if(pair)s+=(pair.v<W/2)!==(mid<W/2)?400:-200}
      // Front axle: heavy dense loads go over the rear axle, not at the bulkhead.
      const F=c.m.F+i.kg*(1-((V.scene.xf-V.scene.x0)+x/100)/(V.scene.xf-V.scene.xr));
-     const over=F+reserve18(V)-V.axle.maxF;
+     const over=F+reserveF18(V)-V.axle.maxF;
      if(over>0)s+=over*40;
      if(heavy&&c.total>650)s+=Math.abs(x-target)*.35;
      if(i.fragile&&w<EPS&&!i.wallOnly)s+=25;
      if(!limits18({...i,o,u,v,w},d,V))continue;
-     P.push({s,i,o,d,u,v,w,pad,kc:kC/Math.max(400,Math.sqrt(du*dv*dw)*25)})
+     P.push({s,i,o,d,u,v,w,pad,kc:kC/Math.max(400,Math.sqrt(du*dv*dw)*25)});
+     // v28: a sofa on its back may also lie face down: then its top is flat and carries another sofa
+     if(o>=2&&seatProfile(i))P.push({s:s-(w<EPS?5:-5),i,o,d,u,v,w,pad,kc:kC/Math.max(400,Math.sqrt(du*dv*dw)*25),other:{mirror:true}})
     }
    };
    tryV('L');tryV('R');
@@ -349,7 +353,7 @@ const gain=c=>{const load=c.prior.filter(i=>!c.fixed.has(i.id));
 // order, with the full route (the one the robots animate). Pieces that cannot
 // be carried in, and anything resting on them, are taken out and placed again
 // with the full test.
-import {supportItems} from './rules11.js?v=27';
+import {supportItems} from './rules11.js?v=28';
 function repair(c,fixed,style){
  const placed=c.prior.slice(fixed.length);
  const bad=new Set(),done=fixed.slice();

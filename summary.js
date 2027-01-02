@@ -1,9 +1,16 @@
-import {loadingMinutes,loadingLabel,rehandling} from './timing.js?v=27';
-import {estimate,TRAFIC,RATES} from './estimate.js?v=27';
-import {symbol} from './design.js?v=27';
-import {drawFloor,waitForSprites,cartonColumns} from './floor.js?v=27';
+import {loadingMinutes,loadingLabel,rehandling} from './timing.js?v=28';
+import {estimate,TRAFIC,RATES} from './estimate.js?v=28';
+import {symbol} from './design.js?v=28';
+import {drawFloor,waitForSprites,cartonColumns} from './floor.js?v=28';
 
-export const booking=lang=>'https://q-time.es/?lang='+lang+'#inquiry';
+// v28: the booking page gets the van, language, number of things, weight, trips
+// and the link to this plan; the customer only picks the dates there.
+// The plan link holds only the list of things (no personal data).
+export const booking=(lang,b)=>{
+ const q=new URLSearchParams({lang});
+ if(b){q.set('van',b.van);q.set('items',String(b.n));q.set('kg',String(b.kg));q.set('trips',String(b.trips));if(b.plan)q.set('plan',b.plan)}
+ return 'https://q-time.es/?'+q+'#inquiry'
+};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export function recommendation(o){
  const {items,s,ok,bad,missing,N,vehicle,trip,w}=o;

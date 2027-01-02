@@ -1,7 +1,8 @@
-import {sofaVolume,supportItems} from './rules11.js?v=27';
-import {RATES} from './estimate.js?v=27';
-import {guideText} from './guidewords.js?v=27';
-import {booking} from './summary.js?v=27';
+import {sofaVolume,supportItems} from './rules11.js?v=28';
+import {RATES} from './estimate.js?v=28';
+import {guideText} from './guidewords.js?v=28';
+import {booking} from './summary.js?v=28';
+import {reserveF18,reserveR18} from './limits18.js?v=28';
 
 const $=id=>document.getElementById(id);
 const set=(node,text)=>{if(node.textContent!==text)node.textContent=text};
@@ -22,7 +23,7 @@ export function meters({list,V,dims,stats,trip,ids,problem,draft=[]}){
  if(!ids)actual=stats(trip);
  else{
   // Per-item projection of v16's displayed axle figures.
-  actual={F:a.emptyF,R:a.emptyR};
+  actual={F:a.emptyF+reserveF18(V),R:a.emptyR+reserveR18(V)};
   for(const i of onBoard){
    const x=s.x0-(i.u+dims(i).du/2)/100;
    const r=i.kg*(s.xf-x)/(s.xf-s.xr);
@@ -105,7 +106,7 @@ export function createDisplay(){
  });
  let cue=null;
  function draw(o){
-  let {lang,t,list,V,N,trip,z,ready,failed,tie,problem,planning,draft=[],outside=[],departed=false}=o;
+  let {lang,t,list,V,N,trip,z,ready,failed,tie,problem,planning,draft=[],outside=[],departed=false,counts=null,trips=null}=o;
   const w=(...args)=>choose(lang,...args),g=k=>guideText(lang,k);
   const {kg,vol,extra,actual,axle}=meters(o);
   const over=extra||axle,high=vol>100;
@@ -140,7 +141,20 @@ export function createDisplay(){
    const names=[...new Set(outside.map(i=>i.name))];
    const shown=names.slice(0,2).join(', ')+(names.length>2?w(' и ещё '+(names.length-2),' y '+(names.length-2)+' más',' and '+(names.length-2)+' more'):'');
    title=w('Не влезло: ','No cabe: ','Didn’t fit: ')+shown;
-   tip=w('Стоит у машины (красным). Уберите часть вещей или '+qtyTrips(lang,2),'Está junto a la furgoneta (en rojo). Quita algo o haz '+qtyTrips(lang,2),'It’s next to the van (in red). Remove something or take '+qtyTrips(lang,2));cue='outside'
+   // v28: how much is in, how much waits outside and why, and the real number of trips
+   const c=counts||{inN:0,inKg:0,outN:outside.length,outKg:0};
+   const why=outside.find(i=>i.reason18?.[lang])?.reason18[lang];
+   const head=w('Загружено '+c.inN+' шт. · '+c.inKg+' кг. У машины (красным): '+c.outN+' шт. · '+c.outKg+' кг',
+    'Cargado: '+c.inN+' · '+c.inKg+' kg. Fuera (en rojo): '+c.outN+' · '+c.outKg+' kg',
+    'Loaded: '+c.inN+' · '+c.inKg+' kg. Outside (in red): '+c.outN+' · '+c.outKg+' kg');
+   const reason=why||w('не хватило места','no queda sitio','no room left');
+   let next;
+   if(!trips)next=w('Считаем, сколько нужно рейсов…','Calculando cuántos viajes hacen falta…','Working out how many trips it takes…');
+   else if(trips.never.length)next=w(trips.never.join(', ')+' в эту машину не войдёт ни за сколько рейсов — '+(V.id==='trafic'?'возьмите Renault Master':'разберите или возьмите другую машину'),
+    trips.never.join(', ')+' no entra en esta furgoneta — '+(V.id==='trafic'?'elige la Renault Master':'desmóntalo o elige otra'),
+    trips.never.join(', ')+' won’t fit this van in any number of trips — '+(V.id==='trafic'?'take the Renault Master':'take it apart or use another van'));
+   else next=w('Всего '+qtyTrips(lang,1+trips.extra)+(V.id==='trafic'?', или всё за один раз в Renault Master':''),'En total '+qtyTrips(lang,1+trips.extra)+(V.id==='trafic'?', o todo de una vez en la Renault Master':''),qtyTrips(lang,1+trips.extra)+' in all'+(V.id==='trafic'?', or all at once in the Renault Master':''));
+   tip=head+'. '+reason.charAt(0).toUpperCase()+reason.slice(1)+'. '+next;cue='outside'
   }else if(problem){
    const blocked=list.find(i=>!i.in);
    title=extra?w('Перегруз на '+extra+' кг','Sobrecarga de '+extra+' kg',extra+' kg overweight'):
@@ -167,9 +181,10 @@ export function createDisplay(){
   set(pick,problem?t('myLoad'):departed&&readyState?w('Вернуть машину','Volver','Bring it back'):readyState?g('moreItems'):g('choose'));
   pick.classList.toggle('start17',!visible);
   a.hidden=!visible||planning&&!carrying;
-  a.href=booking(lang);
-  const split=problem&&!carrying&&(outside.length>0||!list.some(i=>!i.in)&&N>1);
-  if(outside.length&&N<2)N=2;
+  a.href=booking(lang,o.book&&{...o.book,trips:outside.length?(trips&&!trips.never.length?1+trips.extra:0):N});
+  // v28: trips for what waits outside come from a real calculation, never a fixed two
+  const split=problem&&!carrying&&(outside.length>0?!!trips&&!trips.never.length:!list.some(i=>!i.in)&&N>1);
+  if(outside.length&&trips&&!trips.never.length)N=1+trips.extra;
   set(a,problem&&!carrying?(split?w(qtyTrips(lang,N)+' · бронь',qtyTrips(lang,N)+' · reservar',qtyTrips(lang,N)+' · book'):w('Обсудить перевозку','Consultar opciones','Discuss options')):
    w('Забронировать · '+RATES[V.id]+' €/сутки','Reservar · '+RATES[V.id]+' €/día','Book · €'+RATES[V.id]+'/day'));
   $('goFilm').hidden=!readyState||failed;

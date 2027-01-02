@@ -1,11 +1,11 @@
 // Centimetres. The legacy swept-solid check can lift cargo over a floor
 // obstruction. Require a connected carrying aisle as well, up to the near
 // face of the load. No aisle is needed *through* its eventual support.
-import {dims} from './space11.js?v=27';
-import {parts} from './shape11.js?v=27';
-import {supportItems} from './rules11.js?v=27';
-import {nextCycle} from './loading.js?v=27';
-import {niche18} from './limits18.js?v=27';
+import {dims} from './space11.js?v=28';
+import {parts} from './shape11.js?v=28';
+import {supportItems} from './rules11.js?v=28';
+import {nextCycle} from './loading.js?v=28';
+import {niche18} from './limits18.js?v=28';
 
 const EPS=1e-6;
 const intersect=(a,b)=>a[0]<=b[1]+EPS&&b[0]<=a[1]+EPS;
@@ -23,7 +23,7 @@ function aisle(it,d,prior,V,door){
  const width=(rear?d.dv:d.du)+5,r=width/2;
  const x=rear?it.u+d.du:it.v+d.dv,y=rear?it.v+d.dv/2:it.u+d.du/2;
  const lo=rear?(W-p.w)/2:(p.u0??0),hi=rear?lo+p.w:Math.min(lo+p.w,p.u1??L);
- if(width>hi-lo+EPS||d.dw>p.h+EPS&&!(rear&&it.def==='fridge'&&it.tiltDeg>0))return null;
+ if(width>hi-lo+EPS||d.dw>p.h+EPS&&!(rear&&it.def==='fridge'&&it.tiltDeg>0)&&!(it.bend18&&it.o>=4))return null;
  // At the sill the handler may stay outside. Only the final lateral slide
  // (at most an arm's reach) is delegated to the swept 3D placement test.
  const source=[Math.max(lo,0)+r,Math.min(hi,span)-r],goal=[y-30,y+30];

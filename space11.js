@@ -1,9 +1,11 @@
 // Shared dimensions and obstacle tests for the worker. No DOM or WebGL.
-import {supportCheck,patchSupport} from './rules11.js?v=27';
+import {supportCheck,patchSupport} from './rules11.js?v=28';
 export const perms=[[0,1,2],[2,1,0],[0,2,1],[1,2,0],[1,0,2],[2,0,1]];
 export function dims(i,o=i.o){
  // a stack of chairs (stack18) takes its own height and depth
  const b=i.stack18?[i.L,i.stack18.H,i.stack18.W]:[i.L,i.H,i.W],p=perms[o];
+ // a mattress folded at the top (bend18): its height is the room under the roof
+ if(i.bend18&&(o===4||o===5))return {du:b[p[0]],dw:Math.min(b[p[1]],i.bend18),dv:b[p[2]]};
  return {du:b[p[0]],dw:b[p[1]],dv:b[p[2]]}
 }
 const eps=.00001;

@@ -1,9 +1,9 @@
 // Measurement conventions: cm, kilograms. Seated faces must touch their
 // supports. The blanket is a 15 mm bearing layer, not an air gap.
-import {dims} from './space11.js?v=27';
-import {parts} from './shape11.js?v=27';
-import {supportShape,supportCheck,permission,topLimit,orientations,fragile} from './rules11.js?v=27';
-import {tiltedEntry} from './tilt.js?v=27';
+import {dims} from './space11.js?v=28';
+import {parts} from './shape11.js?v=28';
+import {supportShape,supportCheck,permission,topLimit,orientations,fragile} from './rules11.js?v=28';
+import {tiltedEntry} from './tilt.js?v=28';
 
 export const EPS=1e-5,wall=3;
 const compact=new Set(['box','sack','sheet']);
@@ -136,6 +136,12 @@ export function stable18(i,prior,V){
 // unladen axle readings. Guard each limit for that unallocated difference
 // independently. It is never counted twice in the displayed gross mass.
 export const reserve18=V=>Math.max(0,V.mass.kerb-V.axle.emptyF-V.axle.emptyR);
+// v28: the difference between the real kerb mass and the COC axle loads
+// (driver, fuel, equipment) is counted once, split over the two axles by
+// where it sits (V.crewX, scene metres; the cab seat row by default).
+const crewShare=V=>{const {xf,xr}=V.scene,x=V.crewX??xf-1;return Math.min(1,Math.max(0,(xf-x)/(xf-xr)))};
+export const reserveR18=V=>reserve18(V)*crewShare(V);
+export const reserveF18=V=>reserve18(V)-reserveR18(V);
 export function mass18(cargo,V){
  const {xf,xr,x0}=V.scene;
  let F=V.axle.emptyF,R=V.axle.emptyR,kg=0,moment=0,z=0,long=0,tail=0;
@@ -149,7 +155,7 @@ export function mass18(cargo,V){
  }
  const balance=Math.abs(moment)/(kg||1);
  const reserve=reserve18(V);
- const axes=F+reserve<=V.axle.maxF+EPS&&R+reserve<=V.axle.maxR+EPS&&kg<=V.payload+EPS&&kg+V.mass.kerb<=V.mass.gvw+EPS;
+ const axes=F+reserveF18(V)<=V.axle.maxF+EPS&&R+reserveR18(V)<=V.axle.maxR+EPS&&kg<=V.payload+EPS&&kg+V.mass.kerb<=V.mass.gvw+EPS;
  return {kg,F,R,reserve,gross:kg+V.mass.kerb,moment,left:(kg-moment)/2,right:(kg+moment)/2,
   // Lateral balance: 15 % of the load, but never stricter than 50 kg of
  // difference between the sides (one passenger weighs more than that).

@@ -1,24 +1,25 @@
-import {originals18,question18,shown18,grouped18,input18,read18} from './manifest18.js?v=27';
-import {skit} from './skit11.js?v=27';
-import {startSong,stopSong} from './song.js?v=27';
-import {compute} from './compute11.js?v=27';
-import {askPosition,choice} from './choice11.js?v=27';
-import {loadOrder} from './packing.js?v=27';
-import * as rules11 from './rules11.js?v=27';
-import {reviewExtra} from './checkload.js?v=27';
-import {installGuide} from './guide.js?v=27';
-import {BUILD19} from './buildcatalog19.js?v=27';
-import {stock19,cargo19,save19,restore19} from './catalogunits19.js?v=27';
-import {createNarrator,initialLanguage} from './narration.js?v=27';
-import {createDisplay,details,estimate19} from './display17.js?v=27';
+import {reserveF18,reserveR18} from './limits18.js?v=28';
+import {originals18,question18,shown18,grouped18,input18,read18} from './manifest18.js?v=28';
+import {skit} from './skit11.js?v=28';
+import {startSong,stopSong} from './song.js?v=28';
+import {compute} from './compute11.js?v=28';
+import {askPosition,choice} from './choice11.js?v=28';
+import {loadOrder} from './packing.js?v=28';
+import * as rules11 from './rules11.js?v=28';
+import {reviewExtra} from './checkload.js?v=28';
+import {installGuide} from './guide.js?v=28';
+import {BUILD19} from './buildcatalog19.js?v=28';
+import {stock19,cargo19,save19,restore19} from './catalogunits19.js?v=28';
+import {createNarrator,initialLanguage} from './narration.js?v=28';
+import {createDisplay,details,estimate19} from './display17.js?v=28';
 let guide;
-import {drawFloor} from './floor.js?v=27';
-import {strapPlan} from './strapplan17.js?v=27';
-import {symbol,setupIcons,locales} from './design.js?v=27';
+import {drawFloor} from './floor.js?v=28';
+import {strapPlan} from './strapplan17.js?v=28';
+import {symbol,setupIcons,locales} from './design.js?v=28';
 // Planificador de carga (QTime). Todo en el navegador: no se envía ni se guarda nada en servidores.
-import {VEHICLES,DEFAULT_VEHICLE} from './vehicles.js?v=27';
-import {withCab,pet} from './qitems/cabin.js?v=27';
-import {estimate as fitsTrafic,RATES} from './estimate.js?v=27';
+import {VEHICLES,DEFAULT_VEHICLE} from './vehicles.js?v=28';
+import {withCab,pet} from './qitems/cabin.js?v=28';
+import {estimate as fitsTrafic,RATES} from './estimate.js?v=28';
 let cabinId='';
 const $=id=>document.getElementById(id);
 
@@ -26,6 +27,8 @@ const $=id=>document.getElementById(id);
 let V,HOLD,ARCH,DOOR_REAR,DOOR_SIDE,PAYLOAD,EMPTY_F,EMPTY_R,MAX_F,MAX_R,X0,XF,XR,WB,STATIC;
 function useVehicle(id){V=withCab(VEHICLES[id]||VEHICLES[DEFAULT_VEHICLE],cabinId);HOLD=V.hold;ARCH=V.arch;DOOR_REAR=V.doorRear;DOOR_SIDE=V.doorSide;PAYLOAD=V.payload;
  ({emptyF:EMPTY_F,emptyR:EMPTY_R,maxF:MAX_F,maxR:MAX_R}=V.axle);({x0:X0,xf:XF,xr:XR}=V.scene);WB=XF-XR;
+ // v28: the same axle baseline as the planner (real kerb mass, counted once)
+ EMPTY_F+=reserveF18(V);EMPTY_R+=reserveR18(V);
  const aw=(HOLD.W-HOLD.arches)/2;STATIC=ARCH?[{u:ARCH.u0,v:0,w:0,du:ARCH.u1-ARCH.u0,dv:aw,dw:ARCH.h},{u:ARCH.u0,v:HOLD.W-aw,w:0,du:ARCH.u1-ARCH.u0,dv:aw,dw:ARCH.h}]:[]}
 // The van is chosen before the 3D scene starts: ?van=trafic or the van saved in a plan link
 const bootVan=(()=>{try{
@@ -261,14 +264,17 @@ const b64d=str=>decodeURIComponent(escape(atob(str.replace(/-/g,'+').replace(/_/
 function planLink(){
  // Recompute from the original manifest, never trust old coordinates or
  // independently editable panel masses after a reload.
- const st={v:V.id,pet:cabinId,geometry:18,i:originals18(items).map(i=>save19(i,input18)),approved:[...approved],denied:[...denied]};
+ // v28: everything the customer listed, also what is waiting outside the van
+ const st={v:V.id,pet:cabinId,geometry:18,i:originals18(physical()).map(i=>save19(i,input18)),approved:[...approved],denied:[...denied]};
  return location.origin+location.pathname+'#plan='+b64e(JSON.stringify(st))}
 // Another van: reload with the same load (the plan is recalculated for that van)
 function switchVan(id){
  if(!Object.hasOwn(VEHICLES,id)||id===V.id||playing||planning||driving)return;
  const q=new URLSearchParams(location.search);q.set('van',id);
  let hash='';
- if(items.length){const st={v:id,pet:'',geometry:18,i:originals18(items).map(i=>save19(i,input18)),approved:[...approved],denied:[...denied]};hash='#plan='+b64e(JSON.stringify(st))}
+ // v28: the whole list goes along (also what did not fit), with sizes, weights, answers and the pet
+ const all=originals18(physical());
+ if(all.length||cabinId){const st={v:id,pet:cabinId,geometry:18,i:all.map(i=>save19(i,input18)),approved:[...approved],denied:[...denied]};hash='#plan='+b64e(JSON.stringify(st))}
  location.assign(location.pathname+'?'+q+hash)
 }
 let hintKey='',hintVan=null;
@@ -293,9 +299,10 @@ async function restorePlan(){
  let st;try{st=JSON.parse(b64d(m[1]))}catch{return false}
  if(!st||!Array.isArray(st.i))return false;
  if(Object.hasOwn(VEHICLES,st.v)){
-   cabinId=st.v==='master'&&pet(st.pet)?st.pet:'';
+   cabinId=(st.v==='master'||VEHICLES[st.v].seat)&&pet(st.pet)?st.pet:'';
    useVehicle(st.v);view.qPet?.(cabinId)
   }
+ if(!st.i.length){view.sync?.();return true}
  let added;try{added=read18(st,ITEMS,restore19(st,makeItem,uid),uid)}catch{return false}
  if(!added)return false;
  if(st.geometry===18){
@@ -306,10 +313,15 @@ async function restorePlan(){
  return transaction(async unchanged=>{
   const plan=await reviewed({fixed:[],added},unchanged);
   if(!plan||!unchanged())return false;
-  const failed=plan.ordered.some(i=>!i.in||i.trip>1);
+  // v28: as when adding things, the best partial load is kept and the rest waits outside
+  let all=plan.ordered.slice().sort((a,b)=>a.id-b.id);
+  const partial=partialOf(all),outside=partial?outsideOf(all):[];
+  if(partial)all=all.filter(i=>i.in);
+  const failed=all.some(i=>!i.in||i.trip>1);
   await performanceScene.finish(!failed);
-  if(failed)return refusePlan(plan.ordered);
-  items=plan.ordered.slice().sort((a,b)=>a.id-b.id);uid+=added.length;
+  if(failed)return refusePlan(all.concat(outside));
+  items=all;leftover=outside;uid+=added.length;
+  if(outside.length)queueMicrotask(deeper);
   view.stageDraft?.([]);view.sync();view.review?.();return true
  })
 }
@@ -493,9 +505,10 @@ for(const b of document.querySelectorAll('[data-mode]'))b.onclick=()=>{
 };
 function redraw(){
  const z=current|| (playing?{totalJobs:stepList().length,waiting:Math.max(0,stepList().length-1),id:stepList()[0]?.id}:null);
- queueMicrotask(vanHint);
+ queueMicrotask(vanHint);queueMicrotask(countTrips);
  return display.draw({lang,t,list:shown18(physical(),lang,z),V,trip:curTrip,dims,stats,ids:progressIds,problem:blocked(),N:refusal?.N||nTrips(),z,
-  ready:!playing&&!planning,planning,failed:!webglReady,tie:tieInfo(),draft:previewList,outside:leftover,departed})
+  ready:!playing&&!planning,planning,failed:!webglReady,tie:tieInfo(),draft:previewList,outside:leftover,departed,
+  counts:cargoCounts(),book:bookInfo(),trips:leftover.length&&tripsInfo?.key===tripKey()?tripsInfo:null})
 }
 function update(){
  const N=nTrips();
@@ -527,6 +540,39 @@ function renderCarry(z){
  const said=redraw(),c=display.cue();
  // the robots talk while loading: a new kind of step, not more often than every 3.5 s
  if(c&&c!==carryCue&&performance.now()-carryAt>3500&&!narration.playing()){carryCue=c;carryAt=performance.now();say(said,c)}
+}
+// v28: loaded / outside in pieces and kg, and the real number of trips for what waits outside
+function cargoCounts(){
+ const kg=l=>Math.round(l.reduce((s,i)=>s+(+i.kg||0),0));
+ const inn=items.filter(i=>i.in);
+ return {inN:originals18(inn).length,inKg:kg(inn),outN:originals18(leftover).length,outKg:kg(leftover)}
+}
+function bookInfo(){
+ const all=physical();if(!all.length)return null;
+ return {van:V.id,n:originals18(all).length,kg:Math.round(all.reduce((s,i)=>s+(+i.kg||0),0)),plan:planLink()}
+}
+let tripsInfo=null,tripsJob=null;
+const tripKey=()=>JSON.stringify([V.id,leftover.map(i=>i.id).sort((a,b)=>a-b)]);
+function countTrips(){
+ if(!leftover.length||refusal||planning)return;
+ const key=tripKey();
+ if(tripsInfo?.key===key||tripsJob===key)return;
+ tripsJob=key;
+ const cannot=new Set(leftover.filter(i=>i.why19==='size'||i.why19==='length').map(i=>i.parentId??i.id));
+ const all=originals18(leftover),never=all.filter(i=>cannot.has(i.id));
+ let rest=all.filter(i=>!cannot.has(i.id)),extra=0;
+ (async()=>{
+  // each further trip: as much as fits into the empty van, until nothing is left
+  for(let k=0;k<8&&rest.length;k++){
+   const added=rest.map(i=>makeItem(asDef(i),i.id));
+   const r=await compute({fixed:[],added,V,options:{...askOptions(),askLimit:0,deadlineMs:4000}});
+   const inn=new Set((r?.ordered||[]).filter(i=>i.in!==false&&(i.trip||1)===1).map(i=>i.parentId??i.id));
+   if(!inn.size){never.push(...rest);break}
+   extra++;rest=rest.filter(i=>!inn.has(i.id))
+  }
+  if(tripsJob!==key)return;
+  tripsJob=null;tripsInfo={key,extra,never:never.map(i=>i.name)};update()
+ })().catch(()=>{if(tripsJob===key)tripsJob=null})
 }
 let carryCue='',carryAt=0;
 // owner: while the crew loads, keep looking for a way to take everything.
@@ -833,9 +879,9 @@ function onReview(){
 }
 locales(T);setupIcons();
 guide=installGuide({
- petId:()=>cabinId,canPet:()=>V.id==='master'&&!list().length&&!planning&&!playing&&!driving,
+ petId:()=>cabinId,canPet:()=>(V.id==='master'||!!V.seat)&&!list().length&&!planning&&!playing&&!driving,
  setPet(id){
-  if(V.id!=='master'||list().length||planning||playing||driving||id&&!pet(id))return;
+  if(!(V.id==='master'||V.seat)||list().length||planning||playing||driving||id&&!pet(id))return;
   cabinId=id;useVehicle(V.id);view.qPet?.(id);update()
  },
  estimate:defs=>estimate19(items.concat(defs.map((d,k)=>makeItem(d,-1-k))),V),
@@ -873,7 +919,7 @@ if(!gl)fail();else{
  };
  const timer=setTimeout(()=>{if(!webglReady&&!webglFailed&&!planning)load.hidden=false},1500);
  $('c').addEventListener('webglcontextlost',e=>{e.preventDefault();if(driving)view.endDrive?.();fail()});
- import('./scene.js?v=27').then(m=>m.start(view,{V:()=>V,dims,items:()=>items,outside:()=>leftover,trip:()=>curTrip,t,sel:()=>selId,pick:openItem,
+ import('./scene.js?v=28').then(m=>m.start(view,{V:()=>V,dims,items:()=>items,outside:()=>leftover,trip:()=>curTrip,t,sel:()=>selId,pick:openItem,
   canCelebrate:()=>!blocked()&&items.length>0,onCarry:renderCarry,onGesture:renderCarry,onReview,
   onNoRoute:()=>setTimeout(motionError,0),okDoor:it=>!!entry(it)&&it.in,onReady:()=>{clearTimeout(timer);onReady()},fail,
   onAngle:k=>{angle=k;paint()},phase:key=>{$('demoText').textContent=t(key)},onItemError:()=>{fail();toast(t('itemMissing'))}

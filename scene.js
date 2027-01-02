@@ -1,17 +1,17 @@
-import {createTies} from './ties17.js?v=27';
-import {streetLoad} from './streetload11.js?v=27';
+import {createTies} from './ties17.js?v=28';
+import {streetLoad} from './streetload11.js?v=28';
 // 3D-сцена планировщика: машина на улице, двери, отсек, вещи.
-import {street} from './street.js?v=27';
+import {street} from './street.js?v=28';
 import * as THREE from 'three';
 import {GLTFLoader} from './lib/GLTFLoader.js';
 import {OrbitControls} from './lib/OrbitControls.js';
 import {MeshoptDecoder} from './lib/meshopt_decoder.module.js';
-import {robots} from './robots.js?v=27';
+import {robots} from './robots.js?v=28';
 
-import {fixRearDoors} from './doorfix.js?v=27';
-import {nextCycle,oneWorker} from './loading.js?v=27';
-import {niche18} from './limits18.js?v=27';
-import {attachPet,pet} from './qitems/cabin.js?v=27';
+import {fixRearDoors} from './doorfix.js?v=28';
+import {nextCycle,oneWorker} from './loading.js?v=28';
+import {niche18} from './limits18.js?v=28';
+import {attachPet,pet} from './qitems/cabin.js?v=28';
 export function start(view,api0){
 // a stack of chairs is drawn chair by chair: the base chair keeps its own size
 const api={...api0,dims:it=>it?.stack18?api0.dims({...it,stack18:undefined}):api0.dims(it)};
@@ -260,7 +260,7 @@ view.qPet=async id=>{
  const model=await getModel(id);
  if(ticket!==qSerial||!van)return;
  if(!model)return;
- qCompanion=attachPet(THREE,van,model,V.length);
+ qCompanion=attachPet(THREE,van,model,V.length,V.seat);
  r.shadowMap.needsUpdate=true
 };
 if(van)view.qPet(api.V().petId);
@@ -306,7 +306,7 @@ function makeInner(it){
   wrapper.add(m);wrapper.updateMatrixWorld(true);
   const b=new THREE.Box3().setFromObject(wrapper,true),sz=b.getSize(new THREE.Vector3());
   m.position.sub(b.getCenter(new THREE.Vector3()));
-  wrapper.scale.set(it.L/100/sz.x,it.H/100/sz.y,it.W/100/sz.z);
+  wrapper.scale.set((it.bend18&&it.o>=4?Math.min(it.L,it.bend18):it.L)/100/sz.x,it.H/100/sz.y,it.W/100/sz.z);
   wrapper.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true}});
   if(it.def==='bed'&&(it.o===0||it.o===2))wrapper.rotateY(Math.PI);
   if((it.def==='wardrobe'||it.def==='dresser')&&it.o===2)wrapper.rotateY(Math.PI);

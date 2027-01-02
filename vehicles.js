@@ -23,6 +23,9 @@ export const VEHICLES={
   mass:{gvw:3500,kerb:2295},
   payload:1200,
   axle:{emptyF:1379,emptyR:768,maxF:1850,maxR:2100},
+  // v28: 2295 − (1379 + 768) = 148 kg (водитель, топливо, оснастка) считается один раз и
+  // делится по осям от ряда сидений (crewX, м). Точнее — взвесить машину по осям на весах.
+  crewX:1.235,
   size:{L:6198,W:2070,H:2475,wb:4332}, // габариты, мм (COC)
   // 3D: модель, длина машины, где в сцене перегородка, пол и оси (м)
   model:'m/van_qtime.glb?v=27',modelGzip:'m/van_qtime_gz.glb?v=27',length:6.198,
@@ -70,6 +73,9 @@ export const VEHICLES={
   // 3D: модель в единицах гаража (1 = 6,225 м), сдвинута так, чтобы порог задних дверей
   // совпал с Master (роботы ходят по тем же точкам)
   model:'m/trafic_qtime.glb?v=27',modelGzip:'m/trafic_qtime_gz.glb?v=27',length:6.225,offset:-.499,
+  // passenger seat for a pet (model frame, metres; measured on the seat cushions)
+  seat:{x:.896,y:.934,z:.417},
+  crewX:.397, // ряд сидений в координатах сцены: 1940 − (1133 + 627) = 180 кг на оси один раз
   scene:{x0:-.03,y0:.559,xf:1.268,xr:-2.231},
   doors:{
    hinge:[
