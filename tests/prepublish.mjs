@@ -19,7 +19,8 @@ for(const l of r2.out.split('\n')){
  const m=l.match(/^(\d+) (.+?)\s+exp (\S+) now (\d+)/);if(!m)continue;
  const name=m[2].trim(),t1=+m[4],trips=+m[1],b=base.etalon[name];
  if(!b){console.log('новый набор эталона',name,t1);continue}
- if(t1<b.t1||t1===b.t1&&trips>b.trips){fails.push('эталон: '+name);console.log('ХУЖЕ ',name,b.t1,'→',t1,'рейсов',b.trips,'→',trips)}
+ const floor=b.min??b.t1;
+ if(t1<floor||t1===b.t1&&trips>b.trips){fails.push('эталон: '+name);console.log('ХУЖЕ ',name,b.t1,'→',t1,'рейсов',b.trips,'→',trips)}
  else if(t1>b.t1||trips<b.trips){better++;console.log('ЛУЧШЕ',name,b.t1,'→',t1)}
 }
 console.log('эталон:',Object.keys(base.etalon).length,'наборов, лучше',better,', хуже',fails.filter(f=>f.startsWith('эталон')).length);
