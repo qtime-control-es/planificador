@@ -1,10 +1,10 @@
 // Measurement conventions: cm, kilograms. Seated faces must touch their
 // supports. The blanket is a 15 mm bearing layer, not an air gap.
-import {dims} from './space11.js?v=37';
-import {tick18} from './clock18.js?v=37';
-import {parts} from './shape11.js?v=37';
-import {supportShape,supportCheck,permission,topLimit,orientations,fragile} from './rules11.js?v=37';
-import {tiltedEntry} from './tilt.js?v=37';
+import {dims} from './space11.js?v=38';
+import {tick18} from './clock18.js?v=38';
+import {parts} from './shape11.js?v=38';
+import {supportShape,supportCheck,permission,topLimit,orientations,fragile} from './rules11.js?v=38';
+import {tiltedEntry} from './tilt.js?v=38';
 
 export const EPS=1e-5,wall=3;
 const compact=new Set(['box','sack','sheet']);
@@ -172,8 +172,7 @@ export function tilt18(i,prior,V){
 export function consent18(i,prior){
  const bases=i.w>0?[...supportShape(i,prior,dims).shares.keys()]:[];
  const req=permission(i,bases);
- if(i.requiresLift)req.push({key:'lift18',id:i.id,title:{
-  ru:'Есть рохля или погрузчик?',es:'¿Tienes transpaleta o carretilla?',en:'Do you have a pallet truck or forklift?'}});
+ // v29 (owner): a pallet is loaded by forklift or pallet truck, no question; the summary says it is needed
  if(i.kind==='panel'&&i.parent){
   const {def,id}=i.parent;
   const noun={bed:['кровать','la cama','the bed'],wardrobe:['шкаф','el armario','the wardrobe'],table:['стол','la mesa','the table']}[def]||[i.parent.name,i.parent.name,i.parent.name];

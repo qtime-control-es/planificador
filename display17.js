@@ -1,8 +1,8 @@
-import {sofaVolume,supportItems} from './rules11.js?v=37';
-import {RATES} from './estimate.js?v=37';
-import {guideText} from './guidewords.js?v=37';
-import {booking} from './summary.js?v=37';
-import {reserveF18,reserveR18} from './limits18.js?v=37';
+import {sofaVolume,supportItems} from './rules11.js?v=38';
+import {RATES} from './estimate.js?v=38';
+import {guideText} from './guidewords.js?v=38';
+import {booking} from './summary.js?v=38';
+import {reserveF18,reserveR18} from './limits18.js?v=38';
 
 const $=id=>document.getElementById(id);
 const set=(node,text)=>{if(node.textContent!==text)node.textContent=text};
@@ -191,6 +191,8 @@ export function createDisplay(){
    // v29: say which furniture has to be taken apart
    const apart=[...new Set(list.filter(i=>i.in&&(i.apart18||i.kind==='panel'&&i.parent)).map(i=>i.parent?.name||i.name))];
    if(apart.length)tip=w('Нужно разобрать: ','Hay que desmontar: ','Take apart: ')+apart.join(', ')+'. '+tip;
+   // v29: pallets go in by forklift or pallet truck
+   if(list.some(i=>i.in&&i.requiresLift))tip=w('Нужен погрузчик или рохля на месте загрузки и выгрузки (без них — грузите без поддона, пачками). ','Hace falta carretilla o transpaleta al cargar y al descargar (sin ellas, carga sin palé, por paquetes). ','A forklift or pallet truck is needed at loading and unloading (without one, load without the pallet, in packs). ')+tip;
    cue=V.id==='trafic'?'fit-trafic':'fit-master'
   }
   if(departed&&readyState){

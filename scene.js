@@ -1,17 +1,17 @@
-import {createTies} from './ties17.js?v=37';
-import {streetLoad} from './streetload11.js?v=37';
+import {createTies} from './ties17.js?v=38';
+import {streetLoad} from './streetload11.js?v=38';
 // 3D-сцена планировщика: машина на улице, двери, отсек, вещи.
-import {street} from './street.js?v=37';
+import {street} from './street.js?v=38';
 import * as THREE from 'three';
 import {GLTFLoader} from './lib/GLTFLoader.js';
 import {OrbitControls} from './lib/OrbitControls.js';
 import {MeshoptDecoder} from './lib/meshopt_decoder.module.js';
-import {robots} from './robots.js?v=37';
+import {robots} from './robots.js?v=38';
 
-import {fixRearDoors} from './doorfix.js?v=37';
-import {nextCycle,oneWorker} from './loading.js?v=37';
-import {niche18} from './limits18.js?v=37';
-import {attachPet,pet} from './qitems/cabin.js?v=37';
+import {fixRearDoors} from './doorfix.js?v=38';
+import {nextCycle,oneWorker} from './loading.js?v=38';
+import {niche18} from './limits18.js?v=38';
+import {attachPet,pet} from './qitems/cabin.js?v=38';
 export function start(view,api0){
 // a stack of chairs is drawn chair by chair: the base chair keeps its own size
 const api={...api0,dims:it=>it?.stack18?api0.dims({...it,stack18:undefined}):api0.dims(it)};
