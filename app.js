@@ -1,26 +1,26 @@
-import {SITE18} from './summary.js?v=43';
-import {reserveF18,reserveR18} from './limits18.js?v=43';
-import {originals18,question18,shown18,grouped18,input18,read18,group18,ungroup18} from './manifest18.js?v=43';
-import {skit} from './skit11.js?v=43';
-import {startSong,stopSong} from './song.js?v=43';
-import {compute,hurry11} from './compute11.js?v=43';
-import {askPosition,choice} from './choice11.js?v=43';
-import {loadOrder} from './packing.js?v=43';
-import * as rules11 from './rules11.js?v=43';
-import {reviewExtra} from './checkload.js?v=43';
-import {installGuide} from './guide.js?v=43';
-import {BUILD19} from './buildcatalog19.js?v=43';
-import {stock19,cargo19,save19,restore19} from './catalogunits19.js?v=43';
-import {createNarrator,initialLanguage} from './narration.js?v=43';
-import {createDisplay,details,estimate19} from './display17.js?v=43';
+import {SITE18} from './summary.js?v=44';
+import {reserveF18,reserveR18} from './limits18.js?v=44';
+import {originals18,question18,shown18,grouped18,input18,read18,group18,ungroup18} from './manifest18.js?v=44';
+import {skit} from './skit11.js?v=44';
+import {startSong,stopSong} from './song.js?v=44';
+import {compute,hurry11} from './compute11.js?v=44';
+import {askPosition,choice} from './choice11.js?v=44';
+import {loadOrder} from './packing.js?v=44';
+import * as rules11 from './rules11.js?v=44';
+import {reviewExtra} from './checkload.js?v=44';
+import {installGuide} from './guide.js?v=44';
+import {BUILD19} from './buildcatalog19.js?v=44';
+import {stock19,cargo19,save19,restore19} from './catalogunits19.js?v=44';
+import {createNarrator,initialLanguage} from './narration.js?v=44';
+import {createDisplay,details,estimate19} from './display17.js?v=44';
 let guide;
-import {drawFloor} from './floor.js?v=43';
-import {strapPlan} from './strapplan17.js?v=43';
-import {symbol,setupIcons,locales} from './design.js?v=43';
+import {drawFloor} from './floor.js?v=44';
+import {strapPlan} from './strapplan17.js?v=44';
+import {symbol,setupIcons,locales} from './design.js?v=44';
 // Planificador de carga (QTime). Todo en el navegador: no se envía ni se guarda nada en servidores.
-import {VEHICLES,DEFAULT_VEHICLE} from './vehicles.js?v=43';
-import {withCab,pet} from './qitems/cabin.js?v=43';
-import {estimate as fitsTrafic,RATES} from './estimate.js?v=43';
+import {VEHICLES,DEFAULT_VEHICLE} from './vehicles.js?v=44';
+import {withCab,pet} from './qitems/cabin.js?v=44';
+import {estimate as fitsTrafic,RATES} from './estimate.js?v=44';
 let cabinId='';
 const $=id=>document.getElementById(id);
 
@@ -638,8 +638,14 @@ function countTrips(){
   // each further trip: as much as fits into the empty van, until nothing is left
   for(let k=0;k<8&&rest.length;k++){
    const added=rest.map(i=>makeItem(asDef(i),i.id));
-   const r=await compute({fixed:[],added,V,options:{...askOptions(),askLimit:0,deadlineMs:4000}});
-   const inn=new Set((r?.ordered||[]).filter(i=>i.in!==false&&(i.trip||1)===1).map(i=>i.parentId??i.id));
+   let r=await compute({fixed:[],added,V,options:{...askOptions(),askLimit:0,deadlineMs:4000}});
+   let inn=new Set((r?.ordered||[]).filter(i=>i.in!==false&&(i.trip||1)===1).map(i=>i.parentId??i.id));
+   // v29: a wardrobe fits lying on its side or back: that needs a yes, asked when that trip
+   // is planned. Without it, it is not "never fits".
+   if(!inn.size){
+    r=await compute({fixed:[],added,V,options:{...askOptions(),askLimit:3,deadlineMs:4000}});
+    inn=new Set((r?.ordered||[]).filter(i=>i.in!==false&&(i.trip||1)===1).map(i=>i.parentId??i.id))
+   }
    if(!inn.size){never.push(...rest);break}
    extra++;rest=rest.filter(i=>!inn.has(i.id))
   }
@@ -1014,7 +1020,7 @@ if(!gl)fail();else{
  };
  const timer=setTimeout(()=>{if(!webglReady&&!webglFailed&&!planning)load.hidden=false},1500);
  $('c').addEventListener('webglcontextlost',e=>{e.preventDefault();if(driving)view.endDrive?.();fail()});
- import('./scene.js?v=43').then(m=>m.start(view,{V:()=>V,dims,items:()=>items,outside:()=>leftover,trip:()=>curTrip,t,sel:()=>selId,pick:openItem,
+ import('./scene.js?v=44').then(m=>m.start(view,{V:()=>V,dims,items:()=>items,outside:()=>leftover,trip:()=>curTrip,t,sel:()=>selId,pick:openItem,
   canCelebrate:()=>!blocked()&&items.length>0,onCarry:renderCarry,onGesture:renderCarry,onReview,
   onNoRoute:()=>setTimeout(motionError,0),okDoor:it=>!!entry(it)&&it.in,onReady:()=>{clearTimeout(timer);onReady()},fail,
   onAngle:k=>{angle=k;paint()},phase:key=>{$('demoText').textContent=t(key)},onItemError:()=>{fail();toast(t('itemMissing'))}

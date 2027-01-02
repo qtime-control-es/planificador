@@ -1,8 +1,8 @@
-import {sofaVolume,supportItems} from './rules11.js?v=43';
-import {RATES} from './estimate.js?v=43';
-import {guideText} from './guidewords.js?v=43';
-import {booking} from './summary.js?v=43';
-import {reserveF18,reserveR18} from './limits18.js?v=43';
+import {sofaVolume,supportItems} from './rules11.js?v=44';
+import {RATES} from './estimate.js?v=44';
+import {guideText} from './guidewords.js?v=44';
+import {booking} from './summary.js?v=44';
+import {reserveF18,reserveR18} from './limits18.js?v=44';
 
 const $=id=>document.getElementById(id);
 const set=(node,text)=>{if(node.textContent!==text)node.textContent=text};

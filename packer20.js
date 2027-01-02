@@ -4,17 +4,17 @@
 // опускается на то, что под ней). Все проверки — те же, что у solver18:
 // размеры, опора, проход, вопросы, оси, ремни (validate18).
 // Единицы: см, кг. Время ограничено дедлайном; поиск детерминирован.
-import {dims} from './space11.js?v=43';
-import {now18,tick18} from './clock18.js?v=43';
-import {topLimit,supportShape} from './rules11.js?v=43';
-import {profile,seatProfile} from './shape11.js?v=43';
-import {furnitureVoids} from './forms11.js?v=43';
-import {body18,gap18,pad18,inset18,mass18,reserve18,reserveF18,consent18,limits18,EPS,wall} from './limits18.js?v=43';
-import {route18} from './access18.js?v=43';
-import {strapPlan} from './strapplan17.js?v=43';
-import {niche18} from './limits18.js?v=43';
-import {fill18} from './filler18.js?v=43';
-import {candidates,offer,confirm,validate18} from './solver18.js?v=43';
+import {dims} from './space11.js?v=44';
+import {now18,tick18} from './clock18.js?v=44';
+import {topLimit,supportShape} from './rules11.js?v=44';
+import {profile,seatProfile} from './shape11.js?v=44';
+import {furnitureVoids} from './forms11.js?v=44';
+import {body18,gap18,pad18,inset18,mass18,reserve18,reserveF18,consent18,limits18,EPS,wall} from './limits18.js?v=44';
+import {route18} from './access18.js?v=44';
+import {strapPlan} from './strapplan17.js?v=44';
+import {niche18} from './limits18.js?v=44';
+import {fill18} from './filler18.js?v=44';
+import {candidates,offer,confirm,validate18} from './solver18.js?v=44';
 
 const volume=i=>i.volumeCm3??i.L*i.W*i.H;
 const source=i=>i.parentId??i.id;
@@ -359,7 +359,7 @@ const gain=c=>{const load=c.prior.filter(i=>!c.fixed.has(i.id));
 // order, with the full route (the one the robots animate). Pieces that cannot
 // be carried in, and anything resting on them, are taken out and placed again
 // with the full test.
-import {supportItems} from './rules11.js?v=43';
+import {supportItems} from './rules11.js?v=44';
 function repair(c,fixed,style){
  const placed=c.prior.slice(fixed.length);
  const bad=new Set(),done=fixed.slice();
