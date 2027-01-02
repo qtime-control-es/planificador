@@ -1,8 +1,8 @@
-import {sofaVolume,supportItems} from './rules11.js?v=32';
-import {RATES} from './estimate.js?v=32';
-import {guideText} from './guidewords.js?v=32';
-import {booking} from './summary.js?v=32';
-import {reserveF18,reserveR18} from './limits18.js?v=32';
+import {sofaVolume,supportItems} from './rules11.js?v=33';
+import {RATES} from './estimate.js?v=33';
+import {guideText} from './guidewords.js?v=33';
+import {booking} from './summary.js?v=33';
+import {reserveF18,reserveR18} from './limits18.js?v=33';
 
 const $=id=>document.getElementById(id);
 const set=(node,text)=>{if(node.textContent!==text)node.textContent=text};
@@ -109,10 +109,15 @@ export function createDisplay(){
   }
  });
  let cue=null;
+ const carrying0=z=>!!z&&!z.refused;
  function draw(o){
   let {lang,t,list,V,N,trip,z,ready,failed,tie,problem,planning,draft=[],outside=[],departed=false,counts=null,trips=null}=o;
   const w=(...args)=>choose(lang,...args),g=k=>guideText(lang,k);
   const {kg,vol,extra,actual,axle,shownKg,axleKnown}=meters(o);
+  // v28.2: a few small light things left outside ride in the cab (≤50 kg, ≤5 % of the hold, each ≤25 kg and ≤130 cm)
+  const hold=V.hold.L*V.hold.W*V.hold.H;
+  const trifle=outside.length>0&&!carrying0(z)&&outside.reduce((n,i)=>n+i.kg,0)<=50&&outside.reduce((n,i)=>n+i.L*i.W*i.H,0)<=.05*hold&&
+   outside.every(i=>i.kg<=25&&Math.max(i.L,i.W,i.H)<=130&&!(i.why19==='size'||i.why19==='length'));
   const over=extra||axle,high=vol>100;
   const unit=t('kgu');
   gauges[0](t('volume'),(vol>0&&vol<1?+vol.toFixed(1):Math.round(vol))+' %',vol,high?g('cannotLoad'):'');
@@ -141,6 +146,15 @@ export function createDisplay(){
   }else if(planning){
    title=w('Подбираем место для вещей','Buscamos sitio para todo','Finding space for your items');
    tip=w('Крупные вещи — первыми','Primero lo más grande','Large items first');cue='plan'
+  }else if(trifle&&!extra&&!axle){
+   // v28.2: only small light things are left after squeezing in: no second trip for them
+   const names=[...new Set(outside.map(i=>i.name))].join(', ');
+   const kgOut=outside.reduce((n,i)=>n+i.kg,0);
+   title=w('Почти всё влезло','Cabe casi todo','Nearly everything fits');
+   tip=w('В кузов не встали: '+names+' ('+kgOut+' кг). Возьмите их в кабину — второй рейс не нужен. Перед поездкой закрепите груз',
+    'No caben en la caja: '+names+' ('+kgOut+' kg). Llévalos en la cabina, no hace falta otro viaje. Sujeta la carga antes de salir',
+    'Not in the cargo area: '+names+' ('+kgOut+' kg). Take them in the cab, no second trip needed. Secure the load before you drive');
+   cue='secure'
   }else if(outside.length&&!extra&&!axle){
    const names=[...new Set(outside.map(i=>i.name))];
    const shown=names.slice(0,2).join(', ')+(names.length>2?w(' и ещё '+(names.length-2),' y '+(names.length-2)+' más',' and '+(names.length-2)+' more'):'');
@@ -185,11 +199,11 @@ export function createDisplay(){
   set(pick,problem?t('myLoad'):departed&&readyState?w('Вернуть машину','Volver','Bring it back'):readyState?g('moreItems'):g('choose'));
   pick.classList.toggle('start17',!visible);
   a.hidden=!visible||planning&&!carrying;
-  a.href=booking(lang,o.book&&{...o.book,trips:outside.length?(trips?1+trips.extra:null):N});
+  a.href=booking(lang,o.book&&{...o.book,trips:trifle?1:outside.length?(trips?1+trips.extra:null):N});
   // v28: trips for what waits outside come from a real calculation, never a fixed two
-  const split=problem&&!carrying&&(outside.length>0?!!trips&&!trips.never.length:!list.some(i=>!i.in)&&N>1);
+  const split=problem&&!carrying&&!trifle&&(outside.length>0?!!trips&&!trips.never.length:!list.some(i=>!i.in)&&N>1);
   if(outside.length&&trips&&!trips.never.length)N=1+trips.extra;
-  set(a,problem&&!carrying?(split?w(qtyTrips(lang,N)+' · бронь',qtyTrips(lang,N)+' · reservar',qtyTrips(lang,N)+' · book'):w('Обсудить перевозку','Consultar opciones','Discuss options')):
+  set(a,problem&&!carrying&&!trifle?(split?w(qtyTrips(lang,N)+' · бронь',qtyTrips(lang,N)+' · reservar',qtyTrips(lang,N)+' · book'):w('Обсудить перевозку','Consultar opciones','Discuss options')):
    w('Забронировать · '+RATES[V.id]+' €/сутки','Reservar · '+RATES[V.id]+' €/día','Book · €'+RATES[V.id]+'/day'));
   $('goFilm').hidden=!readyState||failed;
   return [title,tip].join(' ')

@@ -1,18 +1,18 @@
 // Deterministic loading search. No product lists, preset coordinates or
 // wall-clock based selection. An interrupted search never approves a plan.
-import {normalize18,dismantle18,materialUnits18} from './materials18.js?v=32';
-import {dims} from './space11.js?v=32';
-import {profile,seatProfile} from './shape11.js?v=32';
-import {furnitureVoids} from './forms11.js?v=32';
-import {hold18,orientations,topLimit} from './rules11.js?v=32';
-import {body18,clear18,gap18,inset18,limits18,mass18,reserve18,reserveF18,consent18,stable18,pad18,tilt18,check18,niche18,EPS,wall} from './limits18.js?v=32';
-import {route18,order18} from './access18.js?v=32';
-import {strapPlan} from './strapplan17.js?v=32';
-import {rowPlan18,mixedRows18,mixedRows2,certify18} from './rows18.js?v=32';
-import {dense28} from './dense28.js?v=32';
-import {box90} from './box90.js?v=32';
-import {fill18} from './filler18.js?v=32';
-import {pack20,runOnce20} from './packer20.js?v=32';
+import {normalize18,dismantle18,materialUnits18} from './materials18.js?v=33';
+import {dims} from './space11.js?v=33';
+import {profile,seatProfile} from './shape11.js?v=33';
+import {furnitureVoids} from './forms11.js?v=33';
+import {hold18,orientations,topLimit} from './rules11.js?v=33';
+import {body18,clear18,gap18,inset18,limits18,mass18,reserve18,reserveF18,consent18,stable18,pad18,tilt18,check18,niche18,EPS,wall} from './limits18.js?v=33';
+import {route18,order18} from './access18.js?v=33';
+import {strapPlan} from './strapplan17.js?v=33';
+import {rowPlan18,mixedRows18,mixedRows2,certify18} from './rows18.js?v=33';
+import {dense28} from './dense28.js?v=33';
+import {box90} from './box90.js?v=33';
+import {fill18} from './filler18.js?v=33';
+import {pack20,runOnce20} from './packer20.js?v=33';
 
 const round=n=>Math.round(n*1e5)/1e5;
 const sum=(list,f)=>list.reduce((s,i)=>s+f(i),0);
@@ -506,6 +506,17 @@ function separate18(pieces,V,options,reason,capacity){
    take=take.slice(0,mix?.count>=n/2&&mix.count<take.length?mix.count:Math.floor(take.length*.95))
   }
  }
+ // v28.2: any identical things (tile packs, blocks...): the first trip full up to the payload
+ else if(same){
+  let take=pieces.slice().sort((a,b)=>a.id-b.id),w=0;
+  take=take.filter(i=>(w+=i.kg)<=Math.min(V.payload,V.mass.gvw-V.mass.kerb)+EPS);
+  for(let k=0;k<6&&take.length>n/2;k++){
+   const p=calculateRaw({added:take,V,options:{...options,singleTripOnly:true,maxTrials:12}});
+   const inn=(p.ordered||[]).filter(i=>i.in!==false).length;
+   if(p.ordered?.length&&inn===take.length){const ids=new Set(take.map(i=>i.id));splits.unshift([take,pieces.filter(i=>!ids.has(i.id))]);break}
+   take=take.slice(0,Math.max(Math.ceil(n/2),Math.min(inn,Math.floor(take.length*.95))))
+  }
+ }
  splits.push(byWeight);
  if(!same&&n<=24){
   const random=seed18(pieces);
@@ -589,7 +600,7 @@ function stackUp18(list,N,boxes=false){
  return out
 }
 // previously expanded stacks come back as fixed items: fold them again
-function foldStacks18(fixed){
+export function foldStacks18(fixed){
  const byBase=new Map();
  for(const i of fixed)if(i.stackOf!=null){if(!byBase.has(i.stackOf))byBase.set(i.stackOf,[]);byBase.get(i.stackOf).push(i)}
  return fixed.filter(i=>i.stackOf==null).map(i=>{
@@ -703,6 +714,28 @@ function calculateRaw({fixed=[],added=[],V,options={},pendingIds=[]}){
    if(m.ok&&qs.size<=env.maxAsk){
     const ties=strapPlan(all,V,dims);
     sofaPlan={ordered:all.map((i,k)=>({...i,loadRank:k+1,tie18:ties.info(i.id).numbers})),count,m,questions:[...qs.values()],unbound:[],valid:true}
+   }
+  }
+ }
+ // v28.2: many identical cartons plus a few other things: the cartons in dense
+ // rows first, the other things around them (and any carton that did not fit)
+ if(!before.length&&!boxFull&&!late19()){
+  const groups=new Map();
+  for(const p of pieces)if(p.kind==='box'||p.kind==='sack'){const k=[p.L,p.W,p.H,p.kg].join();groups.set(k,(groups.get(k)||[]).concat(p))}
+  const group=[...groups.values()].sort((a,b)=>b.length-a.length)[0];
+  if(group&&group.length>=12&&group.length<pieces.length){
+   const mix=boxes18(group,V);
+   if(mix?.ordered?.length){
+    const prior=mix.ordered.filter(i=>i.in!==false).map((i,k)=>({...i,loadRank:k+1}));
+    const ids=new Set(prior.map(source)),left=bendable18(pieces.filter(i=>!ids.has(i.id)));
+    const e=left.length?pack20(left,prior,env,{until:Date.now()+Math.min(1500,Math.max(500,(deadline19-Date.now())*.3)),shard:0,shards:1}).best:null;
+    const all=prior.concat(e?.ordered?.filter(i=>i.in!==false).map((i,k)=>({...i,loadRank:prior.length+k+1}))||[]);
+    const m=mass18(all,V),count=new Set(all.map(source)).size;
+    if(globalThis.process?.env?.DBG)console.log('boxBlock',count,'of',pieces.length,'m',m.ok);
+    if(m.ok&&(e?.questions?.length||0)<=env.maxAsk&&(!sofaPlan||count>sofaPlan.count)){
+     const ties=strapPlan(all,V,dims);
+     sofaPlan={ordered:all.map(i=>({...i,tie18:ties.info(i.id).numbers})),count,m,questions:e?.questions||[],unbound:[],valid:true}
+    }
    }
   }
  }
@@ -835,6 +868,33 @@ function calculateRaw({fixed=[],added=[],V,options={},pendingIds=[]}){
   best=part.best;extras.dropped19=part.dropped
  }else if(done20&&v20.count<pieces.length){
   const ids=new Set(v20.ordered.map(source));extras.dropped19=pieces.filter(i=>!ids.has(i.id))
+ }
+ // v28.2: squeeze in what was left out, into any free place of the finished load
+ // (floor at the doors, on top of boxes or furniture within their topKg), the
+ // load itself stays as it is; smallest and lightest first
+ if(extras.dropped19?.length&&!options.noSqueeze){
+  const inside=best.ordered.filter(i=>i.in!==false);
+  const left=extras.dropped19.slice().sort((a,b)=>volume(a)-volume(b)||a.kg-b.kg);
+  const until=Date.now()+Math.min(1500,Math.max(400,(deadline19-Date.now())*.5)+300);
+  let placed=inside,qs=new Map((best.questions||[]).map(q=>[q.key,q]));
+  // all together first, then one by one
+  for(const group of [left,...left.map(i=>[i])]){
+   const todo=group.filter(i=>!placed.some(p=>source(p)===i.id));
+   if(!todo.length||Date.now()>until)continue;
+   const e=pack20(todo,placed,{...env,maxAsk:Math.max(0,env.maxAsk-qs.size)},{until:Math.min(until,Date.now()+(group===left?500:250)),shard:0,shards:1,maxRuns:group===left?60:20}).best;
+   const add=(e?.ordered||[]).filter(i=>i.in!==false);
+   if(!add.length)continue;
+   const next=placed.concat(add.map((i,k)=>({...i,loadRank:placed.length+k+1})));
+   const mm=mass18(next,V),nq=new Map(qs);for(const q of e.questions||[])nq.set(q.key,q);
+   if(!mm.ok||nq.size>env.maxAsk)continue;
+   placed=next;qs=nq
+  }
+  if(placed.length>inside.length){
+   const ids=new Set(placed.map(source));
+   best={...best,ordered:placed,questions:[...qs.values()],m:mass18(placed,V)};
+   extras.dropped19=extras.dropped19.filter(i=>!ids.has(i.id));
+   if(globalThis.process?.env?.DBG)console.log('squeeze +',placed.length-inside.length)
+  }
  }
  const {questions,m,unbound}=best;
  // v28: what can never go in this van (in any pose, through any door) says so

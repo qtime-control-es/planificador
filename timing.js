@@ -1,4 +1,4 @@
-import {oneWorker} from './loading.js?v=32';
+import {oneWorker} from './loading.js?v=33';
 
 // Planning allowances in seconds, for packed items staged beside one van.
 // This is a rough estimate, independent of the playback clock and speed.

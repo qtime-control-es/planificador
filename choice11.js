@@ -1,4 +1,4 @@
-import {sofaVolume} from './shape11.js?v=32';
+import {sofaVolume} from './shape11.js?v=33';
 // All new questions use the existing, keyboard-accessible load review.
 const pick=(lang,ru,es,en)=>({ru,es,en})[lang]||es;
 const round=(num,lang)=>Number(num.toFixed(2)).toLocaleString(lang);

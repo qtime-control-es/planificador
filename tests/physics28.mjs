@@ -7,11 +7,13 @@ import {check18,body18,mass18,reserveF18,reserveR18,EPS} from '../limits18.js';
 import {route18} from '../access18.js';
 import {hold18,supportShape,ARCH18,ARCH18R} from '../rules11.js';
 import {dims} from '../space11.js';
+import {foldStacks18} from '../solver18.js';
 export function audit(ordered,V){
  hold18(V);
  const bad=[],trips=[...new Set(ordered.filter(i=>i.in!==false).map(i=>i.trip||1))];
  for(const t of trips){
-  const list=ordered.filter(i=>i.in!==false&&(i.trip||1)===t).sort((a,b)=>(a.loadRank??0)-(b.loadRank??0));
+  // nested stacks (chairs) are checked as one stack, as the planner places them
+  const list=foldStacks18(ordered.filter(i=>i.in!==false&&(i.trip||1)===t)).sort((a,b)=>(a.loadRank??0)-(b.loadRank??0));
   const prior=[],bodies=[];
   for(const it of list){
    const x={...it,in:true,trip:t};
