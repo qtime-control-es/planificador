@@ -1,17 +1,17 @@
-import {createTies} from './ties17.js?v=39';
-import {streetLoad} from './streetload11.js?v=39';
+import {createTies} from './ties17.js?v=40';
+import {streetLoad} from './streetload11.js?v=40';
 // 3D-сцена планировщика: машина на улице, двери, отсек, вещи.
-import {street} from './street.js?v=39';
+import {street} from './street.js?v=40';
 import * as THREE from 'three';
 import {GLTFLoader} from './lib/GLTFLoader.js';
 import {OrbitControls} from './lib/OrbitControls.js';
 import {MeshoptDecoder} from './lib/meshopt_decoder.module.js';
-import {robots} from './robots.js?v=39';
+import {robots} from './robots.js?v=40';
 
-import {fixRearDoors} from './doorfix.js?v=39';
-import {nextCycle,oneWorker} from './loading.js?v=39';
-import {niche18} from './limits18.js?v=39';
-import {attachPet,pet} from './qitems/cabin.js?v=39';
+import {fixRearDoors} from './doorfix.js?v=40';
+import {nextCycle,oneWorker} from './loading.js?v=40';
+import {niche18} from './limits18.js?v=40';
+import {attachPet,pet,seatM} from './qitems/cabin.js?v=40';
 export function start(view,api0){
 // a stack of chairs is drawn chair by chair: the base chair keeps its own size
 const api={...api0,dims:it=>it?.stack18?api0.dims({...it,stack18:undefined}):api0.dims(it)};
@@ -164,6 +164,8 @@ view.tieInfo=id=>ties.info(id);
 
 // ===== машина =====
 let van=null,shadersReady=false;const DR=[],wheels=[];
+// v29: cab doors open for the robots getting in (null: they follow the other doors)
+let cabT=null;
 function findWheels(gl){
  wheels.length=0;
  for(const axle of ['pered','zad'])for(const hand of ['lev','prav']){
@@ -181,7 +183,7 @@ function spinWheels(distance,angle){
 function doors(gl){const D=V.doors;if(!D)return;const v=(x,y,z)=>gl.localToWorld(new THREE.Vector3(x,y,z));
  function pivot(names,p){const o0=gl.getObjectByName(names[0]);if(!o0)return null;const par=o0.parent,pv=new THREE.Object3D();par.add(pv);pv.position.copy(par.worldToLocal(v(...p)));pv.updateMatrixWorld(true);
   for(const n of names){const o=gl.getObjectByName(n);if(o)pv.attach(o)}const up=par.worldToLocal(v(p[0],p[1]+.1,p[2])).sub(pv.position).normalize();return {pv,par,up,base:pv.position.clone(),q0:pv.quaternion.clone()}}
- for(const h of D.hinge||[]){const d=pivot(h.parts,h.p);if(d)DR.push(t=>{d.pv.quaternion.copy(d.q0).premultiply(new THREE.Quaternion().setFromAxisAngle(d.up,h.ang*ease(t,h.t[0],h.t[1])))})}
+ for(const h of D.hinge||[]){const d=pivot(h.parts,h.p);const cabDoor=h.parts.some(n=>n.startsWith('dver_kabiny'));if(d)DR.push(t=>{const k=cabDoor&&cabT!=null?ease(cabT,0,1):ease(t,h.t[0],h.t[1]);d.pv.quaternion.copy(d.q0).premultiply(new THREE.Quaternion().setFromAxisAngle(d.up,h.ang*k))})}
  const S=D.slide;if(S){const sd=pivot(S.parts,S.p);if(sd){const L=(x,z)=>sd.par.worldToLocal(v(x,S.p[1],z));const dOut=L(...S.out).sub(sd.base),dSl=L(...S.to).sub(L(...S.out));
   DR.push(t=>{sd.pv.position.copy(sd.base).addScaledVector(dOut,ease(t,S.t[0],S.t[1])).addScaledVector(dSl,ease(t,S.t[2],S.t[3]))})}}}
 let slowT=setTimeout(()=>{const e=document.getElementById('loadtxt');if(e)e.textContent=api.t('slow')},12000);
@@ -1032,15 +1034,20 @@ view.depart=done=>{
  if(drv||gone)return false;
  stopCarry();ctl.stopInertia();camTw=null;selBox.visible=false;ctl.enabled=false;
  const items=api.items().filter(i=>i.in&&i.trip===api.trip());
- gone={t:-6,done,att:null,list:items,cam0:cam.position.clone(),tg0:ctl.target.clone(),boarded:false};
- // the cab doors are on the right: driver at the front door, the other at the sliding door
- const zr=V.hold.W/200+.42;
- robots.board([[V.scene.x0+.55,zr],[V.scene.x0-.35,zr]],5.5,()=>{if(gone)gone.boarded=true},{x0:V.scene.x0-V.hold.L/100-.35,x1:V.scene.x0+1.5,z:V.hold.W/200+.12});
+ gone={t:-8,done,att:null,list:items,cam0:cam.position.clone(),tg0:ctl.target.clone(),boarded:false};
+ // v29: the driver walks round to the left cab door, the other robot to the right one;
+ // each door opens, the robot climbs in and sits, the door closes, then the van leaves
+ const zr=V.hold.W/200+.42,seat=V.seat||seatM,sx=seat.x+(V.offset||0);
+ cabT=ease(dT,.1,.5);gone.cab0=cabT;
+ robots.board([[sx,-zr],[sx,zr]],6.5,()=>{if(gone)gone.boarded=true},{x0:V.scene.x0-V.hold.L/100-.35,x1:V.scene.x0+1.5,z:V.hold.W/200+.12},{seatZ:Math.max(.3,seat.z),y:.42});
  dGoal=0;view.doorsOpen=false;api.onDoors?.(false);ties.show(false);
  return true
 };
 function departStep(dt){
  const D=gone;D.t+=dt;
+ // cab doors: open when the robots reach them, close once they sit
+ const c=D.t<-3.4?(D.cab0||0)*(1-ease(D.t,-8,-7.2)):Math.min(ease(D.t,-3.4,-2.7),1-ease(D.t,-1.3,-.5));
+ if(c!==cabT){cabT=c;for(const f of DR)f(dT)}
  if(D.t<0)return;
  if(!D.att){
   solidRoof=true;applyGlass(false);robots.visible(false);
@@ -1059,7 +1066,7 @@ function departStep(dt){
 view.isGone=()=>!!gone;
 view.comeBack=()=>{
  if(!gone)return;
- const D=gone;gone=null;solidRoof=false;
+ const D=gone;gone=null;solidRoof=false;cabT=null;for(const f of DR)f(dT);
  if(D.att){rig.position.set(0,0,0);rig.rotation.set(0,0,0);rig.updateMatrixWorld(true);
   // things removed from the list while the van was away do not come back with it
   const alive=new Set([...G.values()].map(e=>e.grp));

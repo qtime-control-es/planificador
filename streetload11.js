@@ -2,7 +2,7 @@
 // Reuse unchanged entries as the list is edited, and let the existing model
 // cache share the same meshes/textures between preview and delivery.
 import * as T from 'three';
-import {oneWorker} from './loading.js?v=39';
+import {oneWorker} from './loading.js?v=40';
 export function streetLoad({view,scene,makeInner,keyOf,dims,robots,look,shadow,active}){
  const group=new T.Group(),pile=[];
  group.name='QTimeStreetStock';

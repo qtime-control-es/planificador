@@ -1,15 +1,15 @@
 // QTime crew, GLB joint hierarchy in metres. Each job uses a rigid validated
 // cargo path. Both workers are outside the vehicle's drive rig.
-import {survey} from './think11.js?v=39';
+import {survey} from './think11.js?v=40';
 let planning=null,afterPlan=false;
 const PI=Math.PI,clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),mix=(a,b,u)=>a+(b-a)*u;
 const ease=(a,b,t)=>{let u=clamp((t-a)/(b-a));return u*u*(3-2*u)};
 let job=null,workers=[],clock=0,enabled=true,boarding=null;
-import {prepareRelay,relayFrame} from './relay.js?v=39';
-import {assist} from './assist11.js?v=39';
-import {worker} from './rig.js?v=39';
-import {canPair,station,steps,carrySolo} from './porter.js?v=39';
-import {prepareTeam,teamFrame} from './team11.js?v=39';
+import {prepareRelay,relayFrame} from './relay.js?v=40';
+import {assist} from './assist11.js?v=40';
+import {worker} from './rig.js?v=40';
+import {canPair,station,steps,carrySolo} from './porter.js?v=40';
+import {prepareTeam,teamFrame} from './team11.js?v=40';
 let treads=[];
 const currentPose=w=>[w.root.position.x,w.root.position.z,w.root.rotation.y];
 function jobs(j){
@@ -98,7 +98,7 @@ const phase=(t,a,b)=>clamp((t-a)/(b-a));
 const arc=(t,a,b)=>Math.sin(PI*phase(t,a,b));
 const rest=[[1.06,1.65,-.89],[-3.51,1.94,-.35]];
 let atRear=false;
-import {rearRest,finishPaths,salute} from './salute11.js?v=39';
+import {rearRest,finishPaths,salute} from './salute11.js?v=40';
 let spill=0,speed=1,paused=false,returning=null,ready=null,gesture=null;
 const reduced=()=>globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 function home(){
@@ -269,10 +269,14 @@ export const robots={
  },
  // Both workers walk to the van's doors and get in (then hidden)
  // box: the van's outline on the ground {x0 rear, x1 front, z half width}; robots walk around it
- board(targets,seconds,done,box){
+ board(targets,seconds,done,box,cab){
   if(workers.length!==2){done?.();return false}
   planning?.stop();afterPlan=false;finishGesture(true);complete(true);returning=null;paused=false;
   const from=workers.map(currentPose);
+  // v29: each robot takes the door on its own side (no one crosses the other's path)
+  {const d=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1]);
+   if(d(from[0],targets[1])+d(from[1],targets[0])<d(from[0],targets[0])+d(from[1],targets[1]))targets=[targets[1],targets[0]]}
+  const arrive=cab?.7:.88;
   boarding={t:0,seconds,done,paths:workers.map((w,i)=>{
    const [x0,z0,a0]=from[i],[x,z]=targets[i];
    const pts=[[x0,z0]];
@@ -290,12 +294,21 @@ export const robots={
    let total=0;const seg=[0];for(let k=1;k<pts.length;k++){total+=Math.hypot(pts[k][0]-pts[k-1][0],pts[k][1]-pts[k-1][1]);seg.push(total)}
    const out=[[0,x0,z0,a0]];
    for(let k=1;k<pts.length;k++){
-    const [px,pz]=pts[k-1],[qx,qz]=pts[k],a=Math.atan2(qx-px,qz-pz),f0=.08+.8*seg[k-1]/(total||1),f1=.08+.8*seg[k]/(total||1);
+    const [px,pz]=pts[k-1],[qx,qz]=pts[k],a=Math.atan2(qx-px,qz-pz),f0=.08+(arrive-.08)*seg[k-1]/(total||1),f1=.08+(arrive-.08)*seg[k]/(total||1);
     out.push([f0+.001,px,pz,a]);out.push([f1,qx,qz,a])
    }
+   const inward=Math.atan2(0,-Math.sign(z));
+   if(cab){
+    // v29: face the cab door, wait while it opens, climb in and sit facing forward
+    out.push([.74,x,z,inward]);
+    out.push([.8,x,z,inward]);
+    out.push([.92,x,z-Math.sign(z)*.5,inward,cab.y*.9]);
+    out.push([1,x,Math.sign(z)*cab.seatZ,Math.PI/2,cab.y]);
+    return out
+   }
    // turn to the door and step in
-   out.push([.93,x,z,Math.atan2(0,-Math.sign(z))]);
-   out.push([1,x,z-Math.sign(z)*.45,Math.atan2(0,-Math.sign(z))]);
+   out.push([.93,x,z,inward]);
+   out.push([1,x,z-Math.sign(z)*.45,inward]);
    return out
   })};
   for(const w of workers)w.root.visible=true;
