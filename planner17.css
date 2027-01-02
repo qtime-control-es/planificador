@@ -158,7 +158,8 @@
  #actions17{gap:8px}
  #actions17>*:not([hidden]){min-height:49px;padding:9px 8px;font-size:.985rem;flex:1}
  #actions17 #gPick:not(.start17){flex:0 0 33%}
- #actions17:has(> :only-child),#actions17:has(> [hidden] + [hidden]){display:none}
+ /* v29: hide the row only when no button in it is visible (the share button made two hidden in a row) */
+ #actions17:not(:has(> :not([hidden]))){display:none}
  #shMore>div{width:min(262px,90%)}
  #shMore button,#shMore label{font-size:.96rem;min-height:47px}
  #app #floor{width:78%;left:11%}

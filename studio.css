@@ -10,7 +10,9 @@ button:disabled,[aria-disabled=true]{cursor:default}
 [hidden],#hint1{display:none!important}
 i{display:inline-flex;align-items:center;justify-content:center;flex:none;font-style:normal}
 svg{width:1.25rem;height:1.25rem;display:block;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-#app{height:100%;height:100dvh;display:flex;flex-direction:column;isolation:isolate}
+/* v29: Safari's bottom toolbar must not cover the buttons: the smallest viewport (toolbars shown),
+   and the height measured from the visible area (--app-h, set in app.js) when it is smaller */
+#app{height:100%;height:100dvh;height:100svh;height:var(--app-h,100svh);display:flex;flex-direction:column;isolation:isolate}
 #top{display:flex;align-items:center;justify-content:space-between;padding:env(safe-area-inset-top) var(--pad) 0 var(--hud);border-bottom:1px solid var(--line);height:calc(74px + env(safe-area-inset-top));flex:none;gap:8px}
 .identity,nav,.langpick,.row,#measures,.tabs,.chips,.search,.order,.itemIntro,.listTools,.langs{display:flex;align-items:center}
 .identity img{display:block;width:103px;border-radius:9px}

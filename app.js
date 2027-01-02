@@ -1,26 +1,35 @@
-import {SITE18} from './summary.js?v=44';
-import {reserveF18,reserveR18} from './limits18.js?v=44';
-import {originals18,question18,shown18,grouped18,input18,read18,group18,ungroup18} from './manifest18.js?v=44';
-import {skit} from './skit11.js?v=44';
-import {startSong,stopSong} from './song.js?v=44';
-import {compute,hurry11} from './compute11.js?v=44';
-import {askPosition,choice} from './choice11.js?v=44';
-import {loadOrder} from './packing.js?v=44';
-import * as rules11 from './rules11.js?v=44';
-import {reviewExtra} from './checkload.js?v=44';
-import {installGuide} from './guide.js?v=44';
-import {BUILD19} from './buildcatalog19.js?v=44';
-import {stock19,cargo19,save19,restore19} from './catalogunits19.js?v=44';
-import {createNarrator,initialLanguage} from './narration.js?v=44';
-import {createDisplay,details,estimate19} from './display17.js?v=44';
+import {SITE18} from './summary.js?v=46';
+import {reserveF18,reserveR18} from './limits18.js?v=46';
+import {originals18,question18,shown18,grouped18,input18,read18,group18,ungroup18} from './manifest18.js?v=46';
+import {skit} from './skit11.js?v=46';
+import {startSong,stopSong} from './song.js?v=46';
+import {compute,hurry11} from './compute11.js?v=46';
+import {askPosition,choice} from './choice11.js?v=46';
+import {loadOrder} from './packing.js?v=46';
+import * as rules11 from './rules11.js?v=46';
+import {reviewExtra} from './checkload.js?v=46';
+import {installGuide} from './guide.js?v=46';
+import {BUILD19} from './buildcatalog19.js?v=46';
+import {stock19,cargo19,save19,restore19} from './catalogunits19.js?v=46';
+import {createNarrator,initialLanguage} from './narration.js?v=46';
+import {createDisplay,details,estimate19} from './display17.js?v=46';
 let guide;
-import {drawFloor} from './floor.js?v=44';
-import {strapPlan} from './strapplan17.js?v=44';
-import {symbol,setupIcons,locales} from './design.js?v=44';
+import {drawFloor} from './floor.js?v=46';
+import {strapPlan} from './strapplan17.js?v=46';
+import {symbol,setupIcons,locales} from './design.js?v=46';
 // Planificador de carga (QTime). Todo en el navegador: no se envía ni se guarda nada en servidores.
-import {VEHICLES,DEFAULT_VEHICLE} from './vehicles.js?v=44';
-import {withCab,pet} from './qitems/cabin.js?v=44';
-import {estimate as fitsTrafic,RATES} from './estimate.js?v=44';
+import {VEHICLES,DEFAULT_VEHICLE} from './vehicles.js?v=46';
+import {withCab,pet} from './qitems/cabin.js?v=46';
+import {estimate as fitsTrafic,RATES} from './estimate.js?v=46';
+// v29: fit the page to the part of the screen that is really visible (iPhone Safari toolbar)
+function fitViewport(){
+ const vv=window.visualViewport,h=Math.round(Math.min(window.innerHeight||1e5,vv?vv.height*(vv.scale||1):1e5));
+ if(h>200&&h<1e5)document.documentElement.style.setProperty('--app-h',h+'px')
+}
+fitViewport();
+window.visualViewport?.addEventListener('resize',fitViewport);
+window.addEventListener('resize',fitViewport);
+window.addEventListener('orientationchange',()=>setTimeout(fitViewport,350));
 let cabinId='';
 const $=id=>document.getElementById(id);
 
@@ -1020,7 +1029,7 @@ if(!gl)fail();else{
  };
  const timer=setTimeout(()=>{if(!webglReady&&!webglFailed&&!planning)load.hidden=false},1500);
  $('c').addEventListener('webglcontextlost',e=>{e.preventDefault();if(driving)view.endDrive?.();fail()});
- import('./scene.js?v=44').then(m=>m.start(view,{V:()=>V,dims,items:()=>items,outside:()=>leftover,trip:()=>curTrip,t,sel:()=>selId,pick:openItem,
+ import('./scene.js?v=46').then(m=>m.start(view,{V:()=>V,dims,items:()=>items,outside:()=>leftover,trip:()=>curTrip,t,sel:()=>selId,pick:openItem,
   canCelebrate:()=>!blocked()&&items.length>0,onCarry:renderCarry,onGesture:renderCarry,onReview,
   onNoRoute:()=>setTimeout(motionError,0),okDoor:it=>!!entry(it)&&it.in,onReady:()=>{clearTimeout(timer);onReady()},fail,
   onAngle:k=>{angle=k;paint()},phase:key=>{$('demoText').textContent=t(key)},onItemError:()=>{fail();toast(t('itemMissing'))}

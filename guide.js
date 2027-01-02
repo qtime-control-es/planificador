@@ -1,12 +1,12 @@
-import {chooseGroup,sectionOf} from './qitems/picker.js?v=44';
-import {cabin} from './qitems/catalog.js?v=44';
-import {BUILD19,GROUP19,PRESETS19} from './buildcatalog19.js?v=44';
-import {order19,pack19,unit19,units19,total19,stock19,search19,normalized19,amount19} from './catalogunits19.js?v=44';
-import {loadingMinutes,loadingLabel} from './timing.js?v=44';
-import {symbol} from './design.js?v=44';
-import {parseRequest,sets,MAX_ITEMS} from './lists.js?v=44';
+import {chooseGroup,sectionOf} from './qitems/picker.js?v=46';
+import {cabin} from './qitems/catalog.js?v=46';
+import {BUILD19,GROUP19,PRESETS19} from './buildcatalog19.js?v=46';
+import {order19,pack19,unit19,units19,total19,stock19,search19,normalized19,amount19} from './catalogunits19.js?v=46';
+import {loadingMinutes,loadingLabel} from './timing.js?v=46';
+import {symbol} from './design.js?v=46';
+import {parseRequest,sets,MAX_ITEMS} from './lists.js?v=46';
 
-import {guideText} from './guidewords.js?v=44';
+import {guideText} from './guidewords.js?v=46';
 
 
 const $=id=>document.getElementById(id);
