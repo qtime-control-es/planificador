@@ -1,8 +1,8 @@
-import {sofaVolume,supportItems} from './rules11.js?v=31';
-import {RATES} from './estimate.js?v=31';
-import {guideText} from './guidewords.js?v=31';
-import {booking} from './summary.js?v=31';
-import {reserveF18,reserveR18} from './limits18.js?v=31';
+import {sofaVolume,supportItems} from './rules11.js?v=32';
+import {RATES} from './estimate.js?v=32';
+import {guideText} from './guidewords.js?v=32';
+import {booking} from './summary.js?v=32';
+import {reserveF18,reserveR18} from './limits18.js?v=32';
 
 const $=id=>document.getElementById(id);
 const set=(node,text)=>{if(node.textContent!==text)node.textContent=text};
@@ -19,24 +19,28 @@ export function meters({list,V,dims,stats,trip,ids,problem,draft=[]}){
  const {hold:h,axle:a,scene:s,arch}=V;
  const capacity=h.L*h.W*h.H-(arch?(arch.u1-arch.u0)*(h.W-h.arches)*arch.h:0);
  const onBoard=list.filter(i=>i.in&&i.trip===trip&&(!ids||ids.has(i.id)));
- let actual;
- if(!ids)actual=stats(trip);
- else{
-  // Per-item projection of v16's displayed axle figures.
-  actual={F:a.emptyF+reserveF18(V),R:a.emptyR+reserveR18(V)};
-  for(const i of onBoard){
-   const x=s.x0-(i.u+dims(i).du/2)/100;
-   const r=i.kg*(s.xf-x)/(s.xf-s.xr);
-   actual.R+=r;actual.F+=i.kg-r
-  }
+ // v28 (audit): axle loads always from the things actually in this trip, with
+ // their own positions and masses; the empty van (real kerb mass, pet included)
+ // is split as in the planner. Check: front + rear = kerb + cargo.
+ const actual={F:a.emptyF+reserveF18(V),R:a.emptyR+reserveR18(V)};
+ let onKg=0;
+ for(const i of onBoard){
+  const x=s.x0-(i.u+dims(i).du/2)/100;
+  const r=i.kg*(s.xf-x)/(s.xf-s.xr);
+  actual.R+=r;actual.F+=i.kg-r;onKg+=i.kg
  }
+ actual.kg=onKg;actual.gross=V.mass.kerb+onKg;
+ if(Math.abs(actual.F+actual.R-actual.gross)>.5)console.warn('axle sum',actual.F+actual.R,actual.gross);
  let requested=problem&&!onBoard.length?list:onBoard;
  if(!requested.length&&draft.length)requested=draft;
  const kg=requested.reduce((n,i)=>n+i.kg,0);
  const vol=requested.reduce((n,i)=>n+sofaVolume(i),0)*100/capacity;
  const extra=Math.max(0,kg-V.payload,kg+V.mass.kerb-V.mass.gvw);
  const axle=actual.F>a.maxF||actual.R>a.maxR;
- return {kg,vol,extra,axle,actual}
+ // the weight gauge and the axles describe the same things: what is in the van
+ // now; before anything is placed the axles show a dash, not the empty van
+ const shownKg=onBoard.length?onKg:kg,axleKnown=onBoard.length>0||kg<=0;
+ return {kg,vol,extra,axle,actual,shownKg,axleKnown}
 }
 const names={bed:'кровать',boxS:'маленькую коробку',boxM:'коробку',boxL:'большую коробку',washer:'стиральную машину',microwave:'микроволновку',rug:'ковёр',bike:'велосипед',chair:'стул',pallet:'палету'};
 function action(item,z,lang){
@@ -108,14 +112,14 @@ export function createDisplay(){
  function draw(o){
   let {lang,t,list,V,N,trip,z,ready,failed,tie,problem,planning,draft=[],outside=[],departed=false,counts=null,trips=null}=o;
   const w=(...args)=>choose(lang,...args),g=k=>guideText(lang,k);
-  const {kg,vol,extra,actual,axle}=meters(o);
+  const {kg,vol,extra,actual,axle,shownKg,axleKnown}=meters(o);
   const over=extra||axle,high=vol>100;
   const unit=t('kgu');
   gauges[0](t('volume'),(vol>0&&vol<1?+vol.toFixed(1):Math.round(vol))+' %',vol,high?g('cannotLoad'):'');
-  gauges[1](t('weight'),Math.round(kg)+' '+unit,kg/V.payload*100,over?w('Перегруз','Sobrecarga','Overload'):'');
+  gauges[1](t('weight'),Math.round(shownKg)+' '+unit,shownKg/V.payload*100,over?w('Перегруз','Sobrecarga','Overload'):'');
   for(const [k,m] of [['F',V.axle.maxF],['R',V.axle.maxR]]){
-   const b=$('v'+k);set(b,Math.round(actual[k])+' / '+m+' '+unit);
-   b.style.color=actual[k]>m?'var(--red)':''
+   const b=$('v'+k);set(b,(axleKnown?Math.round(actual[k]):'—')+' / '+m+' '+unit);
+   b.style.color=axleKnown&&actual[k]>m?'var(--red)':''
   }
   const a=$('book17'),pick=$('gPick'),app=$('app'),bar=$('carryBar');
   const carrying=!!z&&!z.refused;
@@ -181,7 +185,7 @@ export function createDisplay(){
   set(pick,problem?t('myLoad'):departed&&readyState?w('Вернуть машину','Volver','Bring it back'):readyState?g('moreItems'):g('choose'));
   pick.classList.toggle('start17',!visible);
   a.hidden=!visible||planning&&!carrying;
-  a.href=booking(lang,o.book&&{...o.book,trips:outside.length?(trips&&!trips.never.length?1+trips.extra:0):N});
+  a.href=booking(lang,o.book&&{...o.book,trips:outside.length?(trips?1+trips.extra:null):N});
   // v28: trips for what waits outside come from a real calculation, never a fixed two
   const split=problem&&!carrying&&(outside.length>0?!!trips&&!trips.never.length:!list.some(i=>!i.in)&&N>1);
   if(outside.length&&trips&&!trips.never.length)N=1+trips.extra;

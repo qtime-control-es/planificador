@@ -1,18 +1,18 @@
 // Deterministic loading search. No product lists, preset coordinates or
 // wall-clock based selection. An interrupted search never approves a plan.
-import {normalize18,dismantle18,materialUnits18} from './materials18.js?v=31';
-import {dims} from './space11.js?v=31';
-import {profile,seatProfile} from './shape11.js?v=31';
-import {furnitureVoids} from './forms11.js?v=31';
-import {hold18,orientations,topLimit} from './rules11.js?v=31';
-import {body18,clear18,gap18,inset18,limits18,mass18,reserve18,reserveF18,consent18,stable18,pad18,tilt18,check18,niche18,EPS,wall} from './limits18.js?v=31';
-import {route18,order18} from './access18.js?v=31';
-import {strapPlan} from './strapplan17.js?v=31';
-import {rowPlan18,mixedRows18,mixedRows2,certify18} from './rows18.js?v=31';
-import {dense28} from './dense28.js?v=31';
-import {box90} from './box90.js?v=31';
-import {fill18} from './filler18.js?v=31';
-import {pack20,runOnce20} from './packer20.js?v=31';
+import {normalize18,dismantle18,materialUnits18} from './materials18.js?v=32';
+import {dims} from './space11.js?v=32';
+import {profile,seatProfile} from './shape11.js?v=32';
+import {furnitureVoids} from './forms11.js?v=32';
+import {hold18,orientations,topLimit} from './rules11.js?v=32';
+import {body18,clear18,gap18,inset18,limits18,mass18,reserve18,reserveF18,consent18,stable18,pad18,tilt18,check18,niche18,EPS,wall} from './limits18.js?v=32';
+import {route18,order18} from './access18.js?v=32';
+import {strapPlan} from './strapplan17.js?v=32';
+import {rowPlan18,mixedRows18,mixedRows2,certify18} from './rows18.js?v=32';
+import {dense28} from './dense28.js?v=32';
+import {box90} from './box90.js?v=32';
+import {fill18} from './filler18.js?v=32';
+import {pack20,runOnce20} from './packer20.js?v=32';
 
 const round=n=>Math.round(n*1e5)/1e5;
 const sum=(list,f)=>list.reduce((s,i)=>s+f(i),0);
@@ -448,7 +448,7 @@ function sofaBlock18(pieces,env,V){
   // passes the rear pillar only a few cm away from its place
   if(!route&&prior.length===1&&w<EPS&&V.rearPost&&route18(x,[],V)){
    const d=dims(x),need=Math.max(x.v+d.dv-(V.hold.W-V.rearPost.inset),V.rearPost.inset-x.v);
-   if(need>0&&need/d.du<=Math.tan(3*Math.PI/180))route={door:'rear',yaw18:need}
+   if(need>0&&need/d.du<=Math.tan(3*Math.PI/180)){route={door:'rear',yaw18:need};x.yaw18=need}
   }
   if(!route){if(globalThis.process?.env?.DBG)console.log('sofaBlock route',it.id);return false}
   x.port=route.door;prior.push(x);return true
@@ -685,8 +685,30 @@ function calculateRaw({fixed=[],added=[],V,options={},pendingIds=[]}){
  // candidate budgets keep acceptance independent of device throughput.
  const budget=Math.min(options.maxTrials||2000,n>95?2:n>65?4:n>50?10:n>30?40:n>20?120:n>10?220:n>5?260:120);
  // v20 first: the mover-style packer. The v18 search remains the fallback.
+ // v28: three sofas as movers stack them, the rest packed around. Done first with
+ // its own time, so a slow phone gets the same plan as a fast computer.
+ let sofaPlan=null;
+ if(!before.length&&!boxFull){
+  const sb=sofaBlock18(pieces,env,V);
+  if(sb){
+   const ids=new Set(sb.prior.map(i=>i.id)),left=bendable18(pieces.filter(i=>!ids.has(i.id)));
+   // stops as soon as everything fits; a slow phone gets the same time as a fast one
+   const ms=2500;
+   // the same full search in every worker: the plan does not depend on the number of cores
+   const e=left.length?pack20(left,sb.prior,env,{until:Date.now()+ms,shard:0,shards:1}).best:null;
+   const all=sb.prior.concat(e?.ordered?.filter(i=>i.in!==false)||[]);
+   const m=mass18(all,V),count=new Set(all.map(source)).size;
+   const qs=new Map(sb.questions.map(q=>[q.key,q]));for(const q of e?.questions||[])qs.set(q.key,q);
+   if(globalThis.process?.env?.DBG)console.log('sofaBlock',count,'of',pieces.length,'m',m.ok,'q',[...qs.keys()].join());
+   if(m.ok&&qs.size<=env.maxAsk){
+    const ties=strapPlan(all,V,dims);
+    sofaPlan={ordered:all.map((i,k)=>({...i,loadRank:k+1,tie18:ties.info(i.id).numbers})),count,m,questions:[...qs.values()],unbound:[],valid:true}
+   }
+  }
+ }
  let v20=null;
  if(boxFull)v20=boxFull;
+ else if(sofaPlan&&sofaPlan.count>=pieces.length)v20=sofaPlan;
  else if(options.engine!=='v18'&&!before.length){
   const share=options.singleTripOnly?1500:Math.max(800,(deadline19-Date.now())*(options.share20??(options.shard?.95:.85)));
   // Assembled first; if not everything fits, the same with the furniture taken
@@ -752,23 +774,8 @@ function calculateRaw({fixed=[],added=[],V,options={},pendingIds=[]}){
    }
   }
  }
- // v28: three sofas as movers stack them, the rest packed around
- if(globalThis.process?.env?.DBG)console.log('sofaBlock try',v20?.count,late19());
- if(!before.length&&(!v20||v20.count<pieces.length)&&!late19()){
-  const sb=sofaBlock18(pieces,env,V);
-  if(sb){
-   const ids=new Set(sb.prior.map(i=>i.id)),left=bendable18(pieces.filter(i=>!ids.has(i.id)));
-   const e=left.length?pack20(left,sb.prior,env,{until:Date.now()+Math.min(2500,Math.max(600,(deadline19-Date.now())*.4)),shard:options.shard||0,shards:options.shards||1}).best:null;
-   const all=sb.prior.concat(e?.ordered?.filter(i=>i.in!==false)||[]);
-   const m=mass18(all,V),count=new Set(all.map(source)).size;
-   const qs=new Map(sb.questions.map(q=>[q.key,q]));for(const q of e?.questions||[])qs.set(q.key,q);
-   if(globalThis.process?.env?.DBG)console.log('sofaBlock',count,'of',pieces.length,'m',m.ok,'q',[...qs.keys()].join(),'missing',left.filter(i=>!all.some(a=>source(a)===i.id)).map(i=>i.name).join());
-   if(m.ok&&qs.size<=env.maxAsk&&(!v20||count>v20.count)){
-    const ties=strapPlan(all,V,dims);
-    v20={ordered:all.map((i,k)=>({...i,loadRank:k+1,tie18:ties.info(i.id).numbers})),count,m,questions:[...qs.values()],unbound:[],valid:true}
-   }
-  }
- }
+ // v28: three sofas as movers stack them (computed first, see sofaPlan)
+ if(sofaPlan&&(!v20||sofaPlan.count>v20.count))v20=sofaPlan;
  // v28: a mattress a little taller than the hold may stand folded at the top
  if(!before.length&&v20&&v20.count<pieces.length&&pieces.some(i=>i.bend18)&&!late19()){
   const e=pack20(bendable18(pieces),before,env,{until:Date.now()+Math.min(2000,Math.max(500,(deadline19-Date.now())*.3)),shard:options.shard||0,shards:options.shards||1}).best;

@@ -1,0 +1,7 @@
+#!/bin/sh
+# Установка: cp tests/tools/pre-push .git/hooks/pre-push && chmod +x .git/hooks/pre-push
+# Публикация на main (сайт) только если node tests/prepublish.mjs прошёл без ухудшений.
+while read local_ref local_sha remote_ref remote_sha; do
+  case "$remote_ref" in refs/heads/main) node tests/prepublish.mjs || { echo "prepublish: ухудшение — на main не публикуется"; exit 1; } ;; esac
+done
+exit 0

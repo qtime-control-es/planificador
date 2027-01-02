@@ -41,6 +41,19 @@ export function grouped18(pieces,id){
 export function input18(i){
  return [i.def,i.names?0:i.name,i.L,i.W,i.H,i.kg,!!i.fragile]
 }
+// v28 (audit): identical rows travel once with a count (st.c); 180 cartons
+// make a short link. Older links without st.c still open.
+export function group18(rows){
+ const i=[],c=[],at=new Map();
+ for(const r of rows){const k=JSON.stringify(r);if(at.has(k))c[at.get(k)]++;else{at.set(k,i.length);i.push(r);c.push(1)}}
+ return c.some(n=>n>1)?{i,c}:{i}
+}
+export function ungroup18(st){
+ if(!Array.isArray(st.c))return st;
+ if(st.c.length!==st.i.length||!st.c.every(n=>Number.isSafeInteger(n)&&n>=1&&n<=200))return {...st,i:[]};
+ const i=[];st.i.forEach((r,k)=>{for(let n=0;n<st.c[k]&&i.length<=200;n++)i.push(r)});
+ const {c,...rest}=st;return {...rest,i}
+}
 export function read18(st,catalog,makeItem,start){
  if(!Array.isArray(st.i)||!st.i.length||st.i.length>200)return null;
  const selection=[];

@@ -1,4 +1,4 @@
-import {forms,furnitureParts} from './forms11.js?v=31';
+import {forms,furnitureParts} from './forms11.js?v=32';
 // A seat, a back and two arms share faces but do not overlap. Only
 // material counts for collisions, support and volume.
 export function seatProfile(i){
