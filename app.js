@@ -1,25 +1,25 @@
-import {reserveF18,reserveR18} from './limits18.js?v=28';
-import {originals18,question18,shown18,grouped18,input18,read18} from './manifest18.js?v=28';
-import {skit} from './skit11.js?v=28';
-import {startSong,stopSong} from './song.js?v=28';
-import {compute} from './compute11.js?v=28';
-import {askPosition,choice} from './choice11.js?v=28';
-import {loadOrder} from './packing.js?v=28';
-import * as rules11 from './rules11.js?v=28';
-import {reviewExtra} from './checkload.js?v=28';
-import {installGuide} from './guide.js?v=28';
-import {BUILD19} from './buildcatalog19.js?v=28';
-import {stock19,cargo19,save19,restore19} from './catalogunits19.js?v=28';
-import {createNarrator,initialLanguage} from './narration.js?v=28';
-import {createDisplay,details,estimate19} from './display17.js?v=28';
+import {reserveF18,reserveR18} from './limits18.js?v=31';
+import {originals18,question18,shown18,grouped18,input18,read18} from './manifest18.js?v=31';
+import {skit} from './skit11.js?v=31';
+import {startSong,stopSong} from './song.js?v=31';
+import {compute,hurry11} from './compute11.js?v=31';
+import {askPosition,choice} from './choice11.js?v=31';
+import {loadOrder} from './packing.js?v=31';
+import * as rules11 from './rules11.js?v=31';
+import {reviewExtra} from './checkload.js?v=31';
+import {installGuide} from './guide.js?v=31';
+import {BUILD19} from './buildcatalog19.js?v=31';
+import {stock19,cargo19,save19,restore19} from './catalogunits19.js?v=31';
+import {createNarrator,initialLanguage} from './narration.js?v=31';
+import {createDisplay,details,estimate19} from './display17.js?v=31';
 let guide;
-import {drawFloor} from './floor.js?v=28';
-import {strapPlan} from './strapplan17.js?v=28';
-import {symbol,setupIcons,locales} from './design.js?v=28';
+import {drawFloor} from './floor.js?v=31';
+import {strapPlan} from './strapplan17.js?v=31';
+import {symbol,setupIcons,locales} from './design.js?v=31';
 // Planificador de carga (QTime). Todo en el navegador: no se envía ni se guarda nada en servidores.
-import {VEHICLES,DEFAULT_VEHICLE} from './vehicles.js?v=28';
-import {withCab,pet} from './qitems/cabin.js?v=28';
-import {estimate as fitsTrafic,RATES} from './estimate.js?v=28';
+import {VEHICLES,DEFAULT_VEHICLE} from './vehicles.js?v=31';
+import {withCab,pet} from './qitems/cabin.js?v=31';
+import {estimate as fitsTrafic,RATES} from './estimate.js?v=31';
 let cabinId='';
 const $=id=>document.getElementById(id);
 
@@ -551,6 +551,16 @@ function bookInfo(){
  const all=physical();if(!all.length)return null;
  return {van:V.id,n:originals18(all).length,kg:Math.round(all.reduce((s,i)=>s+(+i.kg||0),0)),plan:planLink()}
 }
+// v28: progress of the search, and the best plan found so far on request
+function planProgress(p){
+ const bar=$('planBar');if(!bar)return;
+ bar.hidden=p.stage==='done';if(bar.hidden)return;
+ const txt=(p.stage==='quick'?word11('Быстрый поиск','Búsqueda rápida','Quick search'):word11('Ищем лучше','Buscando mejor','Searching deeper'))+' · '+p.pct+' %';
+ if($('planText').textContent!==txt)$('planText').textContent=txt;
+ $('planMeter').firstElementChild.style.width=p.pct+'%';
+ const b=$('planNow'),label=word11('Показать лучший','Ver el mejor','Show best');
+ if(b.hidden!==!p.canHurry)b.hidden=!p.canHurry;if(b.textContent!==label)b.textContent=label
+}
 let tripsInfo=null,tripsJob=null;
 const tripKey=()=>JSON.stringify([V.id,leftover.map(i=>i.id).sort((a,b)=>a-b)]);
 function countTrips(){
@@ -624,6 +634,7 @@ function instant(){
  if(playing&&webglReady)view.finishCarry?.();
  if(playing)finishShow();
 }
+$('planNow').onclick=()=>hurry11();
 $('skipRest').onclick=()=>{instant();if(list().length)say(redraw(),display.cue())};
 $('watch').onclick=()=>{
  if(!webglReady||planning||driving||!stepList().length||refusal)return;
@@ -693,7 +704,7 @@ function uniqueCargo(before,after){
 async function reviewed(data,unchanged){
  for(;;){
   const options=askOptions();
-  const result=await compute({...data,options,V});
+  const result=await compute({...data,options,V},{progress:planProgress});
   if(!unchanged())return;
   if(result.unsafe)throw Error('No safe removal path');
   const all=uniqueCargo(data.fixed,result.ordered).sort((a,b)=>a.id-b.id);
@@ -919,7 +930,7 @@ if(!gl)fail();else{
  };
  const timer=setTimeout(()=>{if(!webglReady&&!webglFailed&&!planning)load.hidden=false},1500);
  $('c').addEventListener('webglcontextlost',e=>{e.preventDefault();if(driving)view.endDrive?.();fail()});
- import('./scene.js?v=28').then(m=>m.start(view,{V:()=>V,dims,items:()=>items,outside:()=>leftover,trip:()=>curTrip,t,sel:()=>selId,pick:openItem,
+ import('./scene.js?v=31').then(m=>m.start(view,{V:()=>V,dims,items:()=>items,outside:()=>leftover,trip:()=>curTrip,t,sel:()=>selId,pick:openItem,
   canCelebrate:()=>!blocked()&&items.length>0,onCarry:renderCarry,onGesture:renderCarry,onReview,
   onNoRoute:()=>setTimeout(motionError,0),okDoor:it=>!!entry(it)&&it.in,onReady:()=>{clearTimeout(timer);onReady()},fail,
   onAngle:k=>{angle=k;paint()},phase:key=>{$('demoText').textContent=t(key)},onItemError:()=>{fail();toast(t('itemMissing'))}

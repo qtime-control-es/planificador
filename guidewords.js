@@ -75,7 +75,7 @@ const copy={
  topPlan:['Вид сверху','Vista superior','Top view'],full:['Объём занят на','Volumen ocupado','Volume used'],cargoMass:['Вес груза','Peso de la carga','Load weight'],
  next:['Проверить результат','Ver resultado','Check result'],again:['Ещё фото','Otra foto','Another photo'],tray:['К вещам','Ver objetos','See items'],
  cannotLoad:['Не влезает','No cabe','Does not fit'],takeOutside:['Выносим из кузова','Descargando','Unloading'],fragile:['Хрупкое · ничего сверху','Frágil · nada encima','Fragile · nothing on top'],
- jump:['Быстро','Rápido','Quick'],clap:['Готово!','¡Listo!','Done!'],show:['Показать погрузку','Ver carga','Show loading'],
+ jump:['Пропустить','Saltar','Skip'],clap:['Готово!','¡Listo!','Done!'],show:['Показать погрузку','Ver carga','Show loading'],
  busy:['Проверяю, что поместится…','Calculando el espacio…','Checking the fit…'],loadingHint:['Пока загружается 3D, можно выбирать вещи.','Puedes elegir objetos mientras carga el 3D.','Choose items while the 3D scene loads.'],
  ready:['Готово','Listo','Done'],startOver:['Начать заново','Empezar de nuevo','Start over'],travel:['Сцена погрузки в Master','Carga en el Master','Loading the Master'],
  listMore:['Весь список в приложенном плане','La lista completa está en el plano','Full list in the plan'],

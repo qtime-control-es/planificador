@@ -1,11 +1,11 @@
 // Centimetres. The legacy swept-solid check can lift cargo over a floor
 // obstruction. Require a connected carrying aisle as well, up to the near
 // face of the load. No aisle is needed *through* its eventual support.
-import {dims} from './space11.js?v=28';
-import {parts} from './shape11.js?v=28';
-import {supportItems} from './rules11.js?v=28';
-import {nextCycle} from './loading.js?v=28';
-import {niche18} from './limits18.js?v=28';
+import {dims} from './space11.js?v=31';
+import {parts} from './shape11.js?v=31';
+import {supportItems} from './rules11.js?v=31';
+import {nextCycle} from './loading.js?v=31';
+import {niche18} from './limits18.js?v=31';
 
 const EPS=1e-6;
 const intersect=(a,b)=>a[0]<=b[1]+EPS&&b[0]<=a[1]+EPS;

@@ -1,10 +1,10 @@
 // One door reservation belongs to a single item, including team lifts.
 // Pending cargo cannot be used as a support or as an obstacle yet.
-import {lowerFrame,planEntry} from './entry.js?v=28';
-import {tiltedEntry} from './tilt.js?v=28';
-import {yawEntry} from './yaw11.js?v=28';
-import {parts,sofaRoute} from './shape11.js?v=28';
-import {supportCheck} from './rules11.js?v=28';
+import {lowerFrame,planEntry} from './entry.js?v=31';
+import {tiltedEntry} from './tilt.js?v=31';
+import {yawEntry} from './yaw11.js?v=31';
+import {parts,sofaRoute} from './shape11.js?v=31';
+import {supportCheck} from './rules11.js?v=31';
 const team=new Set(['sofa','fridge','washer','wardrobe','bed','mattress']);
 export function oneWorker(it,d) {
  return it.kg>0 && it.kg<=40 && Math.max(d.du,d.dv,d.dw)<=120 &&

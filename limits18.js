@@ -1,9 +1,9 @@
 // Measurement conventions: cm, kilograms. Seated faces must touch their
 // supports. The blanket is a 15 mm bearing layer, not an air gap.
-import {dims} from './space11.js?v=28';
-import {parts} from './shape11.js?v=28';
-import {supportShape,supportCheck,permission,topLimit,orientations,fragile} from './rules11.js?v=28';
-import {tiltedEntry} from './tilt.js?v=28';
+import {dims} from './space11.js?v=31';
+import {parts} from './shape11.js?v=31';
+import {supportShape,supportCheck,permission,topLimit,orientations,fragile} from './rules11.js?v=31';
+import {tiltedEntry} from './tilt.js?v=31';
 
 export const EPS=1e-5,wall=3;
 const compact=new Set(['box','sack','sheet']);

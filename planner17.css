@@ -31,6 +31,13 @@
 #app #carryBar button,#app #modes button{position:relative}
 #app #carryBar #skipRest{position:relative;inset:auto}
 #app #carryBar #skipRest:active{background:#c9152f}
+/* v28: search progress and "show the best plan now" */
+#app #planBar{position:absolute;inset:auto 0 84px 0;margin:auto;z-index:3;display:flex;align-items:center;gap:8px;width:min(450px,calc(100% - var(--left) - var(--right)));background:#172230ee;color:white;padding:6px 8px 6px 14px;border-radius:15px;box-shadow:var(--shadow);font-variant-numeric:tabular-nums;white-space:nowrap}
+#app #planBar[hidden]{display:none}
+#app #planText{flex:0 0 auto;min-width:11.5em;font-size:.93rem;font-weight:680;overflow:hidden;text-overflow:ellipsis}
+#app #planMeter{flex:1;min-width:40px;height:6px;border-radius:3px;background:#ffffff2a;overflow:hidden}
+#app #planMeter i{display:block;height:100%;width:0;background:#3fc1a8;transition:width .2s linear}
+#app #planNow{min-height:34px;border:0;border-radius:10px;background:var(--red);color:white;font-weight:720;font-size:.9rem;padding:0 12px}
 #app #view .tube{--h:clamp(108px,41cqh,298px);--liquid:#219989;--digit:#08796d;position:absolute;top:48%;transform:translateY(-50%);width:64px;display:flex;flex-direction:column;gap:5px;align-items:center;z-index:2;padding:3px 0;min-height:44px;letter-spacing:-.012em;font-variant-numeric:tabular-nums;pointer-events:auto}
 #app #view .tube>*{pointer-events:auto}
 #gaugeVol{left:calc(env(safe-area-inset-left) + 5px)}
