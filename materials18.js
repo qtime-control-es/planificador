@@ -1,6 +1,6 @@
 // Worker-only material properties. Never mutate the catalogue, even when
 // makeItem supplied shared forms / allowed arrays. Lengths in cm, mass in kg.
-import {properties,sofaVolume} from './rules11.js?v=42';
+import {properties,sofaVolume} from './rules11.js?v=43';
 const wall=3; // same as limits18.wall
 
 const boxLimits = {boxS:30,boxM:45,boxL:50}; // owner: movers stack moving boxes to the roof

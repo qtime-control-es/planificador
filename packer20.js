@@ -4,17 +4,17 @@
 // опускается на то, что под ней). Все проверки — те же, что у solver18:
 // размеры, опора, проход, вопросы, оси, ремни (validate18).
 // Единицы: см, кг. Время ограничено дедлайном; поиск детерминирован.
-import {dims} from './space11.js?v=42';
-import {now18,tick18} from './clock18.js?v=42';
-import {topLimit,supportShape} from './rules11.js?v=42';
-import {profile,seatProfile} from './shape11.js?v=42';
-import {furnitureVoids} from './forms11.js?v=42';
-import {body18,gap18,pad18,inset18,mass18,reserve18,reserveF18,consent18,limits18,EPS,wall} from './limits18.js?v=42';
-import {route18} from './access18.js?v=42';
-import {strapPlan} from './strapplan17.js?v=42';
-import {niche18} from './limits18.js?v=42';
-import {fill18} from './filler18.js?v=42';
-import {candidates,offer,confirm,validate18} from './solver18.js?v=42';
+import {dims} from './space11.js?v=43';
+import {now18,tick18} from './clock18.js?v=43';
+import {topLimit,supportShape} from './rules11.js?v=43';
+import {profile,seatProfile} from './shape11.js?v=43';
+import {furnitureVoids} from './forms11.js?v=43';
+import {body18,gap18,pad18,inset18,mass18,reserve18,reserveF18,consent18,limits18,EPS,wall} from './limits18.js?v=43';
+import {route18} from './access18.js?v=43';
+import {strapPlan} from './strapplan17.js?v=43';
+import {niche18} from './limits18.js?v=43';
+import {fill18} from './filler18.js?v=43';
+import {candidates,offer,confirm,validate18} from './solver18.js?v=43';
 
 const volume=i=>i.volumeCm3??i.L*i.W*i.H;
 const source=i=>i.parentId??i.id;
@@ -308,12 +308,14 @@ function shares(c,it){
  const s=supportShape(it,c.prior,dims);
  return s.area>EPS?[...s.shares].map(([b,a])=>[b.id,a/s.area]):[]
 }
-function press(c,id,kg,apply){
+function press(c,id,kg,apply,seen=new Set()){
+ // v29: a stale support record must never loop forever (Trafic, bricks in packs)
+ if(seen.has(id))return true;seen.add(id);
  const lim=c.limit.get(id);
  const now=(c.carried.get(id)||0)+kg;
  if(!apply&&lim!=null&&now>lim+1e-6)return false;
  if(apply)c.carried.set(id,now);
- for(const [b,f] of c.under.get(id)||[])if(!press(c,b,kg*f,apply)&&!apply)return false;
+ for(const [b,f] of c.under.get(id)||[])if(!press(c,b,kg*f,apply,new Set(seen))&&!apply)return false;
  return true
 }
 function append(c,it,req){
@@ -357,7 +359,7 @@ const gain=c=>{const load=c.prior.filter(i=>!c.fixed.has(i.id));
 // order, with the full route (the one the robots animate). Pieces that cannot
 // be carried in, and anything resting on them, are taken out and placed again
 // with the full test.
-import {supportItems} from './rules11.js?v=42';
+import {supportItems} from './rules11.js?v=43';
 function repair(c,fixed,style){
  const placed=c.prior.slice(fixed.length);
  const bad=new Set(),done=fixed.slice();

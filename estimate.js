@@ -1,4 +1,5 @@
-import {orientations as permitted,permission,topLimit} from './rules11.js?v=42';
+import {orientations as permitted,permission,topLimit} from './rules11.js?v=43';
+import {VEHICLES} from './vehicles.js?v=43';
 // One-trip Trafic recommendation. All lengths are cm and masses are kg.
 // q-time.es index.html (daily base rates incl. VAT) and cargo.js (L2H1).
 export const RATES = Object.freeze({trafic: 70, master: 90});
@@ -25,7 +26,8 @@ export const TRAFIC = Object.freeze({
 // Use a conservative screen, not a vehicle-specific load certification.
 // Rated occupants (EU 1230/2012), 3 front seats, Renault kerb tolerance 5%.
 const CREW=3*75, KERB_FACTOR=1.05;
-const MAX_CARGO=TRAFIC.mass.gvw-TRAFIC.mass.kerb*KERB_FACTOR-CREW;
+// v29: the same weight limit as the Trafic planner itself, so the hint never disagrees with it
+const MAX_CARGO=Math.min(VEHICLES.trafic.payload,VEHICLES.trafic.mass.gvw-VEHICLES.trafic.mass.kerb);
 const EPS=1e-7, WALL=2, GAP=.5, LIFT=1; // planning clearances, not OEM dimensions
 const REAR=hold.L-WALL;
 const HEIGHT=Math.min(hold.H,TRAFIC.doorRear.h)-WALL-LIFT;
