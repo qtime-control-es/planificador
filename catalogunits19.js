@@ -1,18 +1,29 @@
 // Catalogue adapter. Keep the pack on the load list and recover the
 // customer's original unit, including edits, whenever the pencil is used.
-import {BUILD19,GROUP19} from './buildcatalog19.js?v=36';
-import {materialUnits18} from './materials18.js?v=36';
-import {properties} from './rules11.js?v=36';
+import {BUILD19,GROUP19} from './buildcatalog19.js?v=37';
+import {materialUnits18} from './materials18.js?v=37';
+import {properties} from './rules11.js?v=37';
 export const stock19=new Map(BUILD19.map(d=>[d.id,d]));
 export const normalized19=s=>String(s||'').toLowerCase().normalize('NFD')
  .replace(/\p{M}/gu,'').replace(/ё/g,'е').replace(/²/g,'2').replace(/(\d),(\d)/g,'$1.$2')
  .replace(/[^\p{L}\d.]+/gu,' ').trim();
+// v29: everyday synonyms and word endings ("софа" finds the sofa, "кирпичи" the bricks, "neveras" the fridge)
+const SYN19={софа:'диван',тахта:'диван',кушетка:'диван',канапе:'диван',холодос:'холодильник',телек:'телевизор',тв:'телевизор',
+ стиралка:'стиральн',посудомойка:'посудомоеч',кот:'кошка',котик:'кошка',пес:'собака',пёс:'собака',couch:'sofa',settee:'sofa',
+ tv:'tele',telly:'tele',refrigerator:'fridge',washer:'washing',kitty:'cat',puppy:'dog',nevera:'nevera',frigorifico:'nevera',
+ tele:'tele',televisor:'tele',lavadora:'lavadora',sillon:'sillon',cama:'cama'};
+const forms19=w=>{
+ const out=[w];if(SYN19[w])out.push(normalized19(SYN19[w]));
+ if(/[а-я]/.test(w)){const st=w.replace(/(ами|ями|ов|ев|ей|ам|ям|ах|ях|ой|ый|ий|ая|яя|ое|ее|ые|ие|а|я|ы|и|у|ю|е|о|ь)$/,'');if(st.length>=3)out.push(st)}
+ else if(w.length>3)out.push(w.replace(/es$/,''),w.replace(/s$/,''));
+ return out
+};
 export function search19(d,query){
  const q=normalized19(query);
  if(!q)return true;
  const words=[...Object.values(d.n||{}),...d.v||[],...Object.values(GROUP19[d.group]||{}),d.L,d.W,d.H,d.kg];
  const text=normalized19(words.join(' '));
- return text.includes(q)||q.split(' ').every(s=>text.includes(s))
+ return text.includes(q)||q.split(' ').filter(Boolean).every(s=>forms19(s).some(f=>f&&text.includes(f)))
 }
 // Sheets and long stock travel as one strapped pack (a mover tapes planks and pipes together).
 const combined=d=>(d.kind==='sheet'&&d.id!=='insulation'||d.group==='long'||d.section&&d.kind==='long')&&!d.fragile;

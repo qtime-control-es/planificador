@@ -1,26 +1,26 @@
-import {SITE18} from './summary.js?v=36';
-import {reserveF18,reserveR18} from './limits18.js?v=36';
-import {originals18,question18,shown18,grouped18,input18,read18,group18,ungroup18} from './manifest18.js?v=36';
-import {skit} from './skit11.js?v=36';
-import {startSong,stopSong} from './song.js?v=36';
-import {compute,hurry11} from './compute11.js?v=36';
-import {askPosition,choice} from './choice11.js?v=36';
-import {loadOrder} from './packing.js?v=36';
-import * as rules11 from './rules11.js?v=36';
-import {reviewExtra} from './checkload.js?v=36';
-import {installGuide} from './guide.js?v=36';
-import {BUILD19} from './buildcatalog19.js?v=36';
-import {stock19,cargo19,save19,restore19} from './catalogunits19.js?v=36';
-import {createNarrator,initialLanguage} from './narration.js?v=36';
-import {createDisplay,details,estimate19} from './display17.js?v=36';
+import {SITE18} from './summary.js?v=37';
+import {reserveF18,reserveR18} from './limits18.js?v=37';
+import {originals18,question18,shown18,grouped18,input18,read18,group18,ungroup18} from './manifest18.js?v=37';
+import {skit} from './skit11.js?v=37';
+import {startSong,stopSong} from './song.js?v=37';
+import {compute,hurry11} from './compute11.js?v=37';
+import {askPosition,choice} from './choice11.js?v=37';
+import {loadOrder} from './packing.js?v=37';
+import * as rules11 from './rules11.js?v=37';
+import {reviewExtra} from './checkload.js?v=37';
+import {installGuide} from './guide.js?v=37';
+import {BUILD19} from './buildcatalog19.js?v=37';
+import {stock19,cargo19,save19,restore19} from './catalogunits19.js?v=37';
+import {createNarrator,initialLanguage} from './narration.js?v=37';
+import {createDisplay,details,estimate19} from './display17.js?v=37';
 let guide;
-import {drawFloor} from './floor.js?v=36';
-import {strapPlan} from './strapplan17.js?v=36';
-import {symbol,setupIcons,locales} from './design.js?v=36';
+import {drawFloor} from './floor.js?v=37';
+import {strapPlan} from './strapplan17.js?v=37';
+import {symbol,setupIcons,locales} from './design.js?v=37';
 // Planificador de carga (QTime). Todo en el navegador: no se envía ni se guarda nada en servidores.
-import {VEHICLES,DEFAULT_VEHICLE} from './vehicles.js?v=36';
-import {withCab,pet} from './qitems/cabin.js?v=36';
-import {estimate as fitsTrafic,RATES} from './estimate.js?v=36';
+import {VEHICLES,DEFAULT_VEHICLE} from './vehicles.js?v=37';
+import {withCab,pet} from './qitems/cabin.js?v=37';
+import {estimate as fitsTrafic,RATES} from './estimate.js?v=37';
 let cabinId='';
 const $=id=>document.getElementById(id);
 
@@ -262,12 +262,54 @@ const ordered=['sofa','armchair','dresser','fridge','washer','wardrobe','boxM','
 // ===== El plan dentro del enlace (después de #, no llega a ningún servidor) =====
 const b64e=str=>btoa(unescape(encodeURIComponent(str))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const b64d=str=>decodeURIComponent(escape(atob(str.replace(/-/g,'+').replace(/_/g,'/'))));
+// v29: a short link to the same list, van and answers; the customer sends it themselves
+async function sharePlan(){
+ if(!items.length&&!leftover.length)return;
+ const url=planLink(),title='QTime · '+V.name;
+ try{if(navigator.share){await navigator.share({title,url});return}}catch(e){if(e?.name==='AbortError')return}
+ try{await navigator.clipboard.writeText(url);toast(word11('Ссылка на план скопирована','Enlace del plan copiado','Plan link copied'))}
+ catch{window.prompt(word11('Ссылка на план','Enlace del plan','Plan link'),url)}
+}
 function planLink(){
  // Recompute from the original manifest, never trust old coordinates or
  // independently editable panel masses after a reload.
  // v28: everything the customer listed, also what is waiting outside the van
- const st={v:V.id,pet:cabinId,geometry:18,...group18(originals18(physical()).map(i=>save19(i,input18))),approved:[...approved],denied:[...denied]};
- return location.origin+location.pathname+'#plan='+b64e(JSON.stringify(st))}
+ return location.origin+location.pathname+'?lang='+lang+'&van='+V.id+'#plan='+b64e(JSON.stringify(planState()))}
+function planState(){return {v:V.id,pet:cabinId,geometry:18,...group18(originals18(physical()).map(i=>save19(i,input18))),approved:[...approved],denied:[...denied]}}
+// v29: the list stays on this device (things, van, pet, answers; nothing personal)
+const SAVE18='qt_plan18';let savedLast='';
+function keepList(){
+ if(planning||playing)return;
+ const st=list().length||leftover.length||cabinId?b64e(JSON.stringify(planState())):'';
+ if(st===savedLast)return;savedLast=st;
+ try{st?localStorage.setItem(SAVE18,st):localStorage.removeItem(SAVE18)}catch{}
+}
+function savedBanner(){
+ const bar=document.createElement('div');bar.id='saved18';bar.setAttribute('role','status');
+ const span=document.createElement('span');span.textContent=word11('Ваш список сохранён','Tu lista está guardada','Your list is saved');
+ const b=document.createElement('button');b.type='button';b.textContent=word11('Начать заново','Empezar de nuevo','Start over');
+ b.onclick=()=>{bar.remove();if(!planning)clearAll()};
+ bar.append(span,b);$('app').append(bar);setTimeout(()=>bar.remove(),30000)
+}
+function startList(){
+ // a shared plan link has priority over the list saved on this device
+ if(!/plan=/.test(location.hash)){
+  let st='';try{st=localStorage.getItem(SAVE18)||''}catch{}
+  if(/^[\w-]{8,60000}$/.test(st)){
+   let v='';try{v=JSON.parse(b64d(st)).v}catch{}
+   const q=new URLSearchParams(location.search);
+   if(Object.hasOwn(VEHICLES,v)&&v!==V.id){
+    // the saved list was for the other van: open that van's page with it
+    q.set('van',v);try{sessionStorage.setItem('qt_saved18','1')}catch{}
+    location.replace(location.pathname+'?'+q+'#plan='+st);return
+   }
+   history.replaceState(null,'',location.pathname+location.search+'#plan='+st);
+   restorePlan().then(ok=>{if(ok)savedBanner()});return
+  }
+ }
+ let again=false;try{again=sessionStorage.getItem('qt_saved18')==='1';sessionStorage.removeItem('qt_saved18')}catch{}
+ restorePlan().then(ok=>{if(ok&&again)savedBanner()})
+}
 // Another van: reload with the same load (the plan is recalculated for that van)
 function switchVan(id){
  if(!Object.hasOwn(VEHICLES,id)||id===V.id||playing||planning||driving)return;
@@ -292,8 +334,11 @@ function vanHint(){
  const name='Renault '+short(VEHICLES[to]);
  b.dataset.van=to;
  b.querySelector('span').textContent=to==='trafic'?
-  word11('Влезет и в '+name+' · '+RATES.trafic+' €/сутки','También cabe en la '+name+' · '+RATES.trafic+' €/día','Also fits the '+name+' · €'+RATES.trafic+'/day'):
-  word11('Больше места: '+name+' · '+RATES.master+' €/сутки','Más espacio: '+name+' · '+RATES.master+' €/día','More room: '+name+' · €'+RATES.master+'/day')
+  word11('Всё влезет и в Trafic — '+RATES.trafic+' €/сутки вместо '+RATES.master+' €','Todo cabe también en la Trafic: '+RATES.trafic+' €/día en vez de '+RATES.master+' €','Everything also fits the Trafic: €'+RATES.trafic+'/day instead of €'+RATES.master):
+  word11('Больше места: '+name+' · '+RATES.master+' €/сутки','Más espacio: '+name+' · '+RATES.master+' €/día','More room: '+name+' · €'+RATES.master+'/day');
+ // v29: the cheaper van is an offer with its own button
+ b.classList.toggle('cheaper',to==='trafic');
+ b.querySelector('b').textContent=to==='trafic'?word11('Выбрать Trafic','Elegir Trafic','Choose Trafic'):''
 }
 async function restorePlan(){
  const m=location.hash.match(/plan=([\w-]+)/);if(!m)return false;
@@ -309,7 +354,7 @@ async function restorePlan(){
  if(!added)return false;
  if(st.geometry===18){
   for(const k of ['approved','denied'])if(Array.isArray(st[k]))for(const key of st[k]){
-   if(typeof key==='string'&&key.length<85&&approved.size+denied.size<3)(k==='approved'?approved:denied).add(key)
+   if(typeof key==='string'&&key.length<85&&(key.startsWith('disassemble18-')||asked18(approved)+asked18(denied)<3))(k==='approved'?approved:denied).add(key)
   }
  }
  return transaction(async unchanged=>{
@@ -439,6 +484,7 @@ $('bSound').onclick=()=>{
 };
 $('bClear').onclick=()=>openSheet('shConfirm');
 $('cfYes').onclick=clearAll;
+$('share17').onclick=sharePlan;
 $('vehicleTitle').onclick=$('gaugeVol').onclick=$('gaugeKg').onclick=e=>{
  $('shInfo').classList.toggle('axle17',e.currentTarget.id==='gaugeKg');
  openSheet('shInfo')
@@ -508,6 +554,7 @@ for(const b of document.querySelectorAll('[data-mode]'))b.onclick=()=>{
  else if(webglFailed){mode=b.dataset.mode;paint()}
 };
 function redraw(){
+ const sh=$('share17');if(sh){sh.hidden=!list().length||planning||playing||driving;sh.setAttribute('aria-label',word11('Поделиться планом','Compartir el plan','Share the plan'));sh.title=sh.getAttribute('aria-label')}
  const z=current|| (playing?{totalJobs:stepList().length,waiting:Math.max(0,stepList().length-1),id:stepList()[0]?.id}:null);
  queueMicrotask(vanHint);queueMicrotask(countTrips);
  return display.draw({lang,t,list:shown18(physical(),lang,z),V,trip:curTrip,dims,stats,ids:progressIds,problem:blocked(),N:refusal?.N||nTrips(),z,
@@ -527,7 +574,7 @@ function update(){
  document.querySelector('[data-mode="model"]').disabled=webglFailed;
  view.sync();
  view.ties?.(false,lang); // owner: no straps
- redraw();paint()
+ redraw();paint();keepList()
 }
 function setSpeed(n){
  rate=n;view.speedLoad?.(n);
@@ -674,6 +721,7 @@ function clearAll(){
  items=[];uid=1;selId=null;curTrip=1;refusal=null;expected=null;previewList=[];leftover=[];
  view.stageDraft?.([]);view.ties?.(false);
  if(location.hash.startsWith('#plan='))history.replaceState(null,'',location.pathname+location.search);
+ try{localStorage.removeItem(SAVE18)}catch{};savedLast='';
  update();view.review?.()
 }
 let shotBlob=null;
@@ -699,8 +747,11 @@ async function takePhoto(){
 const denied=new Set(),approved=new Set();
 function resetPermissions(){denied.clear();approved.clear()}
 function word11(ru,es,en){return ({ru,es,en})[lang]||es}
+// all furniture disassembly answers count as one question
+const DISASSEMBLY18=['disassemble18-bed','disassemble18-wardrobe','disassemble18-table'];
+function asked18(set){const k=[...set];return k.filter(x=>!x.startsWith('disassemble18-')).length+(k.some(x=>x.startsWith('disassemble18-'))?1:0)}
 function askOptions(){
- return {language:lang,denied:[...denied],approved:[...approved],budget:shortPlan?1950:11700,maxTrials:2000,askLimit:Math.max(0,3-denied.size-approved.size)}
+ return {language:lang,denied:[...denied],approved:[...approved],budget:shortPlan?1950:11700,maxTrials:2000,askLimit:Math.max(0,3-asked18(denied)-asked18(approved))}
 }
 function reviewConfig(){return {lang,t,say,quiet:narration.stop}}
 function uniqueCargo(before,after){
@@ -717,13 +768,19 @@ async function reviewed(data,unchanged){
   let retry=false;
   for(const q of result.questions){
    if(approved.has(q.key))continue;
+   // v29: one question for taking furniture apart; a "yes" covers whatever piece needs it later
+   const apart=q.key.startsWith('disassemble18-');
+   if(apart&&[...approved].some(k=>k.startsWith('disassemble18-'))){approved.add(q.key);retry=true;continue}
+   if(apart&&[...denied].some(k=>k.startsWith('disassemble18-')))denied.add(q.key);
    if(denied.has(q.key)||!askOptions().askLimit)throw Error('Unconfirmed position');
+   const keys=apart?[...new Set(result.questions.map(x=>x.key).filter(k=>k.startsWith('disassemble18-')))]:[q.key];
+   const shownQ=apart?{...q,key:'disassembleAll'}:q;
    performanceScene?.ask(true);
-   const ok=await askPosition(q,question18(q,all),reviewConfig());
+   const ok=await askPosition(shownQ,question18(shownQ,all),reviewConfig());
    performanceScene?.ask(false);
    if(ok===null||!unchanged())return;
-   if(!ok){denied.add(q.key);retry=true;break}
-   approved.add(q.key)
+   if(!ok){for(const k of apart?DISASSEMBLY18:keys)denied.add(k);retry=true;break}
+   for(const k of keys)approved.add(k)
   }
   if(!retry)return result
  }
@@ -924,7 +981,7 @@ guide=installGuide({
  },
  close:closeSheets,pause,resume,batch:commitItems,edit:editList,preview
 });
-queueMicrotask(restorePlan);
+queueMicrotask(startList);
 applyLang(true);if(sound&&narration.supported())narration.launch();
 new ResizeObserver(paint).observe($('scene'));
 function fail(){
@@ -943,7 +1000,7 @@ if(!gl)fail();else{
  };
  const timer=setTimeout(()=>{if(!webglReady&&!webglFailed&&!planning)load.hidden=false},1500);
  $('c').addEventListener('webglcontextlost',e=>{e.preventDefault();if(driving)view.endDrive?.();fail()});
- import('./scene.js?v=36').then(m=>m.start(view,{V:()=>V,dims,items:()=>items,outside:()=>leftover,trip:()=>curTrip,t,sel:()=>selId,pick:openItem,
+ import('./scene.js?v=37').then(m=>m.start(view,{V:()=>V,dims,items:()=>items,outside:()=>leftover,trip:()=>curTrip,t,sel:()=>selId,pick:openItem,
   canCelebrate:()=>!blocked()&&items.length>0,onCarry:renderCarry,onGesture:renderCarry,onReview,
   onNoRoute:()=>setTimeout(motionError,0),okDoor:it=>!!entry(it)&&it.in,onReady:()=>{clearTimeout(timer);onReady()},fail,
   onAngle:k=>{angle=k;paint()},phase:key=>{$('demoText').textContent=t(key)},onItemError:()=>{fail();toast(t('itemMissing'))}

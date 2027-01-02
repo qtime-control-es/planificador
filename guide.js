@@ -1,12 +1,12 @@
-import {chooseGroup,sectionOf} from './qitems/picker.js?v=36';
-import {cabin} from './qitems/catalog.js?v=36';
-import {BUILD19,GROUP19,PRESETS19} from './buildcatalog19.js?v=36';
-import {order19,pack19,unit19,units19,total19,stock19,search19,normalized19,amount19} from './catalogunits19.js?v=36';
-import {loadingMinutes,loadingLabel} from './timing.js?v=36';
-import {symbol} from './design.js?v=36';
-import {parseRequest,sets,MAX_ITEMS} from './lists.js?v=36';
+import {chooseGroup,sectionOf} from './qitems/picker.js?v=37';
+import {cabin} from './qitems/catalog.js?v=37';
+import {BUILD19,GROUP19,PRESETS19} from './buildcatalog19.js?v=37';
+import {order19,pack19,unit19,units19,total19,stock19,search19,normalized19,amount19} from './catalogunits19.js?v=37';
+import {loadingMinutes,loadingLabel} from './timing.js?v=37';
+import {symbol} from './design.js?v=37';
+import {parseRequest,sets,MAX_ITEMS} from './lists.js?v=37';
 
-import {guideText} from './guidewords.js?v=36';
+import {guideText} from './guidewords.js?v=37';
 
 
 const $=id=>document.getElementById(id);
@@ -381,6 +381,8 @@ export function installGuide(api){
  }
  function wireReply(form){
   const field=form.querySelector('input'),button=form.querySelector('button'),status=form.querySelector('p');
+  // v29: no microphone button where the browser has no speech recognition
+  if(button&&!(window.SpeechRecognition||window.webkitSpeechRecognition))button.hidden=true;
   function notice(txt){status.textContent=txt;status.hidden=!txt}
   function recording(on){
    button.classList.toggle('recording',on);button.setAttribute('aria-pressed',String(on));

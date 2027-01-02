@@ -8,9 +8,9 @@
 // chosen by dynamic programming over the length of the hold.
 // The grid only proposes a layout: certify18 (rows18.js) checks every carton
 // for support, path through the doors, weight and axle loads.
-import {dims} from './space11.js?v=36';
-import {orientations,topLimit,LEVEL} from './rules11.js?v=36';
-import {EPS,wall,inset18} from './limits18.js?v=36';
+import {dims} from './space11.js?v=37';
+import {orientations,topLimit,LEVEL} from './rules11.js?v=37';
+import {EPS,wall,inset18} from './limits18.js?v=37';
 
 const same=(a,x)=>['kind','def','L','W','H','kg','maxStackCm','maxLayers','floorOnly','fragile'].every(k=>a[k]===x[k]);
 

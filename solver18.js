@@ -1,19 +1,19 @@
 // Deterministic loading search. No product lists, preset coordinates or
 // wall-clock based selection. An interrupted search never approves a plan.
-import {normalize18,dismantle18,materialUnits18} from './materials18.js?v=36';
-import {now18,COUNT18,tick18} from './clock18.js?v=36';
-import {dims} from './space11.js?v=36';
-import {profile,seatProfile} from './shape11.js?v=36';
-import {furnitureVoids} from './forms11.js?v=36';
-import {hold18,orientations,topLimit} from './rules11.js?v=36';
-import {body18,clear18,gap18,inset18,limits18,mass18,reserve18,reserveF18,consent18,stable18,pad18,tilt18,check18,niche18,EPS,wall} from './limits18.js?v=36';
-import {route18,order18} from './access18.js?v=36';
-import {strapPlan} from './strapplan17.js?v=36';
-import {rowPlan18,mixedRows18,mixedRows2,certify18} from './rows18.js?v=36';
-import {dense28} from './dense28.js?v=36';
-import {box90} from './box90.js?v=36';
-import {fill18} from './filler18.js?v=36';
-import {pack20,runOnce20} from './packer20.js?v=36';
+import {normalize18,dismantle18,materialUnits18} from './materials18.js?v=37';
+import {now18,COUNT18,tick18} from './clock18.js?v=37';
+import {dims} from './space11.js?v=37';
+import {profile,seatProfile} from './shape11.js?v=37';
+import {furnitureVoids} from './forms11.js?v=37';
+import {hold18,orientations,topLimit} from './rules11.js?v=37';
+import {body18,clear18,gap18,inset18,limits18,mass18,reserve18,reserveF18,consent18,stable18,pad18,tilt18,check18,niche18,EPS,wall} from './limits18.js?v=37';
+import {route18,order18} from './access18.js?v=37';
+import {strapPlan} from './strapplan17.js?v=37';
+import {rowPlan18,mixedRows18,mixedRows2,certify18} from './rows18.js?v=37';
+import {dense28} from './dense28.js?v=37';
+import {box90} from './box90.js?v=37';
+import {fill18} from './filler18.js?v=37';
+import {pack20,runOnce20} from './packer20.js?v=37';
 
 const round=n=>Math.round(n*1e5)/1e5;
 const sum=(list,f)=>list.reduce((s,i)=>s+f(i),0);
@@ -552,7 +552,7 @@ function separate18(pieces,V,options,reason,capacity){
    for(const q of p.questions)questions.set(q.key,q);
    plans.push(p)
   }
-  if(plans.length!==2||questions.size>Math.min(options.askLimit??3,3-(options.denied?.length||0)-(options.approved?.length||0)))continue;
+  if(plans.length!==2||questions.size>Math.min(options.askLimit??3,3-asked18(options.denied)-asked18(options.approved)))continue;
   const ordered=plans.flatMap((p,k)=>p.ordered.map(i=>({...i,trip:k+1,reason})));
   return {ordered,reason,trials,questions:[...questions.values()],metrics18:{kg:total,volumePct:100*sum(ordered,volume)/capacity,unsecured:[],trips:plans.map(p=>p.metrics18)}}
  }
@@ -629,6 +629,7 @@ function expand18(list){
  return out
 }
 const loose18=i=>i.stackOf==null&&!i.stack18?i:{...i,stackOf:undefined,stack18:undefined,flip:false};
+const asked18=k=>{k=k||[];return k.filter(x=>!String(x).startsWith('disassemble18-')).length+(k.some(x=>String(x).startsWith('disassemble18-'))?1:0)};
 export function calculate(args){
  const t0c=Date.now(),w0c=now18();try{return calc0(args)}finally{if(globalThis.process?.env?.DBG_CLOCK)console.log('CLOCK real',Date.now()-t0c,'virt',Math.round(now18()-w0c),JSON.stringify([...(COUNT18||[])]))}
 }
@@ -681,7 +682,7 @@ function calculateRaw({fixed=[],added=[],V,options={},pendingIds=[]}){
  const channels=[...new Set(pieces.filter(i=>i.kind==='long').flatMap(i=>candidates(i,V)
   .map(d=>inset18(V,wall,0,d)+d.dv+2)))];
  const env={V,total,channels,rings:strapPlan([],V,dims).stations,ban:new Set(options.denied||[]),yes:new Set(options.approved||[]),
-  maxAsk:Math.min(options.askLimit??3,Math.max(0,3-(options.denied?.length||0)-(options.approved?.length||0)))};
+  maxAsk:Math.min(options.askLimit??3,Math.max(0,3-asked18(options.denied)-asked18(options.approved)))};
  if(pieces.some(i=>i.requiresLift)&&(env.ban.has('lift18')||!env.maxAsk&&!env.yes.has('lift18')))return fail('lift');
  const n=all.length;
  if(!pieces.length&&mass18(before,V).ok)return {ordered:[],questions:[],trials};

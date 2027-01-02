@@ -1,4 +1,4 @@
-import {sofaVolume} from './shape11.js?v=36';
+import {sofaVolume} from './shape11.js?v=37';
 // All new questions use the existing, keyboard-accessible load review.
 const pick=(lang,ru,es,en)=>({ru,es,en})[lang]||es;
 const round=(num,lang)=>Number(num.toFixed(2)).toLocaleString(lang);
@@ -43,6 +43,7 @@ export function askPosition(q,all,config){
    '¿Podemos poner «'+item.name+'» sobre el sofá con una manta en medio?',
    'May we put the '+item.name.toLowerCase()+' on the sofa with a blanket in between?'),
   sofaEnd:word('Можно поставить диван на торец?','¿Podemos colocar el sofá de pie sobre un extremo?','May we stand the sofa on one end?'),
+  disassembleAll:word('Можно разбирать мебель, если понадобится?','¿Podemos desmontar muebles si hace falta?','May we take furniture apart if needed?'),
   wardrobeSide:word('Можно положить шкаф на бок?','¿Podemos tumbar el armario de lado?','May we lay the wardrobe on its side?'),
   wardrobeBack:word('Можно положить шкаф на заднюю стенку?','¿Podemos tumbar el armario sobre la parte trasera?','May we lay the wardrobe on its back?'),
   bikeFlat:word('Можно положить велосипед на бок?','¿Podemos tumbar la bicicleta?','May we lay the bicycle on its side?'),
@@ -50,7 +51,7 @@ export function askPosition(q,all,config){
   fridgeTilt:word('Можно наклонить холодильник до '+degree+' при погрузке?','¿Podemos inclinar la nevera hasta '+degree+' al cargarla?','May we tilt the fridge up to '+degree+' to pass the door?')
  };
  const text=q.key==='fridgeTilt'?word('В пути холодильник будет стоять вертикально.','Durante el viaje irá de pie.','The fridge will travel upright.'):
-  word('Если выбрать «Нет», я пересчитаю укладку без этого варианта.','Si eliges «No», volveré a calcular la carga sin esta opción.','If you choose No, I’ll recalculate without this option.');
+  q.key==='disassembleAll'?word('Разберём только то, что действительно нужно, и перечислим в итоге. Если «Нет» — пересчитаю без разборки.','Solo desmontaremos lo necesario y lo indicaremos al final. Si eliges «No», recalcularé sin desmontar.','We only take apart what is really needed and list it at the end. If you choose No, I’ll recalculate without it.'):word('Если выбрать «Нет», я пересчитаю укладку без этого варианта.','Si eliges «No», volveré a calcular la carga sin esta opción.','If you choose No, I’ll recalculate without this option.');
  const desc=item.askOrientations?.[item.o];
  const title=prompts[q.key]||desc?.[lang]||desc?.es||word('Можно повернуть предмет?','¿Podemos girar el objeto?','May we rotate the item?');
  return choice({...config,item:q.key==='cabinetInside'?all.find(i=>i.id===q.base)||item:item,title,text})

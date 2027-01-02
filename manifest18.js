@@ -23,8 +23,9 @@ export function shown18(all,lang,z){
   const grouped=originals18(all);
   all=grouped.map(i=>{
    const parts=all.filter(p=>(p.parentId??p.id)===i.id);
-   if(!parts[0]?.origin18)return i;
-   return {...i,reportCm3:parts.reduce((s,p)=>s+p.volumeCm3,0),reason:parts[0].reason,reason18:parts[0].reason18}
+   const apart18=parts.some(p=>p.kind==='panel');
+   if(!parts[0]?.origin18)return apart18?{...i,apart18}:i;
+   return {...i,apart18,reportCm3:parts.reduce((s,p)=>s+p.volumeCm3,0),reason:parts[0].reason,reason18:parts[0].reason18}
   })
  }
  if(!all.some(i=>!i.in))return all;

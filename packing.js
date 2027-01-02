@@ -1,9 +1,9 @@
 // Whole-manifest, centimetre-based load planner. Positions are lower corners.
 // The planner keeps existing trips fixed. No items are removed; an invalid
 // item stays in the caller's list with in=false, so the caller can explain it.
-import {planEntry} from './entry.js?v=36';
-import {tiltedEntry} from './tilt.js?v=36';
-import {oneWorker} from './loading.js?v=36';
+import {planEntry} from './entry.js?v=37';
+import {tiltedEntry} from './tilt.js?v=37';
+import {oneWorker} from './loading.js?v=37';
 const EPS=.000001;
 const carton=it=>['boxS','boxM','boxL'].includes(it.def);
 const kg=it=>+it.kg||0;

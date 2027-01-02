@@ -1,8 +1,8 @@
-import {sofaVolume,supportItems} from './rules11.js?v=36';
-import {RATES} from './estimate.js?v=36';
-import {guideText} from './guidewords.js?v=36';
-import {booking} from './summary.js?v=36';
-import {reserveF18,reserveR18} from './limits18.js?v=36';
+import {sofaVolume,supportItems} from './rules11.js?v=37';
+import {RATES} from './estimate.js?v=37';
+import {guideText} from './guidewords.js?v=37';
+import {booking} from './summary.js?v=37';
+import {reserveF18,reserveR18} from './limits18.js?v=37';
 
 const $=id=>document.getElementById(id);
 const set=(node,text)=>{if(node.textContent!==text)node.textContent=text};
@@ -188,6 +188,9 @@ export function createDisplay(){
    const n=0; // owner: no straps shown, customers secure the load themselves
    tip=n?w('Советуем закрепить '+(n===1?'одним ремнём':n+' ремнями')+', как показано. Можно бронировать','Sujeta con '+n+(n===1?' correa':' correas')+' (puntos marcados). Ya puedes reservar','Tie with '+n+(n===1?' strap':' straps')+' (points shown). Ready to book'):
     w('Перед поездкой закрепите груз. Можно бронировать','Antes de salir, sujeta la carga. Ya puedes reservar','Secure the load before you drive. Ready to book');
+   // v29: say which furniture has to be taken apart
+   const apart=[...new Set(list.filter(i=>i.in&&(i.apart18||i.kind==='panel'&&i.parent)).map(i=>i.parent?.name||i.name))];
+   if(apart.length)tip=w('Нужно разобрать: ','Hay que desmontar: ','Take apart: ')+apart.join(', ')+'. '+tip;
    cue=V.id==='trafic'?'fit-trafic':'fit-master'
   }
   if(departed&&readyState){
