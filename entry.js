@@ -1,5 +1,5 @@
-import {tick18} from './clock18.js?v=40';
-import {parts} from './shape11.js?v=40';
+import {tick18} from './clock18.js?v=42';
+import {parts} from './shape11.js?v=42';
 // Motion planning for a rigid, axis-aligned load. Positions in this file are
 // the lower (u,v,w) corner in centimetres, including the exterior approach.
 // Convert to Three.js world-space centres only after validating every segment.

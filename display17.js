@@ -1,8 +1,8 @@
-import {sofaVolume,supportItems} from './rules11.js?v=40';
-import {RATES} from './estimate.js?v=40';
-import {guideText} from './guidewords.js?v=40';
-import {booking} from './summary.js?v=40';
-import {reserveF18,reserveR18} from './limits18.js?v=40';
+import {sofaVolume,supportItems} from './rules11.js?v=42';
+import {RATES} from './estimate.js?v=42';
+import {guideText} from './guidewords.js?v=42';
+import {booking} from './summary.js?v=42';
+import {reserveF18,reserveR18} from './limits18.js?v=42';
 
 const $=id=>document.getElementById(id);
 const set=(node,text)=>{if(node.textContent!==text)node.textContent=text};
@@ -15,10 +15,11 @@ export function estimate19(list,V){
  const capacity=h.L*h.W*h.H-(arch?(arch.u1-arch.u0)*(h.W-h.arches)*arch.h:0);
  return {vol:list.reduce((n,i)=>n+sofaVolume(i),0)*100/capacity,kg:list.reduce((n,i)=>n+i.kg,0)}
 }
-export function meters({list,V,dims,stats,trip,ids,problem,draft=[]}){
+export function meters({list,pieces,V,dims,stats,trip,ids,problem,draft=[]}){
  const {hold:h,axle:a,scene:s,arch}=V;
  const capacity=h.L*h.W*h.H-(arch?(arch.u1-arch.u0)*(h.W-h.arches)*arch.h:0);
- const onBoard=list.filter(i=>i.in&&i.trip===trip&&(!ids||ids.has(i.id)));
+ // v29: the real pieces (packs of bricks, panels) with their own positions, not the grouped rows
+ const onBoard=(pieces||list).filter(i=>i.in&&i.trip===trip&&(!ids||ids.has(i.id)));
  // v28 (audit): axle loads always from the things actually in this trip, with
  // their own positions and masses; the empty van (real kerb mass, pet included)
  // is split as in the planner. Check: front + rear = kerb + cargo.
@@ -193,7 +194,8 @@ export function createDisplay(){
    const apart=[...new Set(list.filter(i=>i.in&&(i.apart18||i.kind==='panel'&&i.parent)).map(i=>i.parent?.name||i.name))];
    if(apart.length)tip=w('Нужно разобрать: ','Hay que desmontar: ','Take apart: ')+apart.join(', ')+'. '+tip;
    // v29: pallets go in by forklift or pallet truck
-   if(list.some(i=>i.in&&i.requiresLift))tip=w('Нужен погрузчик или рохля на месте загрузки и выгрузки (без них — грузите без поддона, пачками). ','Hace falta carretilla o transpaleta al cargar y al descargar (sin ellas, carga sin palé, por paquetes). ','A forklift or pallet truck is needed at loading and unloading (without one, load without the pallet, in packs). ')+tip;
+   if(list.some(i=>i.in&&i.unpacked18))tip=w('Кирпич с поддона погружен вручную, пачками. ','Los ladrillos del palé van cargados a mano, por paquetes. ','The bricks from the pallet are loaded by hand, in packs. ')+tip;
+   else if(list.some(i=>i.in&&i.requiresLift))tip=w('Для поддона нужен погрузчик или рохля на месте загрузки и выгрузки. ','Para el palé hace falta carretilla o transpaleta al cargar y al descargar. ','The pallet needs a forklift or pallet truck at loading and unloading. ')+tip;
    cue=V.id==='trafic'?'fit-trafic':'fit-master'
   }
   if(departed&&readyState){

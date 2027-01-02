@@ -207,7 +207,7 @@ function narrator(config){
    };
    a.onended=()=>finish(false);a.onerror=()=>finish(true);
    a.preload=opening?'auto':'none';
-   const path=name.includes('/')?'m/'+name+'.mp4?v=22':'m/voice-'+name+'.mp4?v=40';
+   const path=name.includes('/')?'m/'+name+'.mp4?v=22':'m/voice-'+name+'.mp4?v=42';
    // Keep buffered welcome audio after a policy denial. Never reset src
    // or reload the element between an autoplay denial and a real touch.
    if(source!==path||a.error){a.src=path;source=path}

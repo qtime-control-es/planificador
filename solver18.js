@@ -1,19 +1,19 @@
 // Deterministic loading search. No product lists, preset coordinates or
 // wall-clock based selection. An interrupted search never approves a plan.
-import {normalize18,dismantle18,materialUnits18} from './materials18.js?v=40';
-import {now18,COUNT18,tick18} from './clock18.js?v=40';
-import {dims} from './space11.js?v=40';
-import {profile,seatProfile} from './shape11.js?v=40';
-import {furnitureVoids} from './forms11.js?v=40';
-import {hold18,orientations,topLimit} from './rules11.js?v=40';
-import {body18,clear18,gap18,inset18,limits18,mass18,reserve18,reserveF18,consent18,stable18,pad18,tilt18,check18,niche18,EPS,wall} from './limits18.js?v=40';
-import {route18,order18} from './access18.js?v=40';
-import {strapPlan} from './strapplan17.js?v=40';
-import {rowPlan18,mixedRows18,mixedRows2,certify18} from './rows18.js?v=40';
-import {dense28} from './dense28.js?v=40';
-import {box90} from './box90.js?v=40';
-import {fill18} from './filler18.js?v=40';
-import {pack20,runOnce20} from './packer20.js?v=40';
+import {normalize18,dismantle18,materialUnits18} from './materials18.js?v=42';
+import {now18,COUNT18,tick18} from './clock18.js?v=42';
+import {dims} from './space11.js?v=42';
+import {profile,seatProfile} from './shape11.js?v=42';
+import {furnitureVoids} from './forms11.js?v=42';
+import {hold18,orientations,topLimit} from './rules11.js?v=42';
+import {body18,clear18,gap18,inset18,limits18,mass18,reserve18,reserveF18,consent18,stable18,pad18,tilt18,check18,niche18,EPS,wall} from './limits18.js?v=42';
+import {route18,order18} from './access18.js?v=42';
+import {strapPlan} from './strapplan17.js?v=42';
+import {rowPlan18,mixedRows18,mixedRows2,certify18} from './rows18.js?v=42';
+import {dense28} from './dense28.js?v=42';
+import {box90} from './box90.js?v=42';
+import {fill18} from './filler18.js?v=42';
+import {pack20,runOnce20} from './packer20.js?v=42';
 
 const round=n=>Math.round(n*1e5)/1e5;
 const sum=(list,f)=>list.reduce((s,i)=>s+f(i),0);
@@ -683,7 +683,19 @@ function calculateRaw({fixed=[],added=[],V,options={},pendingIds=[]}){
   .map(d=>inset18(V,wall,0,d)+d.dv+2)))];
  const env={V,total,channels,rings:strapPlan([],V,dims).stations,ban:new Set(options.denied||[]),yes:new Set(options.approved||[]),
   maxAsk:Math.min(options.askLimit??3,Math.max(0,3-asked18(options.denied)-asked18(options.approved)))};
- if(pieces.some(i=>i.requiresLift)&&env.ban.has('lift18'))return fail('lift');
+ if(pieces.some(i=>i.requiresLift)&&(env.ban.has('lift18')||!env.maxAsk&&!env.yes.has('lift18'))){
+  // v29 (owner): no forklift: the robots take the bricks off the pallet and load them
+  // by hand, in packs of 8 (20 kg). The list still shows one pallet.
+  for(let k=pieces.length-1;k>=0;k--){
+   const i=pieces[k];if(!i.requiresLift)continue;
+   const n=Math.max(1,Math.round(i.kg/20)),kg=+(i.kg/n).toFixed(2);
+   const origin={...(i.origin18||i),in:false,unpacked18:true};
+   const parent={id:i.id,name:i.name,def:i.def,kg:i.kg};
+   const packs=Array.from({length:n},(_,j)=>fresh({...normalize18({def:'brick',m:'brick',kind:'box',name:i.name,names:i.names,
+    L:24,W:23,H:28,kg,topKg:200,allowed:[0,1],id:j===0?i.id:-(Math.abs(i.id)*64+j)},V),parentId:i.id,parent,sourceDef:i.def,origin18:origin}));
+   pieces.splice(k,1,...packs)
+  }
+ }
  const n=all.length;
  if(!pieces.length&&mass18(before,V).ok)return {ordered:[],questions:[],trials};
  // v28: identical cartons or sacks first go to the dense row planners; a full load needs no other search

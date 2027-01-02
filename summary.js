@@ -1,7 +1,7 @@
-import {loadingMinutes,loadingLabel,rehandling} from './timing.js?v=40';
-import {estimate,TRAFIC,RATES} from './estimate.js?v=40';
-import {symbol} from './design.js?v=40';
-import {drawFloor,waitForSprites,cartonColumns} from './floor.js?v=40';
+import {loadingMinutes,loadingLabel,rehandling} from './timing.js?v=42';
+import {estimate,TRAFIC,RATES} from './estimate.js?v=42';
+import {symbol} from './design.js?v=42';
+import {drawFloor,waitForSprites,cartonColumns} from './floor.js?v=42';
 
 // v28: the booking page gets the van, language, number of things, weight, trips
 // and the link to this plan; the customer only picks the dates there.

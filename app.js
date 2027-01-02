@@ -1,26 +1,26 @@
-import {SITE18} from './summary.js?v=40';
-import {reserveF18,reserveR18} from './limits18.js?v=40';
-import {originals18,question18,shown18,grouped18,input18,read18,group18,ungroup18} from './manifest18.js?v=40';
-import {skit} from './skit11.js?v=40';
-import {startSong,stopSong} from './song.js?v=40';
-import {compute,hurry11} from './compute11.js?v=40';
-import {askPosition,choice} from './choice11.js?v=40';
-import {loadOrder} from './packing.js?v=40';
-import * as rules11 from './rules11.js?v=40';
-import {reviewExtra} from './checkload.js?v=40';
-import {installGuide} from './guide.js?v=40';
-import {BUILD19} from './buildcatalog19.js?v=40';
-import {stock19,cargo19,save19,restore19} from './catalogunits19.js?v=40';
-import {createNarrator,initialLanguage} from './narration.js?v=40';
-import {createDisplay,details,estimate19} from './display17.js?v=40';
+import {SITE18} from './summary.js?v=42';
+import {reserveF18,reserveR18} from './limits18.js?v=42';
+import {originals18,question18,shown18,grouped18,input18,read18,group18,ungroup18} from './manifest18.js?v=42';
+import {skit} from './skit11.js?v=42';
+import {startSong,stopSong} from './song.js?v=42';
+import {compute,hurry11} from './compute11.js?v=42';
+import {askPosition,choice} from './choice11.js?v=42';
+import {loadOrder} from './packing.js?v=42';
+import * as rules11 from './rules11.js?v=42';
+import {reviewExtra} from './checkload.js?v=42';
+import {installGuide} from './guide.js?v=42';
+import {BUILD19} from './buildcatalog19.js?v=42';
+import {stock19,cargo19,save19,restore19} from './catalogunits19.js?v=42';
+import {createNarrator,initialLanguage} from './narration.js?v=42';
+import {createDisplay,details,estimate19} from './display17.js?v=42';
 let guide;
-import {drawFloor} from './floor.js?v=40';
-import {strapPlan} from './strapplan17.js?v=40';
-import {symbol,setupIcons,locales} from './design.js?v=40';
+import {drawFloor} from './floor.js?v=42';
+import {strapPlan} from './strapplan17.js?v=42';
+import {symbol,setupIcons,locales} from './design.js?v=42';
 // Planificador de carga (QTime). Todo en el navegador: no se envía ni se guarda nada en servidores.
-import {VEHICLES,DEFAULT_VEHICLE} from './vehicles.js?v=40';
-import {withCab,pet} from './qitems/cabin.js?v=40';
-import {estimate as fitsTrafic,RATES} from './estimate.js?v=40';
+import {VEHICLES,DEFAULT_VEHICLE} from './vehicles.js?v=42';
+import {withCab,pet} from './qitems/cabin.js?v=42';
+import {estimate as fitsTrafic,RATES} from './estimate.js?v=42';
 let cabinId='';
 const $=id=>document.getElementById(id);
 
@@ -426,7 +426,8 @@ function toast(text){
 const physical=()=>refusal?.all||items.concat(leftover);
 const list=()=>originals18(physical());
 const stepList=()=>items.filter(i=>i.in&&i.trip===curTrip).sort(loadOrder);
-const loadPairs=batch=>batch.map(it=>({it,ent:loadHint(it)})).filter(p=>p.ent);
+// v29: a pallet is not carried by the robots, it just appears in the van
+const loadPairs=batch=>batch.map(it=>({it,ent:loadHint(it)})).filter(p=>p.ent&&!p.it.requiresLift);
 const blocked=()=>!!refusal||leftover.length>0||nTrips()>1||items.some(i=>!i.in)||tripBad(curTrip);
 const underDialog=()=>$('guide')?.open||!!document.querySelector('.sheet.open');
 function pause(){if(playing)view.pauseLoad?.(true)}
@@ -557,7 +558,7 @@ function redraw(){
  const sh=$('share17');if(sh){sh.hidden=!list().length||planning||playing||driving;sh.setAttribute('aria-label',word11('Поделиться планом','Compartir el plan','Share the plan'));sh.title=sh.getAttribute('aria-label')}
  const z=current|| (playing?{totalJobs:stepList().length,waiting:Math.max(0,stepList().length-1),id:stepList()[0]?.id}:null);
  queueMicrotask(vanHint);queueMicrotask(countTrips);
- return display.draw({lang,t,list:shown18(physical(),lang,z),V,trip:curTrip,dims,stats,ids:progressIds,problem:blocked(),N:refusal?.N||nTrips(),z,
+ return display.draw({lang,t,list:shown18(physical(),lang,z),pieces:physical(),V,trip:curTrip,dims,stats,ids:progressIds,problem:blocked(),N:refusal?.N||nTrips(),z,
   ready:!playing&&!planning,planning,failed:!webglReady,tie:tieInfo(),draft:previewList,outside:leftover,departed,
   counts:cargoCounts(),book:bookInfo(),trips:leftover.length&&tripsInfo?.key===tripKey()?tripsInfo:null})
 }
@@ -779,6 +780,8 @@ async function reviewed(data,unchanged){
    const ok=await askPosition(shownQ,question18(shownQ,all),reviewConfig());
    performanceScene?.ask(false);
    if(ok===null||!unchanged())return;
+   // v29 (owner, a joke): no forklift, so the robots carry every brick by hand
+   if(!ok&&q.key==='lift18'){const joke=word11('Вам это дорого обойдётся!','¡Esto te va a salir caro!','This is going to cost you!');toast(joke);say(joke,'plan')}
    if(!ok){for(const k of apart?DISASSEMBLY18:keys)denied.add(k);retry=true;break}
    for(const k of keys)approved.add(k)
   }
@@ -1000,7 +1003,7 @@ if(!gl)fail();else{
  };
  const timer=setTimeout(()=>{if(!webglReady&&!webglFailed&&!planning)load.hidden=false},1500);
  $('c').addEventListener('webglcontextlost',e=>{e.preventDefault();if(driving)view.endDrive?.();fail()});
- import('./scene.js?v=40').then(m=>m.start(view,{V:()=>V,dims,items:()=>items,outside:()=>leftover,trip:()=>curTrip,t,sel:()=>selId,pick:openItem,
+ import('./scene.js?v=42').then(m=>m.start(view,{V:()=>V,dims,items:()=>items,outside:()=>leftover,trip:()=>curTrip,t,sel:()=>selId,pick:openItem,
   canCelebrate:()=>!blocked()&&items.length>0,onCarry:renderCarry,onGesture:renderCarry,onReview,
   onNoRoute:()=>setTimeout(motionError,0),okDoor:it=>!!entry(it)&&it.in,onReady:()=>{clearTimeout(timer);onReady()},fail,
   onAngle:k=>{angle=k;paint()},phase:key=>{$('demoText').textContent=t(key)},onItemError:()=>{fail();toast(t('itemMissing'))}
