@@ -212,3 +212,9 @@
 #app #tools #compass #needle{transform-origin:24px 24px;transition:transform .45s cubic-bezier(.3,1.4,.5,1)}
 @media (prefers-reduced-motion:reduce){#app #tools #compass #needle{transition:none}}
 #app #tools #compass span{display:inline}
+
+/* Другая машина: Trafic дешевле, Master больше */
+.vanHint{display:flex;align-items:center;gap:7px;border:1px solid #cfd8e0;background:#f4f7fa;color:var(--ink);border-radius:12px;min-height:40px;padding:6px 12px;font-size:.9rem;font-weight:600}
+.vanHint[hidden]{display:none}
+.vanHint i{width:18px;height:18px;flex:none}
+#vanPick{margin:2px 0 10px}

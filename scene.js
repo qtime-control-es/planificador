@@ -1,17 +1,17 @@
-import {createTies} from './ties17.js?v=26';
-import {streetLoad} from './streetload11.js?v=26';
+import {createTies} from './ties17.js?v=27';
+import {streetLoad} from './streetload11.js?v=27';
 // 3D-сцена планировщика: машина на улице, двери, отсек, вещи.
-import {street} from './street.js?v=26';
+import {street} from './street.js?v=27';
 import * as THREE from 'three';
 import {GLTFLoader} from './lib/GLTFLoader.js';
 import {OrbitControls} from './lib/OrbitControls.js';
 import {MeshoptDecoder} from './lib/meshopt_decoder.module.js';
-import {robots} from './robots.js?v=26';
+import {robots} from './robots.js?v=27';
 
-import {fixRearDoors} from './doorfix.js?v=26';
-import {nextCycle,oneWorker} from './loading.js?v=26';
-import {niche18} from './limits18.js?v=26';
-import {attachPet,pet} from './qitems/cabin.js?v=26';
+import {fixRearDoors} from './doorfix.js?v=27';
+import {nextCycle,oneWorker} from './loading.js?v=27';
+import {niche18} from './limits18.js?v=27';
+import {attachPet,pet} from './qitems/cabin.js?v=27';
 export function start(view,api0){
 // a stack of chairs is drawn chair by chair: the base chair keeps its own size
 const api={...api0,dims:it=>it?.stack18?api0.dims({...it,stack18:undefined}):api0.dims(it)};
@@ -189,7 +189,7 @@ let slowT=setTimeout(()=>{const e=document.getElementById('loadtxt');if(e)e.text
 // geometry. The load floor, body openings and wheel origins are aligned offline.
 function mountVan(gl){
  fixRearDoors(gl);
- gl.scale.setScalar(V.length);
+ gl.scale.setScalar(V.length);gl.position.x=V.offset||0;
  gl.traverse(o=>{
   if(!o.isMesh)return;
   const m=o.material;
@@ -199,12 +199,14 @@ function mountVan(gl){
   }
   if(m.transparent){
    m.depthWrite=false;
-   if(/^(glass|in_glass|opt_glass|opt_lens|clear)$/.test(m.name)){
+   if(/^(glass|in_glass|opt_glass|opt_lens|clear|steklo|lens)$/.test(m.name)){
     o.renderOrder=2;m.envMapIntensity=1.08
    }
   }
  });
- s.add(gl);van=gl;gl.updateMatrixWorld(true);findWheels(gl);doors(gl);view.qPet?.(api.V().petId);
+ s.add(gl);van=gl;gl.updateMatrixWorld(true);findWheels(gl);doors(gl);
+ // contact shadows under the real tyres of this van
+ lot.tyres.children.forEach((o,k)=>{const w=wheels[k];if(w){const p=w.mesh.getWorldPosition(new THREE.Vector3());o.position.set(p.x,.007,p.z)}});view.qPet?.(api.V().petId);
  dT=dGoal=view.doorsOpen?1:0;
  for(const f of DR)f(dT);
  if(glassOn||showRoof){findRoof();applyGlass(true)}

@@ -25,7 +25,7 @@ export const VEHICLES={
   axle:{emptyF:1379,emptyR:768,maxF:1850,maxR:2100},
   size:{L:6198,W:2070,H:2475,wb:4332}, // габариты, мм (COC)
   // 3D: модель, длина машины, где в сцене перегородка, пол и оси (м)
-  model:'m/van_qtime.glb?v=26',modelGzip:'m/van_qtime_gz.glb?v=26',length:6.198,
+  model:'m/van_qtime.glb?v=27',modelGzip:'m/van_qtime_gz.glb?v=27',length:6.198,
   arUsdz:'van_ar.usdz',arGlb:'van_ar.glb', // AR: пустая машина 1:1 (iPhone / Android)
   scene:{x0:.803,y0:.559,xf:2.235,xr:-2.08},
   // Двери в координатах модели (длина = 1): петли и углы открытия
@@ -46,6 +46,46 @@ export const VEHICLES={
   booking:'https://q-time.es/#inquiry',
   rings:[20,120,215,345] // кольца крепления у бортов, см от перегородки (по фото аналога, примерно)
  }
- // trafic:{ id:'trafic', name:'Renault Trafic', hold:{...}, ... }  ← добавить позже
+ ,
+ trafic:{
+  id:'trafic',name:'Renault Trafic L2H1',
+  // Внутри: замер по 3D-модели из гаража QTime (совпадает с брошюрой Renault: длина пола 293,7,
+  // между арками 126,8). Высота по модели 131 см (в брошюре 138,7 — без потолочных рёбер). Уточнить рулеткой.
+  hold:{L:290,W:161,H:131,arches:126.8},
+  // Арки по модели: над полом 31 см, от перегородки 178–262 см
+  arch:{u0:178,u1:262,h:31},
+  taper:[[100,4],[115,8],[124,12]],
+  rearPost:{depth:10,inset:12},
+  // Перегородка кабины наклонена: выше 70 см от пола она на 19 см ближе к дверям, выше 100 см — на 28 см
+  bulk:[[70,19],[100,28]],
+  // Проёмы — брошюра Renault: задние 136,8 (139,1 у пола) × 129,5, сдвижная 90,7 × 128,4
+  doorRear:{w:136.8,h:129.5},
+  doorSide:{w:90.7,h:128.4,u0:10,u1:101,side:'right'},
+  // Полная масса 3040 (брошюра). Пустая по брошюре 1760; для расчёта взято 1940 (с водителем и топливом, как у Master).
+  // Грузоподъёмность 1100. Уточнить по техпаспорту нашей машины.
+  mass:{gvw:3040,kerb:1940},
+  payload:1100,
+  axle:{emptyF:1133,emptyR:627,maxF:1585,maxR:1650},
+  size:{L:5399,W:1956,H:1971,wb:3498},
+  // 3D: модель в единицах гаража (1 = 6,225 м), сдвинута так, чтобы порог задних дверей
+  // совпал с Master (роботы ходят по тем же точкам)
+  model:'m/trafic_qtime.glb?v=27',modelGzip:'m/trafic_qtime_gz.glb?v=27',length:6.225,offset:-.499,
+  scene:{x0:-.03,y0:.559,xf:1.268,xr:-2.231},
+  doors:{
+   hinge:[
+    {parts:['dver_zad_lev'],p:[-.4205,.2,-.129],ang:-Math.PI,t:[0,.55]},
+    {parts:['dver_zad_prav'],p:[-.4205,.2,.129],ang:Math.PI,t:[.05,.6]},
+    // Двери кабины: петля у переднего края, 55° (гараж QTime, car.js)
+    {parts:['dver_kabiny_lev'],p:[.2442,.2,-.1545],ang:-55*Math.PI/180,t:[.1,.5]},
+    {parts:['dver_kabiny_prav'],p:[.2442,.2,.1545],ang:55*Math.PI/180,t:[.15,.55]}],
+   slide:{parts:['dver_sdvizhnaya_prav'],p:[0,.2,.146],out:[0,.1725],to:[-.1888,.1725],t:[.25,.4,.38,.85]}
+  },
+  note:{
+   es:'Medidas por dentro: largo 290 · ancho 161 (126,8 entre las ruedas) · alto 131 cm (modelo 3D del garaje QTime, comprobado con el folleto de Renault). Puertas: traseras 136,8×129,5, lateral 90,7×128,4 cm. Carga máxima 1100 kg (3040 kg en total). Arriba la mampara de la cabina se inclina: más de 70 cm del suelo hay 19 cm menos de largo. La simulación es orientativa.',
+   en:'Inside size: length 290 · width 161 (126.8 between the wheels) · height 131 cm (QTime garage 3D model, checked against the Renault brochure). Doors: back 136.8×129.5, side 90.7×128.4 cm. Max load 1100 kg (3040 kg in total). The cab bulkhead leans back: above 70 cm from the floor there is 19 cm less length. This simulation is an estimate.',
+   ru:'Размеры внутри: длина 290 · ширина 161 (126,8 между колёсами) · высота 131 см (3D-модель гаража QTime, сверено с брошюрой Renault). Двери: задние 136,8×129,5, сдвижная 90,7×128,4 см. Грузоподъёмность 1100 кг (всего 3040 кг). Перегородка кабины наклонена: выше 70 см от пола длина на 19 см меньше. Расчёт примерный.'},
+  booking:'https://q-time.es/#inquiry',
+  rings:[20,110,200,280]
+ }
 };
 export const DEFAULT_VEHICLE='master';

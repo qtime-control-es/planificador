@@ -1,4 +1,4 @@
-import {cargo,cabin,categories} from './catalog.js?v=26';
+import {cargo,cabin,categories} from './catalog.js?v=27';
 export const sectionOf=d=>d.section||(d.group?'build':'home');
 export function chooseGroup({host,lang,section,filter,setPet,getPet,canChange}){
  const tr=(ru,es,en)=>({ru,es,en})[lang];

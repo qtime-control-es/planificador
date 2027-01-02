@@ -1,7 +1,7 @@
-import {loadingMinutes,loadingLabel,rehandling} from './timing.js?v=26';
-import {estimate,TRAFIC,RATES} from './estimate.js?v=26';
-import {symbol} from './design.js?v=26';
-import {drawFloor,waitForSprites,cartonColumns} from './floor.js?v=26';
+import {loadingMinutes,loadingLabel,rehandling} from './timing.js?v=27';
+import {estimate,TRAFIC,RATES} from './estimate.js?v=27';
+import {symbol} from './design.js?v=27';
+import {drawFloor,waitForSprites,cartonColumns} from './floor.js?v=27';
 
 export const booking=lang=>'https://q-time.es/?lang='+lang+'#inquiry';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

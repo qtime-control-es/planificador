@@ -1,7 +1,7 @@
-import {sofaVolume,supportItems} from './rules11.js?v=26';
-import {RATES} from './estimate.js?v=26';
-import {guideText} from './guidewords.js?v=26';
-import {booking} from './summary.js?v=26';
+import {sofaVolume,supportItems} from './rules11.js?v=27';
+import {RATES} from './estimate.js?v=27';
+import {guideText} from './guidewords.js?v=27';
+import {booking} from './summary.js?v=27';
 
 const $=id=>document.getElementById(id);
 const set=(node,text)=>{if(node.textContent!==text)node.textContent=text};

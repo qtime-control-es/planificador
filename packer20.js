@@ -4,16 +4,16 @@
 // опускается на то, что под ней). Все проверки — те же, что у solver18:
 // размеры, опора, проход, вопросы, оси, ремни (validate18).
 // Единицы: см, кг. Время ограничено дедлайном; поиск детерминирован.
-import {dims} from './space11.js?v=26';
-import {topLimit,supportShape} from './rules11.js?v=26';
-import {profile,seatProfile} from './shape11.js?v=26';
-import {furnitureVoids} from './forms11.js?v=26';
-import {body18,gap18,pad18,inset18,mass18,reserve18,consent18,limits18,EPS,wall} from './limits18.js?v=26';
-import {route18} from './access18.js?v=26';
-import {strapPlan} from './strapplan17.js?v=26';
-import {niche18} from './limits18.js?v=26';
-import {fill18} from './filler18.js?v=26';
-import {candidates,offer,confirm,validate18} from './solver18.js?v=26';
+import {dims} from './space11.js?v=27';
+import {topLimit,supportShape} from './rules11.js?v=27';
+import {profile,seatProfile} from './shape11.js?v=27';
+import {furnitureVoids} from './forms11.js?v=27';
+import {body18,gap18,pad18,inset18,mass18,reserve18,consent18,limits18,EPS,wall} from './limits18.js?v=27';
+import {route18} from './access18.js?v=27';
+import {strapPlan} from './strapplan17.js?v=27';
+import {niche18} from './limits18.js?v=27';
+import {fill18} from './filler18.js?v=27';
+import {candidates,offer,confirm,validate18} from './solver18.js?v=27';
 
 const volume=i=>i.volumeCm3??i.L*i.W*i.H;
 const source=i=>i.parentId??i.id;
@@ -140,6 +140,7 @@ function placeRaw(c,item,style,K=1){
   vs.add(round(b.v+b.dv));
  }
  if(V.arch)us.add(V.arch.u1+wall);
+ for(const [,sb] of V.bulk||[])us.add(wall+sb);
  const remain=c.total-c.m.kg-item.kg;
  const heavy=item.kg>=40||item.kind==='sack'||item.kind==='block';
  const target=(V.scene.x0-V.scene.xr)*100;
@@ -348,7 +349,7 @@ const gain=c=>{const load=c.prior.filter(i=>!c.fixed.has(i.id));
 // order, with the full route (the one the robots animate). Pieces that cannot
 // be carried in, and anything resting on them, are taken out and placed again
 // with the full test.
-import {supportItems} from './rules11.js?v=26';
+import {supportItems} from './rules11.js?v=27';
 function repair(c,fixed,style){
  const placed=c.prior.slice(fixed.length);
  const bad=new Set(),done=fixed.slice();

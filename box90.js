@@ -3,9 +3,9 @@
 // depth, but may have different carton widths and heights on every shelf.
 // The caller must certify each proposal with check18, order18, mass18 and
 // strapPlan like every other candidate. No rating or margin is overridden.
-import {dims} from './space11.js?v=26';
-import {orientations,topLimit} from './rules11.js?v=26';
-import {EPS,gap18,inset18,wall,mass18} from './limits18.js?v=26';
+import {dims} from './space11.js?v=27';
+import {orientations,topLimit} from './rules11.js?v=27';
+import {EPS,gap18,inset18,wall,mass18} from './limits18.js?v=27';
 
 const round=x=>Math.round(x*1e5)/1e5;
 const volume=a=>a.L*a.W*a.H;
@@ -77,7 +77,8 @@ function bayOptions(u,du,poses,stock,V,g,budget){
  if(u+du>L-wall+EPS)return [];
  // A full-height box at the sill cannot be hoisted inside before it
  // passes the jamb. Keep those last shelves below the door header.
- const ceiling=Math.min(H-wall,u+du>L-du-wall?V.doorRear.h:Infinity);
+ let ceiling=Math.min(H-wall,u+du>L-du-wall?V.doorRear.h:Infinity);
+ for(const [h,sb] of V.bulk||[])if(u<wall+sb-EPS)ceiling=Math.min(ceiling,h);
  let open=[null];
  const best=[];
  for(let z=0;z<16&&open.length&&budget.left>0;z++){

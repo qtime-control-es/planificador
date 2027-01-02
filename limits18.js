@@ -1,9 +1,9 @@
 // Measurement conventions: cm, kilograms. Seated faces must touch their
 // supports. The blanket is a 15 mm bearing layer, not an air gap.
-import {dims} from './space11.js?v=26';
-import {parts} from './shape11.js?v=26';
-import {supportShape,supportCheck,permission,topLimit,orientations,fragile} from './rules11.js?v=26';
-import {tiltedEntry} from './tilt.js?v=26';
+import {dims} from './space11.js?v=27';
+import {parts} from './shape11.js?v=27';
+import {supportShape,supportCheck,permission,topLimit,orientations,fragile} from './rules11.js?v=27';
+import {tiltedEntry} from './tilt.js?v=27';
 
 export const EPS=1e-5,wall=3;
 const compact=new Set(['box','sack','sheet']);
@@ -33,6 +33,8 @@ export function limits18(i,d,V){
  const {u,v,w}=i,{L,W,H}=V.hold;
  if(![u,v,w,d.du,d.dv,d.dw].every(Number.isFinite)||u<wall-EPS||w< -EPS||
     u+d.du>L-wall+EPS||w+d.dw>H-wall+EPS)return false;
+ // the cab bulkhead leans back above a height (Trafic): [height, setback] in cm
+ for(const [h,s] of V.bulk||[])if(w+d.dw>h+EPS&&u<wall+s-EPS)return false;
  const side=inset18(V,u,w,d);
  if(v<side-EPS||v+d.dv>W-side+EPS)return false;
  const lateral=near(v,side)||near(v+d.dv,W-side);

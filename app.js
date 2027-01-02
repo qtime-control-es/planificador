@@ -1,23 +1,24 @@
-import {originals18,question18,shown18,grouped18,input18,read18} from './manifest18.js?v=26';
-import {skit} from './skit11.js?v=26';
-import {startSong,stopSong} from './song.js?v=26';
-import {compute} from './compute11.js?v=26';
-import {askPosition,choice} from './choice11.js?v=26';
-import {loadOrder} from './packing.js?v=26';
-import * as rules11 from './rules11.js?v=26';
-import {reviewExtra} from './checkload.js?v=26';
-import {installGuide} from './guide.js?v=26';
-import {BUILD19} from './buildcatalog19.js?v=26';
-import {stock19,cargo19,save19,restore19} from './catalogunits19.js?v=26';
-import {createNarrator,initialLanguage} from './narration.js?v=26';
-import {createDisplay,details,estimate19} from './display17.js?v=26';
+import {originals18,question18,shown18,grouped18,input18,read18} from './manifest18.js?v=27';
+import {skit} from './skit11.js?v=27';
+import {startSong,stopSong} from './song.js?v=27';
+import {compute} from './compute11.js?v=27';
+import {askPosition,choice} from './choice11.js?v=27';
+import {loadOrder} from './packing.js?v=27';
+import * as rules11 from './rules11.js?v=27';
+import {reviewExtra} from './checkload.js?v=27';
+import {installGuide} from './guide.js?v=27';
+import {BUILD19} from './buildcatalog19.js?v=27';
+import {stock19,cargo19,save19,restore19} from './catalogunits19.js?v=27';
+import {createNarrator,initialLanguage} from './narration.js?v=27';
+import {createDisplay,details,estimate19} from './display17.js?v=27';
 let guide;
-import {drawFloor} from './floor.js?v=26';
-import {strapPlan} from './strapplan17.js?v=26';
-import {symbol,setupIcons,locales} from './design.js?v=26';
+import {drawFloor} from './floor.js?v=27';
+import {strapPlan} from './strapplan17.js?v=27';
+import {symbol,setupIcons,locales} from './design.js?v=27';
 // Planificador de carga (QTime). Todo en el navegador: no se envía ni se guarda nada en servidores.
-import {VEHICLES,DEFAULT_VEHICLE} from './vehicles.js?v=26';
-import {withCab,pet} from './qitems/cabin.js?v=26';
+import {VEHICLES,DEFAULT_VEHICLE} from './vehicles.js?v=27';
+import {withCab,pet} from './qitems/cabin.js?v=27';
+import {estimate as fitsTrafic,RATES} from './estimate.js?v=27';
 let cabinId='';
 const $=id=>document.getElementById(id);
 
@@ -26,7 +27,13 @@ let V,HOLD,ARCH,DOOR_REAR,DOOR_SIDE,PAYLOAD,EMPTY_F,EMPTY_R,MAX_F,MAX_R,X0,XF,XR
 function useVehicle(id){V=withCab(VEHICLES[id]||VEHICLES[DEFAULT_VEHICLE],cabinId);HOLD=V.hold;ARCH=V.arch;DOOR_REAR=V.doorRear;DOOR_SIDE=V.doorSide;PAYLOAD=V.payload;
  ({emptyF:EMPTY_F,emptyR:EMPTY_R,maxF:MAX_F,maxR:MAX_R}=V.axle);({x0:X0,xf:XF,xr:XR}=V.scene);WB=XF-XR;
  const aw=(HOLD.W-HOLD.arches)/2;STATIC=ARCH?[{u:ARCH.u0,v:0,w:0,du:ARCH.u1-ARCH.u0,dv:aw,dw:ARCH.h},{u:ARCH.u0,v:HOLD.W-aw,w:0,du:ARCH.u1-ARCH.u0,dv:aw,dw:ARCH.h}]:[]}
-useVehicle(DEFAULT_VEHICLE);
+// The van is chosen before the 3D scene starts: ?van=trafic or the van saved in a plan link
+const bootVan=(()=>{try{
+ const q=new URLSearchParams(location.search).get('van');if(q&&Object.hasOwn(VEHICLES,q))return q;
+ const m=location.hash.match(/plan=([\w-]+)/);
+ if(m){const st=JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g,'+').replace(/_/g,'/')))));if(Object.hasOwn(VEHICLES,st?.v))return st.v}
+}catch{}return DEFAULT_VEHICLE})();
+useVehicle(bootVan);
 const short=v=>v.name.replace(/^Renault /,'').split(' ')[0];
 
 // ===== Textos (sin palabras técnicas) =====
@@ -256,6 +263,31 @@ function planLink(){
  // independently editable panel masses after a reload.
  const st={v:V.id,pet:cabinId,geometry:18,i:originals18(items).map(i=>save19(i,input18)),approved:[...approved],denied:[...denied]};
  return location.origin+location.pathname+'#plan='+b64e(JSON.stringify(st))}
+// Another van: reload with the same load (the plan is recalculated for that van)
+function switchVan(id){
+ if(!Object.hasOwn(VEHICLES,id)||id===V.id||playing||planning||driving)return;
+ const q=new URLSearchParams(location.search);q.set('van',id);
+ let hash='';
+ if(items.length){const st={v:id,pet:'',geometry:18,i:originals18(items).map(i=>save19(i,input18)),approved:[...approved],denied:[...denied]};hash='#plan='+b64e(JSON.stringify(st))}
+ location.assign(location.pathname+'?'+q+hash)
+}
+let hintKey='',hintVan=null;
+function vanHint(){
+ const b=$('vanHint');if(!b)return;
+ const phase=$('app').dataset.phase,loaded=items.filter(i=>i.in);
+ let to=null;
+ if(V.id==='master'&&phase==='done'&&loaded.length&&loaded.every(i=>i.trip===1)){
+  const key=JSON.stringify(loaded.map(i=>[i.def,i.L,i.W,i.H,i.kg]));
+  if(key!==hintKey){hintKey=key;let r=null;try{r=fitsTrafic(loaded.map(i=>({...i,consents:[...approved]})))}catch{}hintVan=r?.fits?'trafic':null}
+  to=hintVan
+ }else if(V.id!=='master'&&(phase==='warning'||leftover.length))to='master';
+ b.hidden=!to;if(!to)return;
+ const name='Renault '+short(VEHICLES[to]);
+ b.dataset.van=to;
+ b.querySelector('span').textContent=to==='trafic'?
+  word11('Влезет и в '+name+' · '+RATES.trafic+' €/сутки','También cabe en la '+name+' · '+RATES.trafic+' €/día','Also fits the '+name+' · €'+RATES.trafic+'/day'):
+  word11('Больше места: '+name+' · '+RATES.master+' €/сутки','Más espacio: '+name+' · '+RATES.master+' €/día','More room: '+name+' · €'+RATES.master+'/day')
+}
 async function restorePlan(){
  const m=location.hash.match(/plan=([\w-]+)/);if(!m)return false;
  let st;try{st=JSON.parse(b64d(m[1]))}catch{return false}
@@ -413,7 +445,11 @@ function applyLang(initial=false){
  const menu=(id,label)=>$(id).querySelector('span').textContent=label;
  menu('watch',word11('Показать погрузку снова','Repetir la carga','Replay loading'));
  menu('bShot',word11('Фото / Поделиться','Foto / Compartir','Photo / Share'));
- menu('bAR',word11('Master у вас на улице','Master en tu calle','Master on your street'));
+ menu('bAR',word11(short(V)+' у вас на улице',short(V)+' en tu calle',short(V)+' on your street'));
+ $('bAR').hidden=!V.arUsdz;
+ $('vehicleTitle').querySelector('h2').textContent='Renault '+short(V);
+ $('vanPick').replaceChildren(...Object.values(VEHICLES).map(v=>{const b=document.createElement('button');b.className='b'+(v.id===V.id?' teal':'');b.setAttribute('aria-pressed',String(v.id===V.id));
+  b.textContent='Renault '+short(v)+' · '+RATES[v.id]+(lang==='en'?' €/day':lang==='es'?' €/día':' €/сутки');b.onclick=()=>{if(v.id===V.id)closeSheets();else switchVan(v.id)};return b}));
  menu('bClear',word11('Очистить всё','Vaciar todo','Clear all'));
  menu('goFilm',word11('Поехали','¡Vamos!','Let’s go'));
  $('pickLang').value=lang;
@@ -435,7 +471,7 @@ function tieInfo(id){
 function paint(){
  const plan=!webglReady&&mode!=='model';
  if(!items.length&&webglFailed&&mode==='model')$('tools').hidden=true;
- $('floor').hidden=!plan;$('c').hidden=plan;$('poster').hidden=plan||webglReady;
+ $('floor').hidden=!plan;$('c').hidden=plan;$('poster').hidden=plan||webglReady||V.id!=='master';
  for(const b of document.querySelectorAll('[data-mode]'))b.setAttribute('aria-pressed',String(b.dataset.mode===(webglReady?angle:mode)));
  {const k=webglReady?angle:mode,deg={model:-45,top:180,rear:0}[k]??0;
   $('needle').style.transform='rotate('+deg+'deg)';
@@ -457,6 +493,7 @@ for(const b of document.querySelectorAll('[data-mode]'))b.onclick=()=>{
 };
 function redraw(){
  const z=current|| (playing?{totalJobs:stepList().length,waiting:Math.max(0,stepList().length-1),id:stepList()[0]?.id}:null);
+ queueMicrotask(vanHint);
  return display.draw({lang,t,list:shown18(physical(),lang,z),V,trip:curTrip,dims,stats,ids:progressIds,problem:blocked(),N:refusal?.N||nTrips(),z,
   ready:!playing&&!planning,planning,failed:!webglReady,tie:tieInfo(),draft:previewList,outside:leftover,departed})
 }
@@ -584,6 +621,7 @@ $('shotShare').onclick=async()=>{try{await navigator.share({files:[new File([sho
 const AR=(()=>{const a=document.createElement('a');if(a.relList&&a.relList.supports&&a.relList.supports('ar'))return 'ios';if(/Android/i.test(navigator.userAgent)&&/Mobile|Android/i.test(navigator.userAgent))return 'android';return null})();
 $('arGo').hidden=!AR;
 $('bAR').onclick=()=>openSheet('shAR');
+$('vanHint').onclick=e=>switchVan(e.currentTarget.dataset.van);
 $('arGo').onclick=()=>{closeSheets();const base=new URL('m/',location.href).href;
  if(AR==='ios'){const a=document.createElement('a');a.rel='ar';a.href=base+(V.arUsdz||'van_ar.usdz')+'#allowsContentScaling=0';const img=document.createElement('img');a.appendChild(img);document.body.appendChild(a);a.click();setTimeout(()=>a.remove(),1000)}
  else if(AR==='android'){const f=encodeURIComponent(base+(V.arGlb||'van_ar.glb'));location.href=`intent://arvr.google.com/scene-viewer/1.2?file=${f}&mode=ar_preferred&resizable=false&title=${encodeURIComponent(V.name)}#Intent;scheme=https;package=com.google.android.googlequicksearchbox;action=android.intent.action.VIEW;S.browser_fallback_url=${encodeURIComponent(location.href)};end;`}};
@@ -835,7 +873,7 @@ if(!gl)fail();else{
  };
  const timer=setTimeout(()=>{if(!webglReady&&!webglFailed&&!planning)load.hidden=false},1500);
  $('c').addEventListener('webglcontextlost',e=>{e.preventDefault();if(driving)view.endDrive?.();fail()});
- import('./scene.js?v=26').then(m=>m.start(view,{V:()=>V,dims,items:()=>items,outside:()=>leftover,trip:()=>curTrip,t,sel:()=>selId,pick:openItem,
+ import('./scene.js?v=27').then(m=>m.start(view,{V:()=>V,dims,items:()=>items,outside:()=>leftover,trip:()=>curTrip,t,sel:()=>selId,pick:openItem,
   canCelebrate:()=>!blocked()&&items.length>0,onCarry:renderCarry,onGesture:renderCarry,onReview,
   onNoRoute:()=>setTimeout(motionError,0),okDoor:it=>!!entry(it)&&it.in,onReady:()=>{clearTimeout(timer);onReady()},fail,
   onAngle:k=>{angle=k;paint()},phase:key=>{$('demoText').textContent=t(key)},onItemError:()=>{fail();toast(t('itemMissing'))}

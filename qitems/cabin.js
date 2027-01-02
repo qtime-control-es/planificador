@@ -1,5 +1,5 @@
 // Separate from the cargo list. This is only a visual preset for the QTime Master L3H2.
-import {cabin} from './catalog.js?v=26';
+import {cabin} from './catalog.js?v=27';
 export const seatM = Object.freeze({x:1.235,y:.94,z:.477});
 export function pet(id){return cabin.find(i=>i.id===id)}
 export function withCab(base,id){

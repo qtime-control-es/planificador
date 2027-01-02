@@ -1,5 +1,5 @@
-import {forms,furnitureVoids} from './forms11.js?v=26';
-import {contactArea,nestValid,parts} from './shape11.js?v=26';
+import {forms,furnitureVoids} from './forms11.js?v=27';
+import {contactArea,nestValid,parts} from './shape11.js?v=27';
 // Dimensions in cm, rated load in kg. The numeric ratings are planning
 // defaults, not manufacturer ratings. All support limits apply cumulatively.
 const all=[0,1,2,3,4,5],up=[0,1],back=[0,1,2,3];
@@ -236,4 +236,4 @@ export function supportCheck(it,prior,dims){
  }
  return true
 }
-export {parts,sofaVolume} from './shape11.js?v=26';
+export {parts,sofaVolume} from './shape11.js?v=27';
