@@ -1,17 +1,17 @@
-import {createTies} from './ties17.js?v=35';
-import {streetLoad} from './streetload11.js?v=35';
+import {createTies} from './ties17.js?v=36';
+import {streetLoad} from './streetload11.js?v=36';
 // 3D-сцена планировщика: машина на улице, двери, отсек, вещи.
-import {street} from './street.js?v=35';
+import {street} from './street.js?v=36';
 import * as THREE from 'three';
 import {GLTFLoader} from './lib/GLTFLoader.js';
 import {OrbitControls} from './lib/OrbitControls.js';
 import {MeshoptDecoder} from './lib/meshopt_decoder.module.js';
-import {robots} from './robots.js?v=35';
+import {robots} from './robots.js?v=36';
 
-import {fixRearDoors} from './doorfix.js?v=35';
-import {nextCycle,oneWorker} from './loading.js?v=35';
-import {niche18} from './limits18.js?v=35';
-import {attachPet,pet} from './qitems/cabin.js?v=35';
+import {fixRearDoors} from './doorfix.js?v=36';
+import {nextCycle,oneWorker} from './loading.js?v=36';
+import {niche18} from './limits18.js?v=36';
+import {attachPet,pet} from './qitems/cabin.js?v=36';
 export function start(view,api0){
 // a stack of chairs is drawn chair by chair: the base chair keeps its own size
 const api={...api0,dims:it=>it?.stack18?api0.dims({...it,stack18:undefined}):api0.dims(it)};
@@ -919,7 +919,8 @@ function sync(anim){r.shadowMap.needsUpdate=true;const loaded=api.items(),extra=
   e.target=tg;e.shown=shown;if(!robots.busy(e.grp))e.grp.visible=!!e.held||shown&&!e.pending;
   if(!robots.busy(e.grp)&&!drv&&!e.held)e.grp.position.copy(tg)
  }
- for(const [id,e] of G)if(!e.leaving&&!items.some(i=>i.id===id)){s.remove(e.grp);if(e.red)s.remove(e.red);G.delete(id)}
+ // removed from whatever holds it (the scene, or the driving van after a departure)
+ for(const [id,e] of G)if(!e.leaving&&!items.some(i=>i.id===id)){e.grp.parent?.remove(e.grp);if(e.red)e.red.parent?.remove(e.red);G.delete(id)}
  const hid=stepF?stepF.hi:api.sel();const it=items.find(i=>i.id===hid);selBox.visible=false;
  if(it&&G.get(it.id)?.grp.visible&&!G.get(it.id).pending&&!robots.busy(G.get(it.id).grp)){
   selBox.userData.it=it;selBox.visible=true
@@ -1059,7 +1060,10 @@ view.isGone=()=>!!gone;
 view.comeBack=()=>{
  if(!gone)return;
  const D=gone;gone=null;solidRoof=false;
- if(D.att){rig.position.set(0,0,0);rig.rotation.set(0,0,0);rig.updateMatrixWorld(true);for(const o of D.att){o.visible=true;s.attach(o)}}
+ if(D.att){rig.position.set(0,0,0);rig.rotation.set(0,0,0);rig.updateMatrixWorld(true);
+  // things removed from the list while the van was away do not come back with it
+  const alive=new Set([...G.values()].map(e=>e.grp));
+  for(const o of D.att){if(o.userData?.id!=null&&!alive.has(o)){o.parent?.remove(o);continue}o.visible=true;s.attach(o)}}
  cam.position.copy(D.cam0);ctl.target.copy(D.tg0);ctl.enabled=true;applyGlass(true);
  sun.position.set(-4,9,5);sun.target.position.set(0,0,0);spinWheels(0,0);
  robots.visible(true);view.setDoors(true);sync(null)

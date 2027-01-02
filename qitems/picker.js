@@ -1,4 +1,4 @@
-import {cargo,cabin,categories} from './catalog.js?v=35';
+import {cargo,cabin,categories} from './catalog.js?v=36';
 export const sectionOf=d=>d.section||(d.group?'build':'home');
 export function chooseGroup({host,lang,section,filter,setPet,getPet,canChange}){
  const tr=(ru,es,en)=>({ru,es,en})[lang];
@@ -15,7 +15,7 @@ export function chooseGroup({host,lang,section,filter,setPet,getPet,canChange}){
   wrap.replaceChildren();
   const title=document.createElement('small');
   title.style.cssText='display:block;color:var(--quiet);font-size:.84rem;line-height:1.25;margin:6px 0';
-  title.textContent=canChange()?tr('Кабина · выберите питомца до загрузки.','Cabina · elige la mascota antes de cargar.','Cab · choose a pet before loading.'):tr('Кабина · выбор доступен до загрузки Master.','Cabina · elige antes de cargar la Master.','Cab · select before loading the Master.');
+  title.textContent=canChange()?tr('Кабина · питомец едет в переноске в кабине, в кузов не считается.','Cabina · la mascota viaja en su transportín en la cabina, no ocupa la zona de carga.','Cab · the pet travels in its carrier in the cab, not in the cargo area.'):tr('Кабина · питомца можно выбрать, когда расчёт закончится.','Cabina · podrás elegir la mascota cuando termine el cálculo.','Cab · you can choose a pet once the calculation is done.');
   wrap.append(title);
   const row=document.createElement('div');row.style.cssText='display:flex;gap:6px;align-items:stretch';
   const labels=[tr('Без питомца','Sin mascota','No pet'),tr('Кошка','Gato','Cat'),tr('Собака','Perro','Dog')];

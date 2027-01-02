@@ -1,26 +1,26 @@
-import {SITE18} from './summary.js?v=35';
-import {reserveF18,reserveR18} from './limits18.js?v=35';
-import {originals18,question18,shown18,grouped18,input18,read18,group18,ungroup18} from './manifest18.js?v=35';
-import {skit} from './skit11.js?v=35';
-import {startSong,stopSong} from './song.js?v=35';
-import {compute,hurry11} from './compute11.js?v=35';
-import {askPosition,choice} from './choice11.js?v=35';
-import {loadOrder} from './packing.js?v=35';
-import * as rules11 from './rules11.js?v=35';
-import {reviewExtra} from './checkload.js?v=35';
-import {installGuide} from './guide.js?v=35';
-import {BUILD19} from './buildcatalog19.js?v=35';
-import {stock19,cargo19,save19,restore19} from './catalogunits19.js?v=35';
-import {createNarrator,initialLanguage} from './narration.js?v=35';
-import {createDisplay,details,estimate19} from './display17.js?v=35';
+import {SITE18} from './summary.js?v=36';
+import {reserveF18,reserveR18} from './limits18.js?v=36';
+import {originals18,question18,shown18,grouped18,input18,read18,group18,ungroup18} from './manifest18.js?v=36';
+import {skit} from './skit11.js?v=36';
+import {startSong,stopSong} from './song.js?v=36';
+import {compute,hurry11} from './compute11.js?v=36';
+import {askPosition,choice} from './choice11.js?v=36';
+import {loadOrder} from './packing.js?v=36';
+import * as rules11 from './rules11.js?v=36';
+import {reviewExtra} from './checkload.js?v=36';
+import {installGuide} from './guide.js?v=36';
+import {BUILD19} from './buildcatalog19.js?v=36';
+import {stock19,cargo19,save19,restore19} from './catalogunits19.js?v=36';
+import {createNarrator,initialLanguage} from './narration.js?v=36';
+import {createDisplay,details,estimate19} from './display17.js?v=36';
 let guide;
-import {drawFloor} from './floor.js?v=35';
-import {strapPlan} from './strapplan17.js?v=35';
-import {symbol,setupIcons,locales} from './design.js?v=35';
+import {drawFloor} from './floor.js?v=36';
+import {strapPlan} from './strapplan17.js?v=36';
+import {symbol,setupIcons,locales} from './design.js?v=36';
 // Planificador de carga (QTime). Todo en el navegador: no se envía ni se guarda nada en servidores.
-import {VEHICLES,DEFAULT_VEHICLE} from './vehicles.js?v=35';
-import {withCab,pet} from './qitems/cabin.js?v=35';
-import {estimate as fitsTrafic,RATES} from './estimate.js?v=35';
+import {VEHICLES,DEFAULT_VEHICLE} from './vehicles.js?v=36';
+import {withCab,pet} from './qitems/cabin.js?v=36';
+import {estimate as fitsTrafic,RATES} from './estimate.js?v=36';
 let cabinId='';
 const $=id=>document.getElementById(id);
 
@@ -668,6 +668,8 @@ $('book17').onclick=()=>{
 };
 function clearAll(){
  deferredEdit=null;closeSheets();instant();resetPermissions();
+ // the van comes back first: a reset while it is away leaves nothing behind
+ if(departed||view?.isGone?.()){departed=false;clearTimeout(driveAfter);view.comeBack?.()}
  cabinId='';useVehicle(V.id);view.qPet?.('');
  items=[];uid=1;selId=null;curTrip=1;refusal=null;expected=null;previewList=[];leftover=[];
  view.stageDraft?.([]);view.ties?.(false);
@@ -894,9 +896,16 @@ function onReview(){
 }
 locales(T);setupIcons();
 guide=installGuide({
- petId:()=>cabinId,canPet:()=>(V.id==='master'||!!V.seat)&&!list().length&&!planning&&!playing&&!driving,
+ petId:()=>cabinId,canPet:()=>(V.id==='master'||!!V.seat)&&!planning&&!playing&&!driving,
  setPet(id){
-  if(!(V.id==='master'||V.seat)||list().length||planning||playing||driving||id&&!pet(id))return;
+  if(!(V.id==='master'||V.seat)||planning||playing||driving||id&&!pet(id)||id===cabinId)return;
+  const all=originals18(physical());
+  if(all.length){
+   // The pet changes payload and axle loads: the list is planned again with it, like a van switch
+   const st={v:V.id,pet:id,geometry:18,...group18(all.map(i=>save19(i,input18))),approved:[...approved],denied:[...denied]};
+   history.replaceState(null,'',location.pathname+location.search+'#plan='+b64e(JSON.stringify(st)));
+   location.reload();return
+  }
   cabinId=id;useVehicle(V.id);view.qPet?.(id);update()
  },
  estimate:defs=>estimate19(items.concat(defs.map((d,k)=>makeItem(d,-1-k))),V),
@@ -934,7 +943,7 @@ if(!gl)fail();else{
  };
  const timer=setTimeout(()=>{if(!webglReady&&!webglFailed&&!planning)load.hidden=false},1500);
  $('c').addEventListener('webglcontextlost',e=>{e.preventDefault();if(driving)view.endDrive?.();fail()});
- import('./scene.js?v=35').then(m=>m.start(view,{V:()=>V,dims,items:()=>items,outside:()=>leftover,trip:()=>curTrip,t,sel:()=>selId,pick:openItem,
+ import('./scene.js?v=36').then(m=>m.start(view,{V:()=>V,dims,items:()=>items,outside:()=>leftover,trip:()=>curTrip,t,sel:()=>selId,pick:openItem,
   canCelebrate:()=>!blocked()&&items.length>0,onCarry:renderCarry,onGesture:renderCarry,onReview,
   onNoRoute:()=>setTimeout(motionError,0),okDoor:it=>!!entry(it)&&it.in,onReady:()=>{clearTimeout(timer);onReady()},fail,
   onAngle:k=>{angle=k;paint()},phase:key=>{$('demoText').textContent=t(key)},onItemError:()=>{fail();toast(t('itemMissing'))}
